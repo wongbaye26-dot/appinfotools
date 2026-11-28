@@ -398,9 +398,15 @@ class _PermissionRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 4, child: left),
-              Expanded(flex: 7, child: middle),
-              SizedBox(width: 172, child: right),
+              Expanded(flex: 3, child: left),
+              Expanded(flex: 6, child: middle),
+              Expanded(
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: right,
+                ),
+              ),
             ],
           ),
         );
