@@ -5,15 +5,15 @@ import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('v13 报告契约与常量版本一致（含误报处置）', () {
-    expect(AnalysisReport.reportSchemaVersion, 13);
+  test('v14 报告契约与常量版本一致（含 SBOM 组件）', () {
+    expect(AnalysisReport.reportSchemaVersion, 14);
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v13.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v14.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final props = schema['properties'] as Map<String, dynamic>;
     expect(
       (props['reportSchemaVersion'] as Map<String, dynamic>)['const'],
-      13,
+      14,
     );
     expect(props.containsKey('analysisRun'), isTrue);
     expect(props.containsKey('findings'), isTrue);

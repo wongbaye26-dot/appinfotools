@@ -70,6 +70,7 @@ class AnalysisReport {
       if (result.platform == PackagePlatform.android) {
         _librariesSection(sb, t, extras?.libraries);
       }
+      _sbomSection(sb, t, extras?.components);
       // 敏感信息：任何平台都可能有（iOS 的配置 plist / 打包进去的脚本）。
       _secretsSection(sb, t, extras?.secrets);
       _dispositionsSection(sb, t, extras?.dispositions);
@@ -394,6 +395,32 @@ class AnalysisReport {
       sb.writeln(
         '- ${group.label} (${group.count}): '
         '${group.hits.map(_hitText).join('; ')}',
+      );
+    }
+  }
+
+  /// 「SBOM 组件」一节。组件身份来自归一化后的 purl，可跨次版本比较。
+  static void _sbomSection(
+    StringBuffer sb,
+    Translations t,
+    List<Component>? components,
+  ) {
+    if (components == null) return;
+    sb
+      ..writeln()
+      ..writeln('## ${t.sbom.title}')
+      ..writeln();
+    if (components.isEmpty) {
+      sb.writeln('- ${t.base.no_data}');
+      return;
+    }
+    sb.writeln('| ${t.sbom.column_component} | ${t.sbom.column_version} | purl |');
+    sb.writeln('| --- | --- | --- |');
+    for (final component in components) {
+      sb.writeln(
+        '| ${_cell(component.name)} | '
+        '${_cell(component.version ?? '-')} | '
+        '${_cell(component.purl ?? '-')} |',
       );
     }
   }
@@ -2932,7 +2959,7 @@ class AnalysisReport {
   /// 11：`signatureSummary.certificates` —— 包内证书的完整字段（序列号、
   ///     有效期、算法、密钥长度、SHA-256/SHA-1/MD5）。此前只有 apksigner
   ///     的签名者与 iOS 证书链的四个公开字段，界面能看到、导出拿不到。
-  static const int reportSchemaVersion = 13;
+  static const int reportSchemaVersion = 14;
 
   /// 一个字段的状态投影（JSON 用）。
   ///
@@ -3162,6 +3189,27 @@ class AnalysisReport {
       if (!securityOnly)
         if (extras?.libraries case final libs?)
           'libraries': _librariesJson(libs),
+
+      // SBOM 组件：跨次分析可比较的归一化身份（含版本）。没有采集时整键
+      // 不出现；采集到零组件时 components 是空数组。
+      if (!securityOnly)
+        if (extras?.components case final components?)
+          'sbom': {
+            'componentCount': components.length,
+            'components': [
+              for (final component in components)
+                {
+                  'id': component.id,
+                  'name': component.name,
+                  'version': component.version,
+                  'ecosystem': component.ecosystem.name,
+                  'platform': component.platform.name,
+                  'purl': component.purl,
+                  if (component.licenses.isNotEmpty)
+                    'licenses': component.licenses,
+                },
+            ],
+          },
 
       if (!securityOnly)
         if (extras?.secrets case final secrets?)

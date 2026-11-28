@@ -37,7 +37,7 @@ void main() {
         diagnostics: const [],
       );
 
-  test('schema v13：JSON 仍写入 secrets，且只有脱敏值', () {
+  test('schema v14：JSON 仍写入 secrets，且只有脱敏值', () {
     final json = AnalysisReport.renderJson(
       result(),
       t: t,
@@ -45,7 +45,7 @@ void main() {
       extras: ReportExtras(secrets: [_match()]),
     );
     final map = jsonDecode(json) as Map<String, dynamic>;
-    expect(map['reportSchemaVersion'], 13);
+    expect(map['reportSchemaVersion'], 14);
     final secrets = map['secrets'] as List<dynamic>;
     expect(secrets, hasLength(1));
     final entry = secrets.single as Map<String, dynamic>;

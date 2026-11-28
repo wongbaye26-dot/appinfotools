@@ -1741,7 +1741,8 @@
     "compare_modified": "変更",
     "compare_unknown": "不明",
     "compare_empty": "差分なし",
-    "compare_artifacts": "成果物"
+    "compare_artifacts": "成果物",
+    "compare_components": "コンポーネント"
   },
   "html_report": {
     "title": "AppInfoTool · 静的検査レポート",
@@ -1968,5 +1969,10 @@
     "delete_rule": "削除",
     "delete_title": "このルールを削除しますか？",
     "delete_confirm": "有効な設定からこのルールを外します。"
+  },
+  "sbom": {
+    "title": "SBOM コンポーネント",
+    "column_component": "コンポーネント",
+    "column_version": "バージョン"
   }
 }

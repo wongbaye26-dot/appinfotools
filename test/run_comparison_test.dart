@@ -13,6 +13,7 @@ AnalysisRun _run({
   List<Map<String, dynamic>> findings = const [],
   Map<String, String> coverage = const {'manifest': 'full'},
   List<Map<String, dynamic>> artifacts = const [],
+  Map<String, dynamic>? extra,
   int schema = 13,
   bool snapshot = true,
 }) =>
@@ -32,6 +33,7 @@ AnalysisRun _run({
                 'permissions': permissions,
               },
               'inputArtifact': {'sha256': 'abc$id'},
+              ...?extra,
               'security': {
                 'evidence': [
                   {'id': 'ev1'},
@@ -155,5 +157,36 @@ void main() {
     final cov = {for (final e in result.coverage) e.id: e.change};
     expect(cov['manifest'], RunChangeKind.modified);
     expect(cov.containsKey('dex'), isFalse);
+  });
+
+  test('SBOM 组件：版本变化记 modified，新增记 added', () {
+    final left = _run(snapshot: true, extra: {
+      'reportSchemaVersion': 14,
+      'application': {'packageName': 'com.demo', 'versionName': '1.0'},
+      'sbom': {
+        'componentCount': 2,
+        'components': [
+          {'id': 'cmp_a', 'name': 'alpha', 'version': '1.0.0'},
+          {'id': 'cmp_b', 'name': 'beta', 'version': '2.0.0'},
+        ],
+      },
+    });
+    final right = _run(snapshot: true, extra: {
+      'reportSchemaVersion': 14,
+      'application': {'packageName': 'com.demo', 'versionName': '1.0'},
+      'sbom': {
+        'componentCount': 2,
+        'components': [
+          {'id': 'cmp_a', 'name': 'alpha', 'version': '1.1.0'},
+          {'id': 'cmp_c', 'name': 'gamma', 'version': '3.0.0'},
+        ],
+      },
+    });
+    final result = RunComparison.compare(left, right);
+    final byId = {for (final entry in result.components) entry.id: entry};
+    expect(byId['cmp_a']!.change, RunChangeKind.modified);
+    expect(byId['cmp_a']!.label, 'alpha@1.1.0');
+    expect(byId['cmp_b']!.change, RunChangeKind.removed);
+    expect(byId['cmp_c']!.change, RunChangeKind.added);
   });
 }

@@ -25,7 +25,7 @@ void main() {
         diagnostics: const [],
       );
 
-  test('schema v13：JSON 写入处置映射，Markdown 带说明与计数', () {
+  test('schema v14：JSON 写入处置映射，Markdown 带说明与计数', () {
     final extras = ReportExtras(
       dispositions: const {'v1:abc': 'false_positive', 'v1:def': 'accepted'},
     );
@@ -36,7 +36,7 @@ void main() {
       extras: extras,
     );
     final map = jsonDecode(json) as Map<String, dynamic>;
-    expect(map['reportSchemaVersion'], 13);
+    expect(map['reportSchemaVersion'], 14);
     expect(map['dispositions'], {
       'v1:abc': 'false_positive',
       'v1:def': 'accepted',

@@ -1741,7 +1741,8 @@
     "compare_modified": "변경",
     "compare_unknown": "알 수 없음",
     "compare_empty": "차이 없음",
-    "compare_artifacts": "아티팩트"
+    "compare_artifacts": "아티팩트",
+    "compare_components": "구성 요소"
   },
   "html_report": {
     "title": "AppInfoTool · 정적 검사 보고서",
@@ -1968,5 +1969,10 @@
     "delete_rule": "삭제",
     "delete_title": "이 규칙을 삭제할까요?",
     "delete_confirm": "현재 설정에서 이 규칙이 제거됩니다."
+  },
+  "sbom": {
+    "title": "SBOM 구성 요소",
+    "column_component": "구성 요소",
+    "column_version": "버전"
   }
 }

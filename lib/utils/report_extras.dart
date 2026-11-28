@@ -1,8 +1,9 @@
-import 'package:analysis_model/analysis_model.dart' show SecretMatch;
+import 'package:analysis_model/analysis_model.dart' show Component, SecretMatch;
 import 'package:apk_parser/apk_parser.dart';
 import 'package:ipa_parser/ipa_parser.dart' show X509CertificateInfo;
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
+import 'package:apk_info_tool/utils/component_catalog.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
 import 'package:apk_info_tool/utils/secret_scan_service.dart';
 import 'package:apk_info_tool/utils/logger.dart';
@@ -20,6 +21,7 @@ class ReportExtras {
     this.secrets,
     this.permissions,
     this.libraries,
+    this.components,
     this.certificates,
     this.dispositions,
   });
@@ -35,6 +37,12 @@ class ReportExtras {
   /// 库识别结果。`null` 表示没准备（不是「没识别到 SDK」）。
   final LibraryReport? libraries;
 
+  /// SBOM 组件（组件身份 + 版本）。`null` 表示没采集。
+  ///
+  /// 与 [libraries] 的区别：这是归一化后的组件（purl），跨次分析可比较；
+  /// [libraries] 保留 LibChecker 原始分组与命中数。
+  final List<Component>? components;
+
   /// 从包内证书里读到的事实（Android 本地读取 + iOS 证书链）。
   ///
   /// `null` 表示没采集（XAPK 这类容器读不到 base APK 的签名、或解析失败），
@@ -42,7 +50,10 @@ class ReportExtras {
   final List<CertificateFact>? certificates;
 
   bool get isEmpty =>
-      permissions == null && libraries == null && certificates == null;
+      permissions == null &&
+      libraries == null &&
+      components == null &&
+      certificates == null;
 
   /// 采集报告需要的异步数据。
   ///
@@ -106,9 +117,22 @@ class ReportExtras {
       }
     }
 
+    List<Component>? components;
+    if (includeLibraries && libraries != null) {
+      try {
+        components = ComponentCatalog.fromLibraryReport(
+          libraries,
+          artifactPath: archivePath,
+        );
+      } catch (error, stack) {
+        log.warning('ReportExtras: 组件归一化失败: $error', error, stack);
+      }
+    }
+
     return ReportExtras(
       permissions: permissions,
       libraries: libraries,
+      components: components,
       certificates: _certificatesOf(result),
       secrets: secrets,
       dispositions: dispositions,

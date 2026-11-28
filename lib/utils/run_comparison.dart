@@ -45,6 +45,9 @@ class RunComparison {
   /// 逐文件的制品清单差异（security.artifacts）。
   final List<RunComparisonEntry> artifacts;
 
+  /// SBOM 组件差异（`sbom.components`）：id 相同但版本不同记 modified。
+  final List<RunComparisonEntry> components;
+
   const RunComparison({
     required this.comparable,
     required this.leftSchemaVersion,
@@ -56,6 +59,7 @@ class RunComparison {
     this.sdks = const [],
     this.coverage = const [],
     this.artifacts = const [],
+    this.components = const [],
   });
 
   /// 只统计有变化的条目。
@@ -68,6 +72,7 @@ class RunComparison {
       ...sdks,
       ...coverage,
       ...artifacts,
+      ...components,
     ]) {
       if (entry.change == RunChangeKind.unchanged) continue;
       result[entry.change] = (result[entry.change] ?? 0) + 1;
@@ -142,6 +147,15 @@ class RunComparison {
         (key, value) => RunComparisonEntry(
           id: key,
           label: key,
+          change: RunChangeKind.unchanged,
+        ),
+      ),
+      components: _mapDiff(
+        leftFacts.components,
+        rightFacts.components,
+        (key, value) => RunComparisonEntry(
+          id: key,
+          label: value ?? '',
           change: RunChangeKind.unchanged,
         ),
       ),
@@ -230,6 +244,7 @@ class _RunFacts {
   final Map<String, String> findings;
   final Map<String, String> coverage;
   final Map<String, String> artifacts;
+  final Map<String, String> components;
   final int? evidenceCount;
 
   const _RunFacts({
@@ -240,6 +255,7 @@ class _RunFacts {
     required this.findings,
     required this.coverage,
     this.artifacts = const {},
+    this.components = const {},
     this.packageName,
     this.versionName,
     this.sha256,
@@ -263,6 +279,17 @@ class _RunFacts {
     final security = _map(snapshot['security']);
     final input = _map(snapshot['inputArtifact']);
     final libraries = _map(snapshot['libraries']);
+    final sbom = _map(snapshot['sbom']);
+    final components = <String, String>{};
+    for (final item in _list(sbom['components'])) {
+      final component = _map(item);
+      final id = component['id'];
+      if (id is! String || id.isEmpty) continue;
+      final name = component['name'] is String ? component['name'] as String : id;
+      final version = component['version'];
+      components[id] =
+          version is String && version.isNotEmpty ? '$name@$version' : name;
+    }
 
     final permissions = <String>{
       for (final item in _list(application['permissions']))
@@ -323,6 +350,7 @@ class _RunFacts {
       findings: findings,
       coverage: coverage,
       artifacts: artifacts,
+      components: components,
       evidenceCount: _list(security['evidence']).length,
     );
   }

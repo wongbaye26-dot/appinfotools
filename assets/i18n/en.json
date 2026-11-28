@@ -1806,7 +1806,8 @@
     "compare_modified": "changed",
     "compare_unknown": "unknown",
     "compare_empty": "No differences",
-    "compare_artifacts": "Artifacts"
+    "compare_artifacts": "Artifacts",
+    "compare_components": "Components"
   },
   "html_report": {
     "title": "AppInfoTool · Static Inspection Report",
@@ -1968,5 +1969,10 @@
     "delete_rule": "Delete",
     "delete_title": "Delete rule?",
     "delete_confirm": "This removes the rule from the active profile."
+  },
+  "sbom": {
+    "title": "SBOM components",
+    "column_component": "Component",
+    "column_version": "Version"
   }
 }

@@ -1806,7 +1806,8 @@
     "compare_modified": "變化",
     "compare_unknown": "未知",
     "compare_empty": "沒有差異",
-    "compare_artifacts": "檔案"
+    "compare_artifacts": "檔案",
+    "compare_components": "組件"
   },
   "html_report": {
     "title": "AppInfoTool · 靜態檢查報告",
@@ -1968,5 +1969,10 @@
     "delete_rule": "刪除",
     "delete_title": "刪除這條規則？",
     "delete_confirm": "這會把它從目前設定中移除。"
+  },
+  "sbom": {
+    "title": "SBOM 組件",
+    "column_component": "組件",
+    "column_version": "版本"
   }
 }

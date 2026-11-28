@@ -1806,7 +1806,8 @@
     "compare_modified": "变化",
     "compare_unknown": "未知",
     "compare_empty": "没有差异",
-    "compare_artifacts": "文件"
+    "compare_artifacts": "文件",
+    "compare_components": "组件"
   },
   "html_report": {
     "title": "AppInfoTool · 静态检查报告",
@@ -1968,5 +1969,10 @@
     "delete_rule": "删除",
     "delete_title": "删除这条规则？",
     "delete_confirm": "这会把它从当前配置里移除。"
+  },
+  "sbom": {
+    "title": "SBOM 组件",
+    "column_component": "组件",
+    "column_version": "版本"
   }
 }
