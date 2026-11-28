@@ -102,4 +102,37 @@ void main() {
     expect(ScanProfileStore.instance.profiles, hasLength(1));
     expect(ScanProfileStore.instance.activeRules, isEmpty);
   });
+
+  test('扫描器开关：落盘往返、未知阶段忽略', () async {
+    final store = ScanProfileStore.instance;
+    await store.ensureLoaded();
+    await store.save(const ScanProfileBundle(
+      id: 'custom',
+      name: '自定义',
+      disabledStages: {ScanStage.secrets, ScanStage.sbom},
+    ));
+    await store.setActive('custom');
+    store.debugUseDirectory(dir);
+    await store.ensureLoaded();
+    await store.setActive('custom');
+    final active = store.activeProfile;
+    expect(active.isStageEnabled(ScanStage.secrets), isFalse);
+    expect(active.isStageEnabled(ScanStage.sbom), isFalse);
+    expect(active.isStageEnabled(ScanStage.dexGraph), isTrue);
+    expect(store.isStageEnabled(ScanStage.vulnerabilities), isTrue);
+  });
+
+  test('disabledStages 里的未知名称在读取时被丢弃', () async {
+    final file = File('${dir.path}/scan_profiles.json');
+    file.writeAsStringSync(
+      '{"schemaVersion":1,"activeId":"custom","profiles":['
+      '{"id":"custom","name":"x","rules":[],'
+      '"disabledStages":["secrets","not_a_stage"]}]}',
+    );
+    final store = ScanProfileStore.instance;
+    store.debugUseDirectory(dir);
+    await store.ensureLoaded();
+    await store.setActive('custom');
+    expect(store.activeProfile.disabledStages, {ScanStage.secrets});
+  });
 }

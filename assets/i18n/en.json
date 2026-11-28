@@ -345,7 +345,17 @@
     "vuln_clear": "Remove database",
     "vuln_cleared": "Local vulnerability database removed",
     "vuln_imported": "Imported {count} vulnerability entries",
-    "vuln_import_failed": "Import failed: {reason}"
+    "vuln_import_failed": "Import failed: {reason}",
+    "scanners": "Scanners",
+    "scanner_secrets": "Secret scan",
+    "scanner_call_graph": "Call graph",
+    "scanner_vulnerabilities": "Vulnerability match",
+    "scanner_libraries": "Library identification",
+    "scanner_sbom": "SBOM export input",
+    "scanner_profile_hint": "Turning a scanner off skips it during analysis, not just hides the card.",
+    "profile_custom_name": "Custom",
+    "profile_custom_desc": "Derived from the built-in profile.",
+    "profile_builtin_hint": "Built-in profiles are read-only; editing creates a custom copy."
   },
   "signature": {
     "status_verified": "Signature verified",
@@ -1942,5 +1952,21 @@
     "none_found": "No known vulnerabilities in the imported database",
     "none_found_hint": "This is not a verdict: only the imported data was checked, and unversioned components are skipped.",
     "truncated": "Only the first coordinates were checked (see limits)."
+  },
+  "rules": {
+    "editor_add": "New rule",
+    "editor_edit": "Edit rule",
+    "editor_kind": "Match on",
+    "editor_name": "Name",
+    "editor_pattern": "Pattern",
+    "editor_pattern_hint": "Glob for paths / regex for text / exact permission",
+    "editor_description": "Why it matters",
+    "editor_severity": "Severity",
+    "editor_enabled": "Enabled",
+    "editor_save": "Save",
+    "add_rule": "Add rule",
+    "delete_rule": "Delete",
+    "delete_title": "Delete rule?",
+    "delete_confirm": "This removes the rule from the active profile."
   }
 }

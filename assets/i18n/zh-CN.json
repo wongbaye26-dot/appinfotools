@@ -352,7 +352,17 @@
     "vuln_clear": "移除漏洞库",
     "vuln_cleared": "已移除本地漏洞库",
     "vuln_imported": "已导入 {count} 条漏洞记录",
-    "vuln_import_failed": "导入失败：{reason}"
+    "vuln_import_failed": "导入失败：{reason}",
+    "scanners": "扫描器",
+    "scanner_secrets": "敏感信息扫描",
+    "scanner_call_graph": "调用关系图",
+    "scanner_vulnerabilities": "漏洞匹配",
+    "scanner_libraries": "库识别",
+    "scanner_sbom": "SBOM 输入",
+    "scanner_profile_hint": "关掉的扫描器在分析时会整段跳过，不只是隐藏卡片。",
+    "profile_custom_name": "自定义",
+    "profile_custom_desc": "从内置配置派生，可自由修改。",
+    "profile_builtin_hint": "内置配置只读，修改时会自动派生一份自定义配置。"
   },
   "signature": {
     "status_verified": "签名验证通过",
@@ -1942,5 +1952,21 @@
     "none_found": "导入的库里没有已知漏洞",
     "none_found_hint": "这不是结论：只检查了已导入的数据，且没有版本号的组件会被跳过。",
     "truncated": "只比对了前若干个坐标（见限制说明）。"
+  },
+  "rules": {
+    "editor_add": "新增规则",
+    "editor_edit": "编辑规则",
+    "editor_kind": "匹配对象",
+    "editor_name": "名称",
+    "editor_pattern": "匹配式",
+    "editor_pattern_hint": "路径用 glob / 文本用正则 / 权限用完整名",
+    "editor_description": "为什么要关注",
+    "editor_severity": "严重度",
+    "editor_enabled": "启用",
+    "editor_save": "保存",
+    "add_rule": "新增规则",
+    "delete_rule": "删除",
+    "delete_title": "删除这条规则？",
+    "delete_confirm": "这会把它从当前配置里移除。"
   }
 }

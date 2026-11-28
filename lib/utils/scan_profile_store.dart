@@ -1,28 +1,37 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:analysis_model/analysis_model.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 import 'tool_paths.dart';
 
-/// 一份扫描配置：名称、说明与自定义规则集合。
+/// 一份扫描配置：名称、说明、自定义规则与**扫描器开关**。
 ///
-/// 目前只承载「自定义规则」——扫描器开关与预算沿用全局默认值。这样做的
-/// 原因：开着哪些扫描器已经由设置页控制，再放一份会造成两个开关互相矛盾。
+/// 关掉的扫描器在分析时整段跳过（不是只隐藏 UI）：开关写进配置后由
+/// `lib/pages/info_page.dart` 在解析后按阶段判断，避免出现「UI 隐藏但仍在跑」
+/// 的假省时。
 class ScanProfileBundle {
   final String id;
   final String name;
   final String description;
   final List<CustomRule> rules;
 
+  /// 本配置里**关闭**的扫描阶段。默认空集 = 全部开启。
+  final Set<ScanStage> disabledStages;
+
   const ScanProfileBundle({
     required this.id,
     required this.name,
     this.description = '',
     this.rules = const [],
+    this.disabledStages = const {},
   });
+
+  bool isStageEnabled(ScanStage stage) => !disabledStages.contains(stage);
 
   bool get isBuiltIn => id == ScanProfileStore.builtInProfileId;
 
@@ -33,6 +42,8 @@ class ScanProfileBundle {
         'name': name,
         'description': description,
         'rules': [for (final rule in rules) rule.toJson()],
+        if (disabledStages.isNotEmpty)
+          'disabledStages': [for (final stage in disabledStages) stage.name],
       };
 
   static ScanProfileBundle fromJson(Map<String, dynamic> json) {
@@ -45,11 +56,23 @@ class ScanProfileBundle {
         }
       }
     }
+    final disabled = <ScanStage>{};
+    final rawDisabled = json['disabledStages'];
+    if (rawDisabled is List) {
+      for (final item in rawDisabled) {
+        if (item is! String) continue;
+        final stage = ScanStage.values
+            .where((candidate) => candidate.name == item)
+            .firstOrNull;
+        if (stage != null) disabled.add(stage);
+      }
+    }
     return ScanProfileBundle(
       id: (json['id'] as String?)?.trim() ?? '',
       name: (json['name'] as String?)?.trim() ?? '',
       description: (json['description'] as String?) ?? '',
       rules: rules,
+      disabledStages: disabled,
     );
   }
 
@@ -57,12 +80,14 @@ class ScanProfileBundle {
     String? name,
     String? description,
     List<CustomRule>? rules,
+    Set<ScanStage>? disabledStages,
   }) =>
       ScanProfileBundle(
         id: id,
         name: name ?? this.name,
         description: description ?? this.description,
         rules: rules ?? this.rules,
+        disabledStages: disabledStages ?? this.disabledStages,
       );
 }
 
@@ -70,7 +95,7 @@ class ScanProfileBundle {
 ///
 /// 文件：`<appSupportDir>/scan_profiles.json`。坏文件只记日志并回落到
 /// 默认配置，不让设置页打不开 —— 与 LibChecker 导入的容错策略一致。
-class ScanProfileStore {
+class ScanProfileStore extends ChangeNotifier {
   ScanProfileStore._();
 
   static const String builtInProfileId = 'default';
@@ -122,6 +147,9 @@ class ScanProfileStore {
   List<CustomRule> get activeRules =>
       activeProfile.rules.where((rule) => rule.enabled).toList(growable: false);
 
+  /// 当前配置是否启用某个扫描阶段（未加载时按「启用」处理，避免默认静默关掉）。
+  bool isStageEnabled(ScanStage stage) => activeProfile.isStageEnabled(stage);
+
   Future<void> ensureLoaded() async {
     if (_loaded) return;
     _loaded = true;
@@ -145,6 +173,7 @@ class ScanProfileStore {
       }
       _profiles = loaded;
       _activeId = map['activeId'] as String?;
+      notifyListeners();
     } catch (e) {
       _log.warning('扫描配置读取失败，回落到默认配置：$e');
     }
@@ -154,6 +183,7 @@ class ScanProfileStore {
     await ensureLoaded();
     _activeId = id;
     await _persist();
+    notifyListeners();
   }
 
   /// 新增或覆盖一份配置（按 id）。
@@ -174,6 +204,7 @@ class ScanProfileStore {
     }
     _profiles = next;
     await _persist();
+    notifyListeners();
   }
 
   Future<void> remove(String id) async {
@@ -181,6 +212,7 @@ class ScanProfileStore {
     _profiles = _profiles.where((profile) => profile.id != id).toList();
     if (_activeId == id) _activeId = builtInProfileId;
     await _persist();
+    notifyListeners();
   }
 
   /// 导出当前全部配置（含内置默认），供用户备份或分享。

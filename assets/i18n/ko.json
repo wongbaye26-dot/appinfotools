@@ -352,7 +352,17 @@
     "vuln_clear": "데이터베이스 제거",
     "vuln_cleared": "로컬 취약점 데이터베이스를 제거했습니다",
     "vuln_imported": "취약점 {count}건을 가져왔습니다",
-    "vuln_import_failed": "가져오기 실패: {reason}"
+    "vuln_import_failed": "가져오기 실패: {reason}",
+    "scanners": "스캐너",
+    "scanner_secrets": "민감정보 스캔",
+    "scanner_call_graph": "호출 관계 그래프",
+    "scanner_vulnerabilities": "취약점 대조",
+    "scanner_libraries": "라이브러리 식별",
+    "scanner_sbom": "SBOM 입력",
+    "scanner_profile_hint": "끈 스캐너는 분석할 때 통째로 건너뜁니다(카드만 숨기는 것이 아닙니다).",
+    "profile_custom_name": "사용자 정의",
+    "profile_custom_desc": "기본 설정에서 파생되었으며 자유롭게 수정할 수 있습니다.",
+    "profile_builtin_hint": "기본 설정은 읽기 전용이며, 수정하면 사용자 정의 설정이 만들어집니다."
   },
   "signature": {
     "status_verified": "서명이 검증되었습니다",
@@ -1942,5 +1952,21 @@
     "none_found": "가져온 데이터베이스에 알려진 취약점이 없습니다",
     "none_found_hint": "이것은 판정이 아닙니다. 가져온 데이터만 확인했고 버전이 없는 구성 요소는 제외했습니다.",
     "truncated": "앞쪽 좌표만 대조했습니다(제한 참고)."
+  },
+  "rules": {
+    "editor_add": "규칙 추가",
+    "editor_edit": "규칙 편집",
+    "editor_kind": "일치 대상",
+    "editor_name": "이름",
+    "editor_pattern": "패턴",
+    "editor_pattern_hint": "경로는 glob / 텍스트는 정규식 / 권한은 전체 이름",
+    "editor_description": "주목할 이유",
+    "editor_severity": "심각도",
+    "editor_enabled": "사용",
+    "editor_save": "저장",
+    "add_rule": "규칙 추가",
+    "delete_rule": "삭제",
+    "delete_title": "이 규칙을 삭제할까요?",
+    "delete_confirm": "현재 설정에서 이 규칙이 제거됩니다."
   }
 }

@@ -84,8 +84,8 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 7.3 | 配置持久化与导入导出 | ✅ | `lib/utils/scan_profile_store.dart`：`scan_profiles.json`（先写 `.tmp` 再 rename），按 id 合并导入，坏文件回落默认 |
 | 7.4 | 设置页「扫描配置」卡 | ✅ | 当前配置下拉、规则列表与启停、导入/导出/删除；i18n 18 键 ×6 语言 |
 | 7.5 | 规则结果接入安全审计与报告 | ✅ | 解析成功后按当前配置补扫，`SecurityAnalysisResult.withFinding` 合并；发现项随 schema v13 报告导出 |
-| 7.6 | 规则编辑器（图形化） | ⬜ | 本版只支持 JSON 编辑/导入；图形化编辑器留到后续 |
-| 7.7 | Profile 影响扫描器开关与预算 | ⬜ | 当前配置只承载自定义规则；扫描器开关仍由设置页控制，避免两处开关互相矛盾（见 `scan_profile_store.dart` 注释） |
+| 7.6 | 规则编辑器（图形化） | ✅ | `CustomRuleEditorDialog` + 设置页增删改；`test/custom_rule_editor_test.dart` 2 passed | 本版只支持 JSON 编辑/导入；图形化编辑器留到后续 |
+| 7.7 | Profile 影响扫描器开关与预算 | ✅ | `ScanProfileBundle.disabledStages`（secrets/dexGraph/vulnerabilities/sdk/sbom）真实跳过；`test/scan_profile_store_test.dart` +2 | 当前配置只承载自定义规则；扫描器开关仍由设置页控制，避免两处开关互相矛盾（见 `scan_profile_store.dart` 注释） |
 
 阶段 7 命令证据（2026-11-28）：
 

@@ -352,7 +352,17 @@
     "vuln_clear": "移除漏洞庫",
     "vuln_cleared": "已移除本機漏洞庫",
     "vuln_imported": "已匯入 {count} 條漏洞記錄",
-    "vuln_import_failed": "匯入失敗：{reason}"
+    "vuln_import_failed": "匯入失敗：{reason}",
+    "scanners": "掃描器",
+    "scanner_secrets": "敏感資訊掃描",
+    "scanner_call_graph": "呼叫關係圖",
+    "scanner_vulnerabilities": "漏洞比對",
+    "scanner_libraries": "庫識別",
+    "scanner_sbom": "SBOM 輸入",
+    "scanner_profile_hint": "關掉的掃描器在分析時會整段跳過，不只是隱藏卡片。",
+    "profile_custom_name": "自訂",
+    "profile_custom_desc": "由內建設定派生，可自由修改。",
+    "profile_builtin_hint": "內建設定唯讀，修改時會自動派生一份自訂設定。"
   },
   "signature": {
     "status_verified": "簽名驗證通過",
@@ -1942,5 +1952,21 @@
     "none_found": "匯入的庫中沒有已知漏洞",
     "none_found_hint": "這不是結論：只檢查了已匯入的資料，且沒有版本號的元件會被略過。",
     "truncated": "只比對了前若干個座標（見限制說明）。"
+  },
+  "rules": {
+    "editor_add": "新增規則",
+    "editor_edit": "編輯規則",
+    "editor_kind": "比對對象",
+    "editor_name": "名稱",
+    "editor_pattern": "比對式",
+    "editor_pattern_hint": "路徑用 glob / 文字用正則 / 權限用完整名",
+    "editor_description": "為何要關注",
+    "editor_severity": "嚴重度",
+    "editor_enabled": "啟用",
+    "editor_save": "儲存",
+    "add_rule": "新增規則",
+    "delete_rule": "刪除",
+    "delete_title": "刪除這條規則？",
+    "delete_confirm": "這會把它從目前設定中移除。"
   }
 }

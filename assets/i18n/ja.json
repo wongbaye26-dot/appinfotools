@@ -352,7 +352,17 @@
     "vuln_clear": "データベースを削除",
     "vuln_cleared": "ローカル脆弱性データベースを削除しました",
     "vuln_imported": "{count} 件の脆弱性を読み込みました",
-    "vuln_import_failed": "読み込みに失敗しました：{reason}"
+    "vuln_import_failed": "読み込みに失敗しました：{reason}",
+    "scanners": "スキャナ",
+    "scanner_secrets": "機密情報スキャン",
+    "scanner_call_graph": "呼び出し関係図",
+    "scanner_vulnerabilities": "脆弱性照合",
+    "scanner_libraries": "ライブラリ識別",
+    "scanner_sbom": "SBOM 入力",
+    "scanner_profile_hint": "オフにしたスキャナは分析時に丸ごと飛ばされます（カードを隠すだけではありません）。",
+    "profile_custom_name": "カスタム",
+    "profile_custom_desc": "組み込み設定から派生。自由に変更できます。",
+    "profile_builtin_hint": "組み込み設定は読み取り専用です。変更するとカスタム設定が作られます。"
   },
   "signature": {
     "status_verified": "署名を検証しました",
@@ -1942,5 +1952,21 @@
     "none_found": "読み込んだデータベースに既知の脆弱性はありません",
     "none_found_hint": "これは判定ではありません。読み込んだデータのみを確認し、バージョン不明のコンポーネントは除外しています。",
     "truncated": "先頭の座標のみ照合しました（制限を参照）。"
+  },
+  "rules": {
+    "editor_add": "ルールを追加",
+    "editor_edit": "ルールを編集",
+    "editor_kind": "一致対象",
+    "editor_name": "名前",
+    "editor_pattern": "パターン",
+    "editor_pattern_hint": "パスは glob / テキストは正規表現 / 権限は完全名",
+    "editor_description": "注目する理由",
+    "editor_severity": "重要度",
+    "editor_enabled": "有効",
+    "editor_save": "保存",
+    "add_rule": "ルールを追加",
+    "delete_rule": "削除",
+    "delete_title": "このルールを削除しますか？",
+    "delete_confirm": "有効な設定からこのルールを外します。"
   }
 }

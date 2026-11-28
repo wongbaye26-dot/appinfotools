@@ -1247,7 +1247,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     // ===== 敏感信息（V3 F01） =====
     // 单独一个 Tab：和「安全发现」分开，避免把「有密钥」和「有风险规则命中」
     // 混成一条列表。
-    if ((fileState.filePath ?? '').isNotEmpty) {
+    if ((fileState.filePath ?? '').isNotEmpty &&
+        ScanProfileStore.instance.isStageEnabled(ScanStage.secrets)) {
       cards.add(_SectionHeader(title: t.secrets.title, tab: DetailTab.secrets));
       cards.add(SecretScanPanel(packagePath: fileState.filePath!));
     }
@@ -1757,6 +1758,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
   @override
   void initState() {
     super.initState();
+    // 扫描器开关在设置页改，这里跟着重建：否则关掉后卡片要等重新选包才消失。
+    ScanProfileStore.instance.addListener(_onProfileChanged);
     // 延时以保证初始化一次
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) updateActions();
@@ -2979,7 +2982,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       // 库识别区按 APK 结构扫描只会得到空结果。
       if (apkInfo != null &&
           !apkInfo.isXapk &&
-          apkInfo.archiveType != 'AAB') ...[
+          apkInfo.archiveType != 'AAB' &&
+          ScanProfileStore.instance.isStageEnabled(ScanStage.sdk)) ...[
         _SectionHeader(
             title: detailTabLabel(DetailTab.libraries, t),
             tab: DetailTab.libraries),
@@ -2992,7 +2996,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       ],
       if (apkInfo != null &&
           !apkInfo.isXapk &&
-          apkInfo.archiveType != 'AAB') ...[
+          apkInfo.archiveType != 'AAB' &&
+          ScanProfileStore.instance.isStageEnabled(ScanStage.dexGraph)) ...[
         _SectionHeader(
             title: detailTabLabel(DetailTab.callGraph, t),
             tab: DetailTab.callGraph),
@@ -3115,13 +3120,16 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       ..._buildSecurityCards(fileState.analysis?.security),
       // 离线漏洞匹配（V3 F08）：只比对本地导入的 OSV 数据，没导入时
       // 面板自己会显示「未检查」而不是「无漏洞」。
-      if ((fileState.filePath ?? '').isNotEmpty) ...[
+      if ((fileState.filePath ?? '').isNotEmpty &&
+          ScanProfileStore.instance
+              .isStageEnabled(ScanStage.vulnerabilities)) ...[
         _SectionHeader(title: t.vuln.title, tab: DetailTab.security),
         VulnerabilityPanel(packagePath: fileState.filePath!),
       ],
       // 敏感信息（V3 F01）单独一个 Tab：和「安全发现」分开，避免把
       // 「有密钥」和「有风险规则命中」混成一条列表。
-      if ((fileState.filePath ?? '').isNotEmpty) ...[
+      if ((fileState.filePath ?? '').isNotEmpty &&
+          ScanProfileStore.instance.isStageEnabled(ScanStage.secrets)) ...[
         _SectionHeader(title: t.secrets.title, tab: DetailTab.secrets),
         SecretScanPanel(packagePath: fileState.filePath!),
       ],
@@ -3223,8 +3231,13 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     if (newPath != null) openApk(newPath);
   }
 
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ScanProfileStore.instance.removeListener(_onProfileChanged);
     const MethodChannel('file_association').setMethodCallHandler(null);
     super.dispose();
   }

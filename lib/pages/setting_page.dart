@@ -16,7 +16,8 @@ import 'dart:async';
 import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/vulnerability_store.dart';
 import 'package:analysis_model/analysis_model.dart'
-    show CustomRule, CustomRuleException;
+    show CustomRule, CustomRuleException, ScanStage;
+import 'package:apk_info_tool/widgets/custom_rule_editor.dart';
 import 'package:apk_info_tool/utils/file_association.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/platform.dart';
@@ -1303,6 +1304,108 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     await _loadProfiles();
   }
 
+  /// 可配置的扫描阶段：只列「关掉确实会跳过」的几项。
+  static const List<ScanStage> _configurableStages = [
+    ScanStage.secrets,
+    ScanStage.dexGraph,
+    ScanStage.vulnerabilities,
+    ScanStage.sdk,
+    ScanStage.sbom,
+  ];
+
+  String _stageLabel(ScanStage stage) => switch (stage) {
+        ScanStage.secrets => t.settings.scanner_secrets,
+        ScanStage.dexGraph => t.settings.scanner_call_graph,
+        ScanStage.vulnerabilities => t.settings.scanner_vulnerabilities,
+        ScanStage.sdk => t.settings.scanner_libraries,
+        ScanStage.sbom => t.settings.scanner_sbom,
+        _ => stage.name,
+      };
+
+  /// 内置配置不可编辑：第一次改开关/加规则时自动派生一份「自定义」配置。
+  Future<ScanProfileBundle> _editableProfile() async {
+    final active = ScanProfileStore.instance.activeProfile;
+    if (!active.isBuiltIn) return active;
+    final bundle = ScanProfileBundle(
+      id: 'custom',
+      name: t.settings.profile_custom_name,
+      description: t.settings.profile_custom_desc,
+      rules: active.rules,
+      disabledStages: active.disabledStages,
+    );
+    await ScanProfileStore.instance.save(bundle);
+    await ScanProfileStore.instance.setActive(bundle.id);
+    await _loadProfiles();
+    return ScanProfileStore.instance.activeProfile;
+  }
+
+  Future<void> _setStageEnabled(ScanStage stage, bool enabled) async {
+    final profile = await _editableProfile();
+    final disabled = {...profile.disabledStages};
+    if (enabled) {
+      disabled.remove(stage);
+    } else {
+      disabled.add(stage);
+    }
+    await ScanProfileStore.instance
+        .save(profile.copyWith(disabledStages: disabled));
+    await _loadProfiles();
+  }
+
+  Future<void> _addRule() async {
+    final profile = await _editableProfile();
+    if (!mounted) return;
+    final rule = await CustomRuleEditorDialog.show(context);
+    if (rule == null) return;
+    await ScanProfileStore.instance
+        .save(profile.copyWith(rules: [...profile.rules, rule]));
+    await _loadProfiles();
+  }
+
+  Future<void> _editRule(CustomRule rule) async {
+    final profile = await _editableProfile();
+    if (!mounted) return;
+    final updated = await CustomRuleEditorDialog.show(context, initial: rule);
+    if (updated == null) return;
+    await ScanProfileStore.instance.save(profile.copyWith(
+      rules: [
+        for (final item in profile.rules)
+          if (item.id == rule.id) updated else item,
+      ],
+    ));
+    await _loadProfiles();
+  }
+
+  Future<void> _deleteRule(CustomRule rule) async {
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.rules.delete_title),
+        content: Text(t.rules.delete_confirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.base.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.rules.delete_rule),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final profile = await _editableProfile();
+    await ScanProfileStore.instance.save(profile.copyWith(
+      rules: [
+        for (final item in profile.rules)
+          if (item.id != rule.id) item,
+      ],
+    ));
+    await _loadProfiles();
+  }
+
   Future<void> _toggleRule(String profileId, String ruleId) async {
     final bundle = _profiles.firstWhere(
       (profile) => profile.id == profileId,
@@ -1524,7 +1627,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             control:
                 _v4TextAction(t.settings.profile_clear_action, _clearProfiles),
           ),
-        for (final rule in rules.take(8))
+        for (final rule in rules)
           _V4SetRow(
             title: rule.name,
             desc: '${rule.kind.label} · ${rule.pattern}',
@@ -1539,14 +1642,39 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                       ? null
                       : (_) => unawaited(_toggleRule(active.id, rule.id)),
                 ),
+                IconButton(
+                  tooltip: t.rules.editor_edit,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  onPressed: () => unawaited(_editRule(rule)),
+                ),
+                IconButton(
+                  tooltip: t.rules.delete_rule,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: () => unawaited(_deleteRule(rule)),
+                ),
               ],
             ),
           ),
-        if (rules.length > 8)
+        _V4SetRow(
+          title: t.rules.add_rule,
+          desc: t.settings.profile_builtin_hint,
+          control: _v4TextAction(t.rules.add_rule, _addRule),
+        ),
+        // 扫描器开关：关掉即整段跳过（见 ScanProfileBundle 文档）。
+        _V4SetRow(
+          title: t.settings.scanners,
+          desc: t.settings.scanner_profile_hint,
+          control: const SizedBox.shrink(),
+        ),
+        for (final stage in _configurableStages)
           _V4SetRow(
-            title: t.settings.profile_more_rules(count: '${rules.length - 8}'),
+            title: _stageLabel(stage),
             desc: '',
-            control: const SizedBox.shrink(),
+            control: Switch(
+              value: active.isStageEnabled(stage),
+              onChanged: (enabled) =>
+                  unawaited(_setStageEnabled(stage, enabled)),
+            ),
           ),
       ],
     );
