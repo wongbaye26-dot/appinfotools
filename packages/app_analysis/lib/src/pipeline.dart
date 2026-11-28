@@ -142,6 +142,7 @@ class HeadlessAnalyzer {
           'archiveEntries': reader.archive?.files.where((e) => e.isFile).length,
         },
         'platform': 'android',
+        'archiveType': baseBytes != null ? 'XAPK' : 'APK',
         'package': {
           'name': meta.packageName,
           'label': _resolveLabel(meta.label, reader.arscParser),

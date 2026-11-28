@@ -19,6 +19,7 @@
 | --- | --- | --- |
 | JSON（默认） | `--format json` | 自有流水线、报告归档 |
 | SARIF 2.1.0 | `--format sarif` | GitHub Code Scanning / 任何 SARIF 消费者 |
+| Markdown | `--format markdown` | 人读报告（CI 日志、工单粘贴）；标签固定英文以保证可检索 |
 
 SARIF 的 `locations` 指向**包文件本身**，包内位置放在 `properties.location`
 （清单条目 / DEX 类）。静态分析没有源码行号，这里不编造 `region`。

@@ -13,9 +13,9 @@ AppInfoTool CLI — 无头分析 APK/XAPK
 选项:
   --rules <路径>    LibChecker 规则 JSON（默认自动探测 assets/libchecker/libchecker_v5.json）
   --out <路径>      写入文件；缺省输出到 stdout
-  --format <json|sarif>
-                    输出格式（默认 json）；sarif 为 SARIF 2.1.0，可直接喂给
-                    GitHub Code Scanning 等工具
+  --format <json|sarif|markdown>
+                    输出格式（默认 json）：sarif 为 SARIF 2.1.0（可喂给
+                    GitHub Code Scanning）；markdown 为英文人读报告
   --compact         JSON 不缩进（仅 json 格式）
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
@@ -54,8 +54,8 @@ Future<int> main(List<String> args) async {
           return 2;
         }
         format = args[++index];
-        if (format != 'json' && format != 'sarif') {
-          stderr.writeln('未知输出格式：$format（支持 json / sarif）');
+        if (format != 'json' && format != 'sarif' && format != 'markdown') {
+          stderr.writeln('未知输出格式：$format（支持 json / sarif / markdown）');
           return 2;
         }
       case '--out':
@@ -89,11 +89,14 @@ Future<int> main(List<String> args) async {
       stderr.writeln('分析失败：没有产出结果');
       return 1;
     }
-    final text = format == 'sarif'
-        ? SarifBuilder.fromReport(outcome.json)
-        : compact
-        ? jsonEncode(outcome.json)
-        : const JsonEncoder.withIndent('  ').convert(outcome.json);
+    final text = switch (format) {
+      'sarif' => SarifBuilder.fromReport(outcome.json),
+      'markdown' => ReportMarkdown.render(outcome.json),
+      _ =>
+        compact
+            ? jsonEncode(outcome.json)
+            : const JsonEncoder.withIndent('  ').convert(outcome.json),
+    };
     if (out != null) {
       final file = File(out);
       file.parent.createSync(recursive: true);

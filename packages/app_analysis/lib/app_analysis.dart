@@ -3,3 +3,4 @@ library;
 
 export 'src/pipeline.dart';
 export 'src/sarif.dart';
+export 'src/report_markdown.dart';
