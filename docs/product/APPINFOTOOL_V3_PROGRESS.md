@@ -124,6 +124,13 @@ flutter test                                       # 2074 passed / 20 skipped
 | 8.2 | CLI executable + 退出码 + JSON/SARIF | ✅ | |
 | 8.3 | GitHub Actions / GitLab CI 示例 | ✅ | |
 
+### 阶段 5 之后补强：IPA 分析深度
+
+| 项 | 状态 | 说明 |
+| --- | --- | --- |
+| IPA 签名面板（结构化） | ✅ | 材料 / 描述文件 / 授权项 / 证书链四类分开呈现；含过期与分发类型 |
+| ATS 概览卡 | ✅ | `NSAllowsArbitraryLoads` 与域名例外只按声明展示，不判定漏洞 |
+
 ## 阶段 9 明细（验收）
 
 | 步骤 | 内容 | 状态 | 证据 |

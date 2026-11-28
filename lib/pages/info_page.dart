@@ -68,7 +68,9 @@ import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
+import 'package:apk_info_tool/widgets/ios_ats_card.dart';
 import 'package:apk_info_tool/widgets/ios_detail_widgets.dart';
+import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/widgets/rename_file_dialog.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';
 import 'package:apk_info_tool/widgets/crypto_theft_card.dart';
@@ -1103,6 +1105,11 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         selectable: true,
       ));
     }
+    // ATS 属于「应用声明了怎样的传输安全策略」，与权限同属静态声明，
+    // 因此放在权限分组末尾，而不是安全发现里（后者是判定，这里是事实）。
+    if (parsed.infoPlist != null) {
+      cards.add(IosAtsCard(infoPlist: parsed.infoPlist));
+    }
     // 用途说明：iOS 的「权限文案」就是这些 `NS*UsageDescription`。键名本身
     // 说明了申请的是哪类数据，值则是开发者写给用户的理由 —— 两者都要显示，
     // 否则读者无法判断「申请了相机」和「为什么申请相机」。
@@ -1178,27 +1185,17 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       cards.add(card(t.ios_info.nested_binaries, nested, selectable: true));
     }
 
-    // ===== 签名与授权（拆成两张卡片）=====
+    // ===== 签名与授权 =====
+    //
+    // 这一块是结构化的：材料（_CodeSignature / embedded.mobileprovision）、
+    // 描述文件声明（团队、App ID、有效期、设备数）、授权项、证书链，四类
+    // 事实分开呈现。早先是一段拼接文本，读者很难判断某一行到底来自签名、
+    // 描述文件还是 codesign 的输出。
     cards.add(_SectionHeader(
         title: t.ios_info.group_signature, tab: DetailTab.signature));
-    // 1. 静态签名材料（始终显示，哪怕没有材料也明确说明）
-    final signatureBody = DetailRenderer.iosSignature(ios, t);
-    cards.add(card(
-      t.ios_info.signature_section,
-      signatureBody.isNotEmpty ? signatureBody : '-',
-      selectable: true,
-    ));
-    // 2. codesign 验证结果 + 状态徽章
-    final codeSignBody = DetailRenderer.iosCodeSignBody(ios.codeSign, t);
-    final codeSignStatus = ios.codeSign?.status;
-    final bool? verified = codeSignStatus == null
-        ? null
-        : (codeSignStatus == SignatureStatus.verified);
-    cards.add(card(
-      t.ios_info.codesign_section,
-      codeSignBody,
-      selectable: true,
-      end: IosSignatureBadge(verified: verified),
+    cards.add(IosSignaturePanel(
+      materials: ios.signatureMaterials,
+      codeSign: ios.codeSign,
     ));
 
     // ===== 文件校验 =====

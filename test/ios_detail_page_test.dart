@@ -12,6 +12,7 @@
 
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/apkparser/apk_info.dart';
+import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
 import 'package:apk_info_tool/pages/info_page.dart';
@@ -263,9 +264,10 @@ void main() {
       before(t.file_info.platform, t.apk_info.version_name);
       before(t.apk_info.version_name, t.ios_info.minimum_os);
       before(t.ios_info.minimum_os, t.ios_info.container_section);
-      before(t.ios_info.container_section, t.ios_info.signature_section);
-      before(t.ios_info.signature_section, t.ios_info.codesign_section);
-      before(t.ios_info.codesign_section, t.file_info.md5);
+      before(t.ios_info.container_section, t.file_info.md5);
+      // 签名区现在是结构化面板（自定义 Card，没有 TitleValueLayout 标题），
+      // 因此只单独断言它存在，不参与标题顺序比较。
+      expect(find.byType(IosSignaturePanel), findsOneWidget);
       before(t.file_info.md5, t.file_info.sha256);
       before(t.file_info.sha256, t.apk_info.diagnostics);
     });
