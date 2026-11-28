@@ -80,7 +80,7 @@ void main() {
       status: AnalysisRunStatus.success,
       snapshot: snapshot,
     );
-    final repo = _FakeRunRepository(run);
+    final repo = _FakeRunRepository.single(run);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -121,18 +121,102 @@ void main() {
     // 原始 JSON 可见。
     expect(find.textContaining('"reportSchemaVersion": 13'), findsOneWidget);
   });
+
+  testWidgets('两个 run 可对比：显示条数与差异分组', (tester) async {
+    Map<String, dynamic> snapshot(String version, String permission) => {
+          'reportSchemaVersion': 13,
+          'application': {
+            'packageName': 'com.example.demo',
+            'versionName': version,
+            'permissions': [permission],
+          },
+          'findings': const [],
+          'coverage': {
+            'entries': [
+              {'id': 'manifest', 'status': 'full'},
+            ],
+          },
+        };
+    final first = AnalysisRun(
+      id: 'run_a',
+      toolVersion: '2.11.1',
+      appName: 'Demo',
+      platform: PackagePlatform.android,
+      packagePath: '/tmp/demo-a.apk',
+      startedAt: DateTime.utc(2026, 11, 27, 12),
+      status: AnalysisRunStatus.success,
+      snapshot: snapshot('1.0.0', 'android.permission.CAMERA'),
+    );
+    final second = AnalysisRun(
+      id: 'run_b',
+      toolVersion: '2.11.1',
+      appName: 'Demo',
+      platform: PackagePlatform.android,
+      packagePath: '/tmp/demo-b.apk',
+      startedAt: DateTime.utc(2026, 11, 28, 12),
+      status: AnalysisRunStatus.success,
+      snapshot: snapshot('1.1.0', 'android.permission.READ_SMS'),
+    );
+    final repo = _FakeRunRepository([first, second]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: TranslationProvider(
+          child: MaterialApp(
+            theme: buildV4Theme(
+              seed: V4Colors.violet,
+              brightness: Brightness.dark,
+            ),
+            home: HistoryPage(repository: repo),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester
+        .tap(find.widgetWithIcon(IconButton, Icons.compare_arrows).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text(t.history.compare_pick), findsOneWidget);
+    // 选另一条（另一条只有一条可选）。
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text(t.history.compare_title), findsOneWidget);
+    expect(find.textContaining(t.history.compare_facts), findsWidgets);
+    expect(find.textContaining(t.history.compare_permissions), findsWidgets);
+    expect(find.textContaining(t.history.compare_modified), findsWidgets);
+  });
 }
 
 /// 只读内存替身，避免 widget 测试里在 fake-async 区做真实文件 IO。
 class _FakeRunRepository extends AnalysisRunRepository {
-  final AnalysisRun run;
+  final List<AnalysisRun> runs;
 
-  _FakeRunRepository(this.run) : super(Directory.systemTemp);
+  _FakeRunRepository.single(AnalysisRun run) : this([run]);
+
+  _FakeRunRepository(this.runs) : super(Directory.systemTemp);
 
   @override
   Future<List<AnalysisRunSummary>> list({int limit = 50}) async =>
-      [AnalysisRunSummary.fromRun(run)];
+      [for (final run in runs) AnalysisRunSummary.fromRun(run)];
 
   @override
-  Future<AnalysisRun?> read(String id) async => id == run.id ? run : null;
+  Future<AnalysisRun?> read(String id) async {
+    for (final run in runs) {
+      if (run.id == id) return run;
+    }
+    return null;
+  }
 }

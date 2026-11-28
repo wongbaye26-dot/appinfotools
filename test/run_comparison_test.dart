@@ -1,0 +1,141 @@
+import 'package:apk_info_tool/models/analysis/analysis_run.dart';
+import 'package:apk_info_tool/models/analysis/package_analysis_result.dart'
+    show PackagePlatform;
+import 'package:apk_info_tool/utils/run_comparison.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+AnalysisRun _run({
+  String id = 'r1',
+  String packageName = 'com.example.demo',
+  String version = '1.0.0',
+  List<String> permissions = const ['android.permission.CAMERA'],
+  List<Map<String, dynamic>> nativeGroups = const [],
+  List<Map<String, dynamic>> findings = const [],
+  Map<String, String> coverage = const {'manifest': 'full'},
+  int schema = 13,
+  bool snapshot = true,
+}) =>
+    AnalysisRun(
+      id: id,
+      toolVersion: '2.11.1',
+      platform: PackagePlatform.android,
+      packagePath: '/tmp/$id.apk',
+      startedAt: DateTime.utc(2026, 11, 28),
+      status: AnalysisRunStatus.success,
+      snapshot: snapshot
+          ? {
+              'reportSchemaVersion': schema,
+              'application': {
+                'packageName': packageName,
+                'versionName': version,
+                'permissions': permissions,
+              },
+              'inputArtifact': {'sha256': 'abc$id'},
+              'security': {
+                'evidence': [
+                  {'id': 'ev1'},
+                ],
+              },
+              'findings': findings,
+              'coverage': {
+                'entries': [
+                  for (final entry in coverage.entries)
+                    {'id': entry.key, 'status': entry.value},
+                ],
+              },
+              'libraries': {
+                'native': nativeGroups,
+              },
+            }
+          : null,
+    );
+
+Map<String, dynamic> _finding(String ruleId, {String severity = 'p2'}) => {
+      'ruleId': ruleId,
+      'platform': 'android',
+      'severity': severity,
+      'evidence': [
+        {'location': 'AndroidManifest.xml', 'locationCode': null},
+      ],
+    };
+
+void main() {
+  test('版本与权限变化被识别为 modified / added / removed', () {
+    final left = _run(
+      permissions: ['android.permission.CAMERA', 'android.permission.INTERNET'],
+    );
+    final right = _run(
+      id: 'r2',
+      version: '1.1.0',
+      permissions: ['android.permission.CAMERA', 'android.permission.READ_SMS'],
+    );
+    final result = RunComparison.compare(left, right);
+    expect(result.comparable, isTrue);
+    expect(
+      result.facts.firstWhere((e) => e.id == 'versionName').change,
+      RunChangeKind.modified,
+    );
+    final permissionChanges = {
+      for (final entry in result.permissions) entry.id: entry.change,
+    };
+    expect(permissionChanges['android.permission.INTERNET'],
+        RunChangeKind.removed);
+    expect(
+        permissionChanges['android.permission.READ_SMS'], RunChangeKind.added);
+  });
+
+  test('发现项按指纹对齐：新增、严重程度变化', () {
+    final left = _run(findings: [_finding('ANDROID-RULE-A')]);
+    final right = _run(
+      id: 'r2',
+      findings: [
+        _finding('ANDROID-RULE-A', severity: 'p1'),
+        _finding('ANDROID-RULE-B'),
+      ],
+    );
+    final result = RunComparison.compare(left, right);
+    final byRule = {
+      for (final entry in result.findings)
+        (entry.label.isNotEmpty ? entry.label : entry.id): entry.change,
+    };
+    expect(byRule.values, contains(RunChangeKind.added));
+    expect(result.counts[RunChangeKind.modified], greaterThanOrEqualTo(1));
+  });
+
+  test('不同包名不可比较；缺快照也不可比较', () {
+    final mismatch = RunComparison.compare(
+      _run(),
+      _run(id: 'r2', packageName: 'com.other.app'),
+    );
+    expect(mismatch.comparable, isFalse);
+    expect(mismatch.notComparableReason, 'package_mismatch');
+
+    final missing =
+        RunComparison.compare(_run(), _run(id: 'r2', snapshot: false));
+    expect(missing.comparable, isFalse);
+    expect(missing.notComparableReason, 'snapshot_missing');
+  });
+
+  test('SDK 与覆盖状态差异', () {
+    final left = _run(
+      coverage: {'manifest': 'full', 'dex': 'full'},
+      nativeGroups: [
+        {'label': 'Flutter'},
+      ],
+    );
+    final right = _run(
+      id: 'r2',
+      coverage: {'manifest': 'partial', 'dex': 'full'},
+      nativeGroups: [
+        {'label': 'Flutter'},
+        {'label': 'OkHttp'},
+      ],
+    );
+    final result = RunComparison.compare(left, right);
+    final sdk = {for (final e in result.sdks) e.id: e.change};
+    expect(sdk['OkHttp'], RunChangeKind.added);
+    final cov = {for (final e in result.coverage) e.id: e.change};
+    expect(cov['manifest'], RunChangeKind.modified);
+    expect(cov.containsKey('dex'), isFalse);
+  });
+}

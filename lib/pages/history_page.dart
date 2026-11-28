@@ -6,6 +6,7 @@ import 'package:apk_info_tool/models/analysis/analysis_run.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/providers/analysis_run_provider.dart';
 import 'package:apk_info_tool/utils/analysis_run_repository.dart';
+import 'package:apk_info_tool/utils/run_comparison.dart';
 import 'package:apk_info_tool/providers/info_page_provider.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:apk_info_tool/ui/shell/page_header.dart';
@@ -64,6 +65,54 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     ref.read(pendingOpenRequestProvider.notifier).request(run.packagePath);
     ref.read(shellNavigationProvider.notifier).navigate('analysis');
   }
+
+  Future<void> _compare(AnalysisRunSummary run) async {
+    final AnalysisRunRepository repo;
+    final injected = widget.repository;
+    if (injected != null) {
+      repo = injected;
+    } else {
+      repo = await ref.read(analysisRunRepositoryProvider.future);
+    }
+    final all = await repo.list(limit: 100);
+    final others = all
+        .where((item) => item.id != run.id && item.hasSnapshot)
+        .toList(growable: false);
+    if (!mounted) return;
+    if (others.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.history.compare_none)),
+      );
+      return;
+    }
+    final picked = await showDialog<AnalysisRunSummary>(
+      context: context,
+      builder: (_) => _RunPickerDialog(runs: others),
+    );
+    if (picked == null || !mounted) return;
+    final left = await repo.read(run.id);
+    final right = await repo.read(picked.id);
+    if (left == null || right == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.history.snapshot_missing)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ComparisonDialog(
+        result: RunComparison.compare(left, right),
+        leftLabel: _labelOf(run),
+        rightLabel: _labelOf(picked),
+      ),
+    );
+  }
+
+  static String _labelOf(AnalysisRunSummary run) => (run.appName ?? '').isEmpty
+      ? run.packagePath.split('/').last
+      : run.appName!;
 
   Future<void> _showSnapshot(AnalysisRunSummary run) async {
     final AnalysisRunRepository repo;
@@ -187,6 +236,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   onOpen: _open,
                   onDelete: _delete,
                   onSnapshot: _showSnapshot,
+                  onCompare: _compare,
                 ),
               );
             },
@@ -202,12 +252,14 @@ class _HistoryTile extends StatelessWidget {
   final Future<void> Function(AnalysisRunSummary) onOpen;
   final Future<void> Function(AnalysisRunSummary) onDelete;
   final Future<void> Function(AnalysisRunSummary) onSnapshot;
+  final Future<void> Function(AnalysisRunSummary) onCompare;
 
   const _HistoryTile({
     required this.run,
     required this.onOpen,
     required this.onDelete,
     required this.onSnapshot,
+    required this.onCompare,
   });
 
   @override
@@ -311,6 +363,11 @@ class _HistoryTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
+          IconButton(
+            tooltip: t.history.compare,
+            onPressed: run.hasSnapshot ? () => onCompare(run) : null,
+            icon: const Icon(Icons.compare_arrows, size: 18),
+          ),
           IconButton(
             tooltip: t.history.view_snapshot,
             onPressed: run.hasSnapshot ? () => onSnapshot(run) : null,
@@ -439,4 +496,198 @@ class _SnapshotDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 选择另一个 run 做对比。
+class _RunPickerDialog extends StatelessWidget {
+  final List<AnalysisRunSummary> runs;
+
+  const _RunPickerDialog({required this.runs});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(t.history.compare_pick),
+      content: SizedBox(
+        width: 420,
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: runs.length,
+          itemBuilder: (context, index) {
+            final run = runs[index];
+            final name = (run.appName ?? '').isEmpty
+                ? run.packagePath.split('/').last
+                : run.appName!;
+            return ListTile(
+              dense: true,
+              title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                '${run.packagePath.split('/').last} · '
+                '${run.startedAt.toLocal().toIso8601String().substring(0, 16)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall,
+              ),
+              onTap: () => Navigator.of(context).pop(run),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.base.cancel),
+        ),
+      ],
+    );
+  }
+}
+
+/// 历史 run 对比结果。
+class _ComparisonDialog extends StatelessWidget {
+  final RunComparison result;
+  final String leftLabel;
+  final String rightLabel;
+
+  const _ComparisonDialog({
+    required this.result,
+    required this.leftLabel,
+    required this.rightLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final counts = result.counts;
+    final reason = switch (result.notComparableReason) {
+      'snapshot_missing' => t.history.compare_reason_snapshot_missing,
+      'package_mismatch' => t.history.compare_reason_package_mismatch,
+      _ => null,
+    };
+    return AlertDialog(
+      title: Text(t.history.compare_title),
+      content: SizedBox(
+        width: 640,
+        height: 520,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$leftLabel  →  $rightLabel',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              t.history.compare_schema(
+                left: '${result.leftSchemaVersion}',
+                right: '${result.rightSchemaVersion}',
+              ),
+              style: theme.textTheme.labelSmall,
+            ),
+            if (reason != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                t.history.compare_not_comparable(reason: reason),
+                style: theme.textTheme.labelMedium
+                    ?.copyWith(color: theme.colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final entry in counts.entries)
+                  Chip(
+                    label: Text(
+                      '${_changeLabel(entry.key)} ${entry.value}',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+              ],
+            ),
+            const Divider(height: 20),
+            Expanded(
+              child: ListView(
+                children: [
+                  _section(context, t.history.compare_facts, result.facts),
+                  _section(
+                      context, t.history.compare_findings, result.findings),
+                  _section(context, t.history.compare_permissions,
+                      result.permissions),
+                  _section(context, t.history.compare_sdks, result.sdks),
+                  _section(
+                      context, t.history.compare_coverage, result.coverage),
+                  if (counts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(t.history.compare_empty),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.base.close),
+        ),
+      ],
+    );
+  }
+
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<RunComparisonEntry> entries,
+  ) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$title (${entries.length})',
+              style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          for (final entry in entries.take(30))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 84,
+                    child: Text(
+                      _changeLabel(entry.change),
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      entry.label.isEmpty ? entry.id : entry.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontFamily: 'monospace'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _changeLabel(RunChangeKind kind) => switch (kind) {
+        RunChangeKind.added => t.history.compare_added,
+        RunChangeKind.removed => t.history.compare_removed,
+        RunChangeKind.modified => t.history.compare_modified,
+        RunChangeKind.unknown => t.history.compare_unknown,
+        RunChangeKind.unchanged => '',
+      };
 }
