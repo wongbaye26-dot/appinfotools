@@ -3,60 +3,195 @@
   "$id": "https://appinfotool.local/schemas/appinfotool-cli-v1.json",
   "title": "AppInfoTool CLI 分析结果",
   "type": "object",
-  "required": ["schema", "generatedAt", "tool", "file", "platform", "package", "permissions", "components", "security"],
+  "required": [
+    "schema",
+    "generatedAt",
+    "tool",
+    "file",
+    "platform",
+    "package",
+    "permissions",
+    "components",
+    "security"
+  ],
   "properties": {
-    "schema": { "const": "appinfotool.cli.v1" },
-    "generatedAt": { "type": "string", "format": "date-time" },
+    "schema": {
+      "const": "appinfotool.cli.v1"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
     "tool": {
       "type": "object",
-      "required": ["name", "version"],
+      "required": [
+        "name",
+        "version"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "version": { "type": "string" }
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
       }
     },
     "file": {
       "type": "object",
-      "required": ["path", "size", "sha256"],
+      "required": [
+        "path",
+        "size",
+        "sha256"
+      ],
       "properties": {
-        "path": { "type": "string" },
-        "size": { "type": "integer", "minimum": 0 },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "archiveEntries": { "type": ["integer", "null"] }
+        "path": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "archiveEntries": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
       }
     },
-    "platform": { "enum": ["android"] },
+    "platform": {
+      "enum": [
+        "android",
+        "ios"
+      ]
+    },
     "package": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": { "type": ["string", "null"] },
-        "label": { "type": ["string", "null"] },
-        "versionName": { "type": ["string", "null"] },
-        "versionCode": { "type": ["integer", "null"] },
-        "minSdk": { "type": ["integer", "null"] },
-        "targetSdk": { "type": ["integer", "null"] },
-        "compileSdk": { "type": ["integer", "null"] }
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "versionName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "versionCode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "minSdk": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "targetSdk": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "compileSdk": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "buildNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minimumOS": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "executable": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deviceFamily": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          }
+        }
       }
     },
-    "permissions": { "type": "array", "items": { "type": "string" } },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "components": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["type", "name"],
+        "required": [
+          "type",
+          "name"
+        ],
         "properties": {
-          "type": { "type": "string" },
-          "name": { "type": ["string", "null"] },
-          "exported": { "type": ["boolean", "null"] }
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exported": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
         }
       }
     },
     "dex": {
       "type": "object",
       "properties": {
-        "count": { "type": "integer" },
-        "classes": { "type": ["integer", "null"] }
+        "count": {
+          "type": "integer"
+        },
+        "classes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
       }
     },
     "nativeLibraries": {
@@ -64,42 +199,95 @@
       "items": {
         "type": "object",
         "properties": {
-          "path": { "type": "string" },
-          "size": { "type": "integer" }
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
         }
       }
     },
     "signature": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
-        "schemes": { "type": "array", "items": { "type": "string" } },
-        "certificates": { "type": "array" },
-        "failure": { "type": ["string", "null"] }
+        "schemes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "certificates": {
+          "type": "array"
+        },
+        "failure": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "security": {
-      "type": "object",
-      "required": ["engineVersion", "findingCount", "findings"],
-      "properties": {
-        "engineVersion": { "type": "string" },
-        "rulesVersion": { "type": ["string", "null"] },
-        "findingCount": { "type": "integer" },
-        "severityCounts": { "type": "object" },
-        "findings": { "type": "array" },
-        "coverage": { "type": "array" },
-        "limitations": { "type": "array" }
-      }
+      "type": [
+        "object",
+        "null"
+      ]
     },
     "libraries": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
-        "dataVersion": { "type": "integer" },
-        "identifiedSdks": { "type": "integer" },
-        "native": { "type": "array" },
-        "components": { "type": "array" },
-        "dex": { "type": "array" },
-        "kotlin": { "type": "boolean" },
-        "compose": { "type": "boolean" }
+        "dataVersion": {
+          "type": "integer"
+        },
+        "identifiedSdks": {
+          "type": "integer"
+        },
+        "native": {
+          "type": "array"
+        },
+        "components": {
+          "type": "array"
+        },
+        "dex": {
+          "type": "array"
+        },
+        "kotlin": {
+          "type": "boolean"
+        },
+        "compose": {
+          "type": "boolean"
+        }
+      }
+    },
+    "urlSchemes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "backgroundModes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "privacyUsageDescriptions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "object"
       }
     }
   }

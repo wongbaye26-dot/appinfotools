@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:apk_parser/apk_parser.dart';
+import 'package:analysis_model/analysis_model.dart';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:ipa_parser/ipa_parser.dart';
@@ -43,7 +44,7 @@ class HeadlessAnalyzer {
     }
     final lower = filePath.toLowerCase();
     if (lower.endsWith('.ipa')) {
-      throw SignalException('.ipa 的无头分析尚未接入（GUI 侧已支持）');
+      return _analyzeIpa(file, generatedAt);
     }
 
     final bytes = file.readAsBytesSync();
@@ -215,6 +216,87 @@ class HeadlessAnalyzer {
       reader.close();
     }
   }
+
+  /// iOS：只读静态事实（清单、URL scheme、隐私用途声明、框架、签名材料），
+  /// 不做签名验证（与 GUI 的语义一致：验证交给 `codesign`）。
+  static AnalysisOutcome _analyzeIpa(File file, DateTime? generatedAt) {
+    final bytes = file.readAsBytesSync();
+    final sha256Hex = sha256.convert(bytes).toString();
+    final archive = ZipDecoder().decodeBytes(bytes, verify: false);
+    final container = IpaContainerReader.read(archive);
+    final mainApp = container.bundles
+        .where((bundle) => bundle.kind == IosBundleKind.mainApp)
+        .firstOrNull;
+    if (mainApp == null) {
+      throw const SignalException('.ipa 里没有找到 Payload/*.app 主应用');
+    }
+    final plist = IpaInfoPlistReader.read(archive, mainApp);
+    final materials = IpaSignatureMaterialReader.read(archive, mainApp);
+    final usage = plist.privacyUsageDescriptions;
+    final certificates = materials.certificateChain?.certificates ?? const [];
+
+    return AnalysisOutcome({
+      'schema': schemaVersion,
+      'generatedAt': (generatedAt ?? DateTime.now().toUtc()).toIso8601String(),
+      'tool': {'name': 'AppInfoTool CLI', 'version': '0.1.0'},
+      'file': {
+        'path': file.path,
+        'size': bytes.length,
+        'sha256': sha256Hex,
+        'archiveEntries': container.fileEntryCount,
+      },
+      'platform': 'ios',
+      'package': {
+        'name': _field(plist.bundleIdentifier),
+        'label': _field(plist.displayName) ?? _field(plist.bundleName),
+        'versionName': _field(plist.shortVersionString),
+        'versionCode': null,
+        'buildNumber': _field(plist.bundleVersion),
+        'minimumOS': _field(plist.minimumOSVersion),
+        'executable': _field(plist.executable),
+        'deviceFamily': plist.deviceFamily.value ?? const <int>[],
+      },
+      'urlSchemes': plist.urlSchemes.value ?? const <String>[],
+      'privacyUsageDescriptions': usage.value ?? const <String, String>{},
+      'backgroundModes': plist.backgroundModes.value ?? const <String>[],
+      'permissions': const <String>[],
+      'components': const <Object>[],
+      'frameworks': [
+        for (final bundle in container.bundles)
+          if (bundle.kind != IosBundleKind.mainApp)
+            {
+              'kind': bundle.kind.name,
+              'name': bundle.name,
+              'path': bundle.path,
+              'files': bundle.fileCount,
+            },
+      ],
+      'signature': {
+        'hasCodeSignatureDirectory': materials.hasCodeSignatureDirectory,
+        'codeSignatureEntries': materials.codeSignatureEntries,
+        'hasEmbeddedProvision': materials.hasEmbeddedProvision,
+        'verificationStatus': materials.verificationStatus.name,
+        'certificates': [
+          for (final certificate in certificates)
+            {
+              'subject': certificate.subject,
+              'issuer': certificate.issuer,
+              'serialNumber': certificate.serialNumberHex,
+              'notBefore': certificate.notBefore?.toIso8601String(),
+              'notAfter': certificate.notAfter?.toIso8601String(),
+              'sha256': certificate.sha256Fingerprint,
+              'sha1': certificate.sha1Fingerprint,
+              'md5': certificate.md5Fingerprint,
+            },
+        ],
+      },
+      'security': null,
+      'libraries': null,
+    });
+  }
+
+  static T? _field<T>(FieldValue<T> value) =>
+      value.hasValue ? value.value : null;
 
   /// XAPK/APKM/APKS 的 base APK 在归档内；直接按外层归档分析会把
   /// `base.apk` 当成一个普通条目，清单读不到。

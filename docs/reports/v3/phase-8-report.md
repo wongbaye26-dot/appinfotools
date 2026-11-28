@@ -51,7 +51,8 @@
 
 ## 7. 限制（如实列出）
 
-1. `.ipa` 无头分析未接入：`ipa_parser` 可用，但 CLI 首版只做 Android；命令会以退出码 1 明确报错。
+1. `.ipa` 已接入首版：静态事实（bundle/名称/版本/URL scheme/隐私用途声明/框架/证书链），
+   **不做签名验证**；iOS 安全审计（Entitlements 规则）仍只在 GUI 侧。
 2. CLI 不含敏感信息、调用图、SBOM、Profile/自定义规则——这些仍依赖 GUI 侧实现。
 3. 报告渲染（Markdown/HTML）依赖 Flutter 的 `Translations`，CLI 输出独立 schema；两者**字段语义一致、文件格式不同**。
 4. `libraries` 需要 LibChecker 规则 JSON；没找到时为 `null`，不假装「0 个 SDK」。

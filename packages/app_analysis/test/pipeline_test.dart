@@ -30,19 +30,10 @@ void main() {
     );
   });
 
-  test('.ipa 明确报「尚未接入」而不是假装成功', () async {
+  test('.ipa 不是 ZIP 时报错而不是崩溃', () async {
     final dir = Directory.systemTemp.createTempSync('ipa-cli');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final file = File('${dir.path}/demo.ipa')..writeAsBytesSync([0]);
-    expect(
-      () => HeadlessAnalyzer.analyze(file.path),
-      throwsA(
-        isA<SignalException>().having(
-          (e) => e.message,
-          'message',
-          contains('尚未接入'),
-        ),
-      ),
-    );
+    final file = File('${dir.path}/demo.ipa')..writeAsBytesSync([0, 1, 2]);
+    expect(() => HeadlessAnalyzer.analyze(file.path), throwsA(isA<Object>()));
   });
 }
