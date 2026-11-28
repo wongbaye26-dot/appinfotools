@@ -1429,7 +1429,9 @@
     "disposition_accepted": "Accepted",
     "disposition_false_positive": "False positive",
     "disposition_wont_fix": "Won't fix",
-    "disposition_clear": "Clear disposition"
+    "disposition_clear": "Clear disposition",
+    "findings_all": "All {count}",
+    "findings_no_match": "No finding matches this filter."
   },
   "detail_tab": {
     "overview": "Overview",
@@ -2103,7 +2105,8 @@
     "cat_siri": "Siri",
     "cat_focus": "Focus status",
     "cat_unknown": "Uncategorised",
-    "filter_all": "All {count}"
+    "filter_all": "All {count}",
+    "extension_scope": "Extension: {name}"
   },
   "ios_libs": {
     "summary": "{total} dynamic libraries · {thirdParty} third-party ({identified} identified) · {system} system",

@@ -1429,7 +1429,9 @@
     "disposition_accepted": "已接受",
     "disposition_false_positive": "误报",
     "disposition_wont_fix": "暂不修",
-    "disposition_clear": "清除处置"
+    "disposition_clear": "清除处置",
+    "findings_all": "全部 {count}",
+    "findings_no_match": "没有匹配该条件的发现。"
   },
   "detail_tab": {
     "overview": "概览",
@@ -2103,7 +2105,8 @@
     "cat_siri": "Siri",
     "cat_focus": "专注状态",
     "cat_unknown": "未分类",
-    "filter_all": "全部 {count}"
+    "filter_all": "全部 {count}",
+    "extension_scope": "扩展：{name}"
   },
   "ios_libs": {
     "summary": "{total} 个动态库 · 三方 {thirdParty} 个（已识别 {identified} 个）· 系统 {system} 个",

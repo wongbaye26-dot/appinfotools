@@ -1247,7 +1247,9 @@
     "disposition_accepted": "許容",
     "disposition_false_positive": "誤検知",
     "disposition_wont_fix": "修正しない",
-    "disposition_clear": "判定を解除"
+    "disposition_clear": "判定を解除",
+    "findings_all": "すべて {count}",
+    "findings_no_match": "条件に一致する検出結果はありません。"
   },
   "report": {
     "export_json_action": "JSON セキュリティレポートをエクスポート",
@@ -2103,7 +2105,8 @@
     "cat_siri": "Siri（音声アシスタント）",
     "cat_focus": "集中モード",
     "cat_unknown": "未分類",
-    "filter_all": "すべて {count}"
+    "filter_all": "すべて {count}",
+    "extension_scope": "拡張機能：{name}"
   },
   "ios_libs": {
     "summary": "動的ライブラリ {total} 件 · サードパーティ {thirdParty} 件（識別 {identified} 件）· システム {system} 件",

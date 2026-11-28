@@ -1429,7 +1429,9 @@
     "disposition_accepted": "已接受",
     "disposition_false_positive": "誤報",
     "disposition_wont_fix": "暫不修",
-    "disposition_clear": "清除處置"
+    "disposition_clear": "清除處置",
+    "findings_all": "全部 {count}",
+    "findings_no_match": "沒有符合此條件的發現。"
   },
   "detail_tab": {
     "overview": "概覽",
@@ -2103,7 +2105,8 @@
     "cat_siri": "Siri",
     "cat_focus": "專注狀態",
     "cat_unknown": "未分類",
-    "filter_all": "全部 {count}"
+    "filter_all": "全部 {count}",
+    "extension_scope": "擴展：{name}"
   },
   "ios_libs": {
     "summary": "{total} 個動態庫 · 三方 {thirdParty} 個（已識別 {identified} 個）· 系統 {system} 個",

@@ -77,6 +77,7 @@ import 'package:apk_info_tool/widgets/ios_permissions_panel.dart';
 import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/widgets/rename_file_dialog.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';
+import 'package:apk_info_tool/widgets/security_findings_panel.dart';
 import 'package:apk_info_tool/widgets/crypto_theft_card.dart';
 import 'package:apk_info_tool/widgets/title_value_layout.dart';
 import 'package:desktop_drop/desktop_drop.dart';
@@ -1169,6 +1170,17 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           title: t.ios_info.usage_descriptions, tab: DetailTab.permissions));
       cards.add(IosPermissionsPanel(descriptions: usageDescriptions));
     }
+    // 扩展自己的用途说明：主应用里可能一条相册用途都没有，而真正处理
+    // 照片的是扩展。只看主应用会漏掉这类声明。
+    for (final bundle in ios.nestedBinaries) {
+      final descriptions = bundle.usageDescriptions;
+      if (descriptions == null || descriptions.isEmpty) continue;
+      final name = bundle.bundleIdentifier ?? bundle.bundlePath.split('/').last;
+      cards.add(_SectionHeader(
+          title: t.ios_perm.extension_scope(name: name),
+          tab: DetailTab.permissions));
+      cards.add(IosPermissionsPanel(descriptions: descriptions));
+    }
     // 动态库识别：来自主可执行文件的 LC_LOAD_DYLIB，按已知 SDK 目录归档。
     final dylibPaths = <String>{
       for (final image in ios.executable?.images ?? const <MachOImage>[])
@@ -1385,8 +1397,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           f.ruleId == 'IOS-JAILBREAK-TOOLKIT')
       ..sort((a, b) => a.severity.index.compareTo(b.severity.index));
 
-    for (final finding in sortedFindings) {
-      cards.add(SecurityFindingCard(finding: finding));
+    if (sortedFindings.isNotEmpty) {
+      cards.add(SecurityFindingsPanel(findings: sortedFindings));
     }
 
     // 方法论局限卡片：**只要引擎声明了就列**。

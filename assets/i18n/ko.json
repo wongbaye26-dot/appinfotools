@@ -1247,7 +1247,9 @@
     "disposition_accepted": "허용",
     "disposition_false_positive": "오탐",
     "disposition_wont_fix": "수정 안 함",
-    "disposition_clear": "판정 지우기"
+    "disposition_clear": "판정 지우기",
+    "findings_all": "전체 {count}",
+    "findings_no_match": "조건에 맞는 검출 결과가 없습니다."
   },
   "report": {
     "export_json_action": "JSON 보안 보고서 낳출",
@@ -2103,7 +2105,8 @@
     "cat_siri": "Siri(음성 비서)",
     "cat_focus": "집중 모드",
     "cat_unknown": "미분류",
-    "filter_all": "전체 {count}"
+    "filter_all": "전체 {count}",
+    "extension_scope": "확장: {name}"
   },
   "ios_libs": {
     "summary": "동적 라이브러리 {total}개 · 서드파티 {thirdParty}개(식별 {identified}개) · 시스템 {system}개",
