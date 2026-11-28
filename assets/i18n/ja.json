@@ -1281,7 +1281,8 @@
     "signature": "署名",
     "security": "セキュリティ",
     "libraries": "ライブラリ",
-    "secrets": "機密情報"
+    "secrets": "機密情報",
+    "call_graph": "呼び出し関係"
   },
   "coverage": {
     "all_covered": "該当するすべての項目が完全にカバーされています",
@@ -1862,5 +1863,21 @@
     "usage_count": "用途の宣言 {count} 件",
     "sdk_count": "SDK {count} 件を検出（ライブラリ参照）",
     "sdk_hint": "SDK 一覧は「ライブラリ」タブにあります"
+  },
+  "dexgraph": {
+    "title": "呼び出し関係",
+    "hint": "静的な参照です。invoke 命令に現れたクラス間の関係で、実行時に必ず通る経路ではありません。",
+    "classes": "{count} クラス",
+    "edges": "{count} 本の辺",
+    "call_sites": "{count} 呼び出し点",
+    "truncated": "走査上限に達しました。結果は不完全です",
+    "search_hint": "クラス名を検索",
+    "no_match": "一致するクラスがありません",
+    "callers": "呼び出し元",
+    "callees": "呼び出し先",
+    "loading": "DEX のメソッドを走査中…",
+    "failed": "読み取りに失敗しました",
+    "empty": "利用できる DEX がありません",
+    "close": "閉じる"
   }
 }

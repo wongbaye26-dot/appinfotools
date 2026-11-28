@@ -1281,7 +1281,8 @@
     "signature": "서명",
     "security": "보안",
     "libraries": "라이브러리",
-    "secrets": "민감 정보"
+    "secrets": "민감 정보",
+    "call_graph": "호출 관계"
   },
   "coverage": {
     "all_covered": "해당되는 모든 항목이 완전히 커버되었습니다",
@@ -1862,5 +1863,21 @@
     "usage_count": "용도 선언 {count}개",
     "sdk_count": "SDK {count}개 식별(라이브러리 참조)",
     "sdk_hint": "SDK 목록은 라이브러리 탭에 있습니다"
+  },
+  "dexgraph": {
+    "title": "호출 관계",
+    "hint": "정적 참조입니다. invoke 명령에 나타난 클래스 간 관계이며 실행 시 반드시 지나가는 경로는 아닙니다.",
+    "classes": "클래스 {count}개",
+    "edges": "간선 {count}개",
+    "call_sites": "호출 지점 {count}개",
+    "truncated": "스캔 한도에 도달했습니다. 결과가 불완전합니다",
+    "search_hint": "클래스 이름 검색",
+    "no_match": "일치하는 클래스가 없습니다",
+    "callers": "호출자",
+    "callees": "피호출자",
+    "loading": "DEX 메서드를 순회하는 중…",
+    "failed": "읽기 실패",
+    "empty": "사용할 수 있는 DEX가 없습니다",
+    "close": "닫기"
   }
 }

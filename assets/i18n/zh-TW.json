@@ -1378,7 +1378,8 @@
     "signature": "簽章",
     "security": "安全",
     "libraries": "庫識別",
-    "secrets": "敏感資訊"
+    "secrets": "敏感資訊",
+    "call_graph": "呼叫關係"
   },
   "coverage": {
     "title": "分析覆蓋",
@@ -1862,5 +1863,21 @@
     "usage_count": "{count} 項用途聲明",
     "sdk_count": "識別到 {count} 個 SDK（詳見庫識別）",
     "sdk_hint": "SDK 清單見「庫識別」Tab"
+  },
+  "dexgraph": {
+    "title": "呼叫關係",
+    "hint": "靜態引用：invoke 指令裡出現過的類別到類別關係，不等於執行時會走到。",
+    "classes": "{count} 個類別",
+    "edges": "{count} 條邊",
+    "call_sites": "{count} 個呼叫點",
+    "truncated": "已達掃描上限，結果不完整",
+    "search_hint": "搜尋類別名稱",
+    "no_match": "沒有符合的類別",
+    "callers": "呼叫者",
+    "callees": "被呼叫",
+    "loading": "正在遍歷 DEX…",
+    "failed": "讀取失敗",
+    "empty": "沒有可用的 DEX",
+    "close": "關閉"
   }
 }

@@ -1,0 +1,371 @@
+import 'package:apk_parser/apk_parser.dart';
+import 'package:flutter/material.dart';
+
+import '../gen/strings.g.dart';
+import '../theme/v4_theme.dart';
+import '../utils/dex_call_graph_service.dart';
+
+/// DEX 类级调用关系面板。
+///
+/// 只展示**静态引用**：某个方法体里出现了 `invoke-*` 指向另一个类。措辞上
+/// 不写「调用链」—— 反射、接口分发、条件分支都会让实际执行路径不同。
+class DexCallGraphPanel extends StatefulWidget {
+  /// 安装包路径。
+  final String packagePath;
+
+  /// 测试可注入；生产走 [DexCallGraphService.load]。
+  final Future<DexCallGraph> Function(String path)? loader;
+
+  const DexCallGraphPanel({super.key, required this.packagePath, this.loader});
+
+  @override
+  State<DexCallGraphPanel> createState() => _DexCallGraphPanelState();
+}
+
+class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
+  DexCallGraph? _graph;
+  String? _error;
+  bool _loading = true;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final loader = widget.loader ?? DexCallGraphService.load;
+      final graph = await loader(widget.packagePath);
+      if (!mounted) return;
+      setState(() {
+        _graph = graph;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (_loading) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 12),
+              Text(t.dexgraph.loading),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_error != null) {
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.error_outline, color: scheme.error),
+          title: Text(t.dexgraph.failed),
+          subtitle: SelectableText(
+            _error!,
+            maxLines: 3,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      );
+    }
+    final graph = _graph!;
+    if (graph.isEmpty) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.account_tree_outlined),
+          title: Text(t.dexgraph.title),
+          subtitle: Text(t.dexgraph.empty),
+        ),
+      );
+    }
+
+    final edgeCount =
+        graph.outgoing.values.fold<int>(0, (sum, map) => sum + map.length);
+    final rows = _filteredRows(graph);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.account_tree_outlined,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      t.dexgraph.title,
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    if (graph.truncated)
+                      _Chip(
+                        text: t.dexgraph.truncated,
+                        color: V4Colors.amber,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  t.dexgraph.hint,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _Chip(
+                      text:
+                          t.dexgraph.classes(count: '${graph.classes.length}'),
+                      color: scheme.primary,
+                    ),
+                    _Chip(
+                      text: t.dexgraph.edges(count: '$edgeCount'),
+                      color: scheme.secondary,
+                    ),
+                    _Chip(
+                      text: t.dexgraph.call_sites(
+                        count: '${graph.callSiteCount}',
+                      ),
+                      color: scheme.tertiary,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    hintText: t.dexgraph.search_hint,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+                const SizedBox(height: 8),
+                if (rows.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      t.dexgraph.no_match,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  )
+                else
+                  for (final row in rows)
+                    InkWell(
+                      onTap: () => _showDetail(graph, row),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _simpleName(row.descriptor),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '↓${row.outClasses} ↑${row.inClasses}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<DexClassNode> _filteredRows(DexCallGraph graph) {
+    final query = _query.trim().toLowerCase();
+    final nodes = graph.topByOutgoing(limit: 200);
+    if (query.isEmpty) return nodes.take(50).toList(growable: false);
+    return nodes
+        .where((node) => node.descriptor.toLowerCase().contains(query))
+        .take(50)
+        .toList(growable: false);
+  }
+
+  void _showDetail(DexCallGraph graph, DexClassNode node) {
+    final index = graph.classes.indexOf(node.descriptor);
+    showDialog<void>(
+      context: context,
+      builder: (_) => _DetailDialog(
+        descriptor: node.descriptor,
+        callers: graph.callersOf(index),
+        callees: graph.calleesOf(index),
+        classes: graph.classes,
+      ),
+    );
+  }
+}
+
+class _DetailDialog extends StatelessWidget {
+  final String descriptor;
+  final List<DexClassCallEdge> callers;
+  final List<DexClassCallEdge> callees;
+  final List<String> classes;
+
+  const _DetailDialog({
+    required this.descriptor,
+    required this.callers,
+    required this.callees,
+    required this.classes,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(
+        _simpleName(descriptor),
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontFamily: 'monospace',
+          fontSize: 13,
+        ),
+      ),
+      content: SizedBox(
+        width: 560,
+        height: 420,
+        child: ListView(
+          children: [
+            _section(context, t.dexgraph.callers, [
+              for (final edge in callers)
+                '${_simpleName(classes[edge.caller])}  ×${edge.callSites}',
+            ]),
+            const SizedBox(height: 12),
+            _section(context, t.dexgraph.callees, [
+              for (final edge in callees)
+                '${_simpleName(classes[edge.callee])}  ×${edge.callSites}',
+            ]),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.dexgraph.close),
+        ),
+      ],
+    );
+  }
+
+  Widget _section(BuildContext context, String title, List<String> rows) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$title (${rows.length})',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (rows.isEmpty)
+          Text('—', style: theme.textTheme.bodySmall)
+        else
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: SelectableText(
+                row,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const _Chip({required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
+String _simpleName(String descriptor) {
+  if (descriptor.length > 2 &&
+      descriptor.startsWith('L') &&
+      descriptor.endsWith(';')) {
+    return descriptor.substring(1, descriptor.length - 1).replaceAll('/', '.');
+  }
+  return descriptor;
+}

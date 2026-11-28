@@ -23,7 +23,7 @@
 | 2 | F04 文件浏览器 + F01 敏感信息 | 🟡 | 代码 + 样本回归 | 真样本命中；无明文落盘 |
 | 3 | F02 SDK/隐私 + F03 SBOM | ⬜ | 代码 + Schema 校验 | CycloneDX/SPDX 过校验 |
 | 4 | F05 深度差异 + F06 处置 | 🟡 | F06 已完成；F05 进行中 | 处置不污染原始结果 |
-| 5 | F07 API 调用关系 | ⬜ | 代码 + 图查询 | 关系有证据、预算生效 |
+| 5 | F07 API 调用关系 | 🟡 | 类级调用图 + 图查询 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ⬜ | 代码 + fixture | 未知版本不定性 |
 | 7 | F10 Profile 与自定义规则 | ⬜ | 代码 + Schema | 规则不执行代码 |
 | 8 | F09 CLI / CI | ⬜ | `packages/app_analysis` + executable | CLI 与 GUI 同配置同结果 |
@@ -90,8 +90,8 @@ flutter test test/analysis_run_test.dart            # 12 passed
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 5.1 | 敏感 API 分类库 + 通用调用图模型 | ⬜ | |
-| 5.2 | 图查询 / 深度与节点限制 / UI | ⬜ | |
+| 5.1 | 通用调用图模型 | ✅ | `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
+| 5.2 | 图查询 / 深度与节点限制 / UI | 🟡 | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示；**深度查询与敏感 API 分类未做** |
 | 6.1 | 组件身份 → PURL → OSV 导入 | ⬜ | |
 | 6.2 | 版本范围比较 + 匹配置信度 | ⬜ | |
 | 6.3 | 本地库版本化 / 更新 / 回滚 | ⬜ | |

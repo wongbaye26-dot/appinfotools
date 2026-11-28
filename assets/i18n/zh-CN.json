@@ -1378,7 +1378,8 @@
     "signature": "签名",
     "security": "安全",
     "libraries": "库识别",
-    "secrets": "敏感信息"
+    "secrets": "敏感信息",
+    "call_graph": "调用关系"
   },
   "coverage": {
     "title": "分析覆盖",
@@ -1862,5 +1863,21 @@
     "usage_count": "{count} 项用途声明",
     "sdk_count": "识别到 {count} 个 SDK（详见库识别）",
     "sdk_hint": "SDK 清单见「库识别」Tab"
+  },
+  "dexgraph": {
+    "title": "调用关系",
+    "hint": "静态引用：invoke 指令里出现过的类到类关系，不等于运行时会走到。",
+    "classes": "{count} 个类",
+    "edges": "{count} 条边",
+    "call_sites": "{count} 个调用点",
+    "truncated": "已达扫描上限，结果不完整",
+    "search_hint": "搜索类名",
+    "no_match": "没有匹配的类",
+    "callers": "调用者",
+    "callees": "被调用",
+    "loading": "正在遍历 DEX…",
+    "failed": "读取失败",
+    "empty": "没有可用的 DEX",
+    "close": "关闭"
   }
 }

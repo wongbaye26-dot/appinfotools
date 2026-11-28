@@ -1378,7 +1378,8 @@
     "signature": "Signature",
     "security": "Security",
     "libraries": "Libraries",
-    "secrets": "Secrets"
+    "secrets": "Secrets",
+    "call_graph": "Call graph"
   },
   "coverage": {
     "title": "Analysis coverage",
@@ -1862,5 +1863,21 @@
     "usage_count": "{count} usage declarations",
     "sdk_count": "{count} SDKs identified (see Libraries)",
     "sdk_hint": "SDK list lives in the Libraries tab"
+  },
+  "dexgraph": {
+    "title": "Call graph",
+    "hint": "Static references: class-to-class edges seen in invoke instructions. Not a runtime call path.",
+    "classes": "{count} classes",
+    "edges": "{count} edges",
+    "call_sites": "{count} call sites",
+    "truncated": "Scan limit reached — results are incomplete",
+    "search_hint": "Search class name",
+    "no_match": "No matching classes",
+    "callers": "Callers",
+    "callees": "Callees",
+    "loading": "Walking DEX methods…",
+    "failed": "Failed to read",
+    "empty": "No DEX files available",
+    "close": "Close"
   }
 }

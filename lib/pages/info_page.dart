@@ -62,6 +62,7 @@ import 'package:apk_info_tool/widgets/android_manifest_extras.dart';
 import 'package:apk_info_tool/widgets/android_permissions_panel.dart';
 import 'package:apk_info_tool/widgets/android_signature_panel.dart';
 import 'package:apk_info_tool/widgets/copy_icon_button.dart';
+import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_detail_widgets.dart';
@@ -2950,6 +2951,14 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           components: apkInfo.components,
           structure: apkInfo.structure,
         ),
+      ],
+      if (apkInfo != null &&
+          !apkInfo.isXapk &&
+          apkInfo.archiveType != 'AAB') ...[
+        _SectionHeader(
+            title: detailTabLabel(DetailTab.callGraph, t),
+            tab: DetailTab.callGraph),
+        DexCallGraphPanel(packagePath: apkInfo.apkPath),
       ],
       // 只有「文件里确实没有」才整张卡片不显示。`unsupported` / `failed`
       // 这类「我们没读到」**必须显示出来并说明原因** —— 否则读者会以为
