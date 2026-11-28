@@ -45,7 +45,7 @@ import 'package:apk_info_tool/utils/signature_analyzer.dart';
 import 'package:apk_info_tool/utils/zip_helper.dart';
 import 'package:ipa_parser/ipa_parser.dart' show X509Parser;
 import 'package:ipa_parser/ipa_parser.dart'
-    show IosBundle, IosSignatureMaterials;
+    show IosBundle, IosSignatureMaterials, MachOImage;
 import 'package:apk_info_tool/widgets/analysis_state_panel.dart';
 import 'package:apk_info_tool/widgets/manifest_partial_banner.dart';
 import 'package:apk_info_tool/widgets/package_browser_panel.dart';
@@ -71,6 +71,8 @@ import 'package:apk_info_tool/widgets/export_report_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_ats_card.dart';
 import 'package:apk_info_tool/widgets/ios_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/ios_detail_widgets.dart';
+import 'package:apk_info_tool/widgets/ios_dynamic_libraries_panel.dart';
+import 'package:apk_info_tool/widgets/ios_permissions_panel.dart';
 import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/widgets/rename_file_dialog.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';
@@ -1159,47 +1161,24 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     if (parsed.infoPlist != null) {
       cards.add(IosAtsCard(infoPlist: parsed.infoPlist));
     }
-    // 用途说明：iOS 的「权限文案」就是这些 `NS*UsageDescription`。键名本身
-    // 说明了申请的是哪类数据，值则是开发者写给用户的理由 —— 两者都要显示，
-    // 否则读者无法判断「申请了相机」和「为什么申请相机」。
-    //
-    // `null` 是「Info.plist 没读到」，`{}` 是「读到了但一条没声明」，两者
-    // 不能都渲染成空白。
+    // 用途说明：iOS 的「权限文案」就是这些 `NS*UsageDescription`。
+    // 用表格展示，与 Android 权限页同构：权限键 + 说明 + 风险 + 分类。
     if (usageDescriptions != null && usageDescriptions.isNotEmpty) {
-      cards.add(Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t.ios_info.usage_descriptions,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              for (final entry in usageDescriptions.entries) ...[
-                SelectableText(
-                  entry.key,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontFamily: 'monospace',
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: 8),
-                  child: Text(
-                    entry.value,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ));
+      cards.add(_SectionHeader(
+          title: t.ios_info.usage_descriptions, tab: DetailTab.permissions));
+      cards.add(IosPermissionsPanel(descriptions: usageDescriptions));
     }
+    // 动态库识别：来自主可执行文件的 LC_LOAD_DYLIB，按已知 SDK 目录归档。
+    final dylibPaths = <String>{
+      for (final image in ios.executable?.images ?? const <MachOImage>[])
+        ...image.linkedLibraries,
+    }.toList(growable: false);
+    if (dylibPaths.isNotEmpty) {
+      cards.add(
+          _SectionHeader(title: t.ios_libs.title, tab: DetailTab.libraries));
+      cards.add(IosDynamicLibrariesPanel(paths: dylibPaths));
+    }
+
     if (ios.hasMultipleMainApps) {
       cards.add(card(
         t.ios_info.bundles,
@@ -2590,6 +2569,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         // 后台模式 / 设备能力）与 NS*UsageDescription。
         DetailTab.permissions,
         DetailTab.frameworks,
+        DetailTab.libraries,
         DetailTab.callGraph,
         DetailTab.signature,
         DetailTab.security,
@@ -2629,6 +2609,11 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     final ios = fileState.ipaAnalysis;
     if (ios != null && ios.nestedBinaries.isNotEmpty) {
       counts[DetailTab.frameworks] = ios.nestedBinaries.length;
+      counts[DetailTab.libraries] = ios.executable?.images
+              .expand((i) => i.linkedLibraries)
+              .toSet()
+              .length ??
+          0;
       counts[DetailTab.files] = 1;
     }
     final security = fileState.effectiveSecurityResult;

@@ -388,11 +388,44 @@ class _LibrariesView extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Row(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _SdkAvatar(label: group.label, size: 32, iconId: group.iconId),
-            const SizedBox(width: 12),
-            Expanded(child: Text(group.label)),
+            Text(t.libraries.details,
+                style: Theme.of(dialogContext).textTheme.labelSmall?.copyWith(
+                      letterSpacing: 0.6,
+                      color:
+                          Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    )),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _SdkAvatar(label: group.label, size: 36, iconId: group.iconId),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(group.label),
+                      if (detail?.developer != null)
+                        Text(
+                          detail!.developer!,
+                          style: Theme.of(dialogContext)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                color: Theme.of(dialogContext)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
         content: SizedBox(
@@ -402,13 +435,55 @@ class _LibrariesView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (detail?.developer != null) ...[
-                  Text('${t.libraries.developer}: ${detail!.developer}'),
-                  const SizedBox(height: 8),
-                ],
                 SelectableText(
                   detail?.description ?? t.libraries.no_details,
                 ),
+                const SizedBox(height: 14),
+                Text(
+                  '${t.libraries.hits} (${group.hits.length})',
+                  style:
+                      Theme.of(dialogContext).textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                ),
+                const SizedBox(height: 6),
+                for (final hit in group.hits) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 74,
+                          child: Text(
+                            _kindLabel(t, hit),
+                            style: Theme.of(dialogContext)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  fontSize: 11,
+                                  color: Theme.of(dialogContext)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                        Expanded(
+                          child: SelectableText(
+                            hit.name,
+                            style: Theme.of(dialogContext)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontSize: 11.5,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (detail?.contributors.isNotEmpty ?? false) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -447,6 +522,12 @@ class _LibrariesView extends StatelessWidget {
     }
   }
 }
+
+String _kindLabel(Translations t, LibraryHit hit) => switch (hit.kind) {
+      LibraryHitKind.nativeLibrary => t.libraries.kind_native,
+      LibraryHitKind.component => t.libraries.kind_component,
+      LibraryHitKind.dexPackage => t.libraries.kind_dex,
+    };
 
 class _GroupSection extends StatelessWidget {
   const _GroupSection({
@@ -514,7 +595,8 @@ class _GroupSection extends StatelessWidget {
                     ],
                     if (group.hits.length > 3)
                       Text(
-                        '另有 ${group.hits.length - 3} 项',
+                        t.libraries
+                            .more_items(count: '${group.hits.length - 3}'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
