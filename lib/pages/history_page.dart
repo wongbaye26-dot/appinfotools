@@ -618,7 +618,8 @@ class _ComparisonDialog extends StatelessWidget {
                   _section(context, t.history.compare_sdks, result.sdks),
                   _section(
                       context, t.history.compare_components, result.components),
-                  _section(context, t.history.compare_artifacts, result.artifacts),
+                  _section(
+                      context, t.history.compare_artifacts, result.artifacts),
                   _section(
                       context, t.history.compare_coverage, result.coverage),
                   if (counts.isEmpty)

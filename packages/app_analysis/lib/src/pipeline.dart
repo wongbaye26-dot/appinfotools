@@ -46,6 +46,9 @@ class HeadlessAnalyzer {
     if (lower.endsWith('.ipa')) {
       return _analyzeIpa(file, generatedAt);
     }
+    if (lower.endsWith('.aab')) {
+      return _analyzeAab(file, generatedAt);
+    }
 
     final bytes = file.readAsBytesSync();
     final sha256Hex = sha256.convert(bytes).toString();
@@ -219,6 +222,75 @@ class HeadlessAnalyzer {
 
   /// iOS：只读静态事实（清单、URL scheme、隐私用途声明、框架、签名材料），
   /// 不做签名验证（与 GUI 的语义一致：验证交给 `codesign`）。
+  /// `.aab`：只读 bundle 清单与结构事实。
+  ///
+  /// 与 GUI 保持同一取舍：**不做安全审计、不做库识别** —— AAB 没有签名块，
+  /// 库识别需要 DEX 类集合而 AAB 的 DEX 在模块目录里；这两项硬凑会给出
+  /// 看起来完整但不可信的结论。
+  static Future<AnalysisOutcome?> _analyzeAab(
+    File file,
+    DateTime? generatedAt,
+  ) async {
+    final bytes = file.readAsBytesSync();
+    final sha256Hex = sha256.convert(bytes).toString();
+    final info = await AabReader().read(file.path);
+    if (info == null) {
+      throw const SignalException('无法读取 AAB：bundle 清单缺失或损坏');
+    }
+    final json = <String, dynamic>{
+      'schema': schemaVersion,
+      'generatedAt': (generatedAt ?? DateTime.now().toUtc()).toIso8601String(),
+      'tool': {'name': 'AppInfoTool', 'mode': 'headless'},
+      'file': {
+        'path': file.absolute.path,
+        'size': file.lengthSync(),
+        'sha256': sha256Hex,
+      },
+      'platform': 'android',
+      'archiveType': 'AAB',
+      'package': {
+        'name': info.packageName,
+        'displayName': info.label,
+        'versionName': info.versionName,
+        'versionCode': info.versionCode,
+        'minSdk': info.minSdkVersion,
+        'targetSdk': info.targetSdkVersion,
+        'compileSdk': info.compileSdkVersion,
+        'debuggable': info.applicationDebuggable,
+        'labels': info.labels,
+      },
+      'permissions': info.usesPermissions,
+      'features': [
+        for (final feature in info.features)
+          {'name': feature.name, 'required': feature.required},
+      ],
+      'components': [
+        for (final component in info.components)
+          {
+            'type': component.type.elementName,
+            'name': component.name,
+            'exported': component.exported,
+            'enabled': component.enabled,
+            'permission': component.permission,
+          },
+      ],
+      'dex': {'files': info.dexEntries.length, 'classes': null},
+      'nativeLibraries': info.nativeLibraries.length,
+      'signature': null,
+      'security': null,
+      'libraries': null,
+      'limitations': [
+        if (info.resourceFailure != null)
+          {'code': 'aab.resources.unresolved', 'detail': info.resourceFailure},
+        {
+          'code': 'aab.noSigningBlock',
+          'detail': 'AAB 不含 APK 签名块，签名需在生成 APK 后检查',
+        },
+      ],
+    };
+    return AnalysisOutcome(json);
+  }
+
   static AnalysisOutcome _analyzeIpa(File file, DateTime? generatedAt) {
     final bytes = file.readAsBytesSync();
     final sha256Hex = sha256.convert(bytes).toString();

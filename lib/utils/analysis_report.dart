@@ -414,7 +414,8 @@ class AnalysisReport {
       sb.writeln('- ${t.base.no_data}');
       return;
     }
-    sb.writeln('| ${t.sbom.column_component} | ${t.sbom.column_version} | purl |');
+    sb.writeln(
+        '| ${t.sbom.column_component} | ${t.sbom.column_version} | purl |');
     sb.writeln('| --- | --- | --- |');
     for (final component in components) {
       sb.writeln(

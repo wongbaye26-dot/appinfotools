@@ -285,7 +285,8 @@ class _RunFacts {
       final component = _map(item);
       final id = component['id'];
       if (id is! String || id.isEmpty) continue;
-      final name = component['name'] is String ? component['name'] as String : id;
+      final name =
+          component['name'] is String ? component['name'] as String : id;
       final version = component['version'];
       components[id] =
           version is String && version.isNotEmpty ? '$name@$version' : name;

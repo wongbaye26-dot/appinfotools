@@ -4,6 +4,15 @@
 产出机器可读 JSON（`appinfotool.cli.v1`，契约见
 `docs/contracts/appinfotool-cli-v1.schema.json`）。
 
+## 支持的格式
+
+| 格式 | 结果 |
+| --- | --- |
+| `.apk` | 完整：清单、权限、组件、DEX、原生库、签名、安全发现、库识别 |
+| `.xapk` / `.apkm` | 取包内 `base.apk`，同上（不分析分包差异） |
+| `.aab` | 清单事实：包名/版本/权限/特性/组件/compileSdk/DEX 与原生库计数；**无签名、无安全审计、无库识别**（AAB 没有签名块） |
+| `.ipa` | 静态事实：bundle id/名称/版本/最低系统/URL Scheme/隐私用途/框架/描述文件证书链；**不做签名验证、不含安全发现** |
+
 ## 输出格式
 
 | 格式 | 参数 | 用途 |
