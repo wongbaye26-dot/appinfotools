@@ -157,7 +157,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 8.3 输出契约 `appinfotool.cli.v1` | ✅ | `docs/contracts/appinfotool-cli-v1.schema.json` |
 | 8.4 XAPK/APKM 内层 `base.apk` | ✅ | 同一入口自动取内层 |
 | 8.5 `.ipa` 无头分析 | ✅ | 静态事实 + 证书链；不做签名验证（`test/pipeline_ipa_test.dart` 2 passed） |
-| 8.6 CLI 与 GUI 报告格式统一 | ⬜ | 报告渲染依赖 Flutter `Translations`，CLI 用独立 schema |
+| 8.6 CLI 与 GUI 报告格式统一 | ⬜ | 已有 Markdown 人读报告（`--format markdown`）；GUI schema v14 渲染依赖 Flutter `Translations`，未抽取 |
 | 8.7 Windows / Linux 实机验证 | ⛔ | 本机只有 macOS |
 
 ## 变更记录

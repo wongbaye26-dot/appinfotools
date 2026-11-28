@@ -70,3 +70,12 @@ dart run packages/app_analysis/bin/appinfotool_cli.dart /tmp/fdroid.apk --out /t
 
 CLI 首版**可用**：在真实包上与 GUI 的关键数字一致，退出码与 schema 稳定。
 F09 整体仍为 🟡：`.ipa`、报告格式统一、Windows/Linux 验证未完成。
+
+## 附：CLI 输出格式（2026-11-28 补）
+
+- `--format json`（默认）：`appinfotool.cli.v1` 契约。
+- `--format sarif`：SARIF 2.1.0；`artifactLocation` 只指向包文件，包内位置进
+  `properties.location`，不编造源码行号。
+- `--format markdown`：六节人读报告（签名 / 权限 / 发现 / 覆盖 / 库识别 / 限制），
+  标签固定英文以保证 CI 日志可检索；表格转义竖线、折叠换行。
+
