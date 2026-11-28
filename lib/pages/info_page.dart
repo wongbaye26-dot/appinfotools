@@ -47,6 +47,7 @@ import 'package:ipa_parser/ipa_parser.dart'
 import 'package:apk_info_tool/widgets/analysis_state_panel.dart';
 import 'package:apk_info_tool/widgets/manifest_partial_banner.dart';
 import 'package:apk_info_tool/widgets/package_browser_panel.dart';
+import 'package:apk_info_tool/utils/ios_component_catalog.dart';
 import 'package:apk_info_tool/utils/privacy_inventory.dart';
 import 'package:apk_info_tool/widgets/privacy_summary_card.dart';
 import 'package:apk_info_tool/widgets/network_clues_card.dart';
@@ -3473,6 +3474,10 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
             builder: (_) => ExportReportDialog(
               analysis: analysis,
               archivePath: fileState.filePath,
+              extraComponents: IosComponentCatalog.fromNestedBinaries(
+                fileState.ipaAnalysis?.nestedBinaries,
+                artifactPath: fileState.filePath,
+              ),
             ),
           );
           if (result == true && mounted) {

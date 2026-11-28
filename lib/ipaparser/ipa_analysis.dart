@@ -209,6 +209,15 @@ class IosNestedBinary {
   /// 字节没能保留的原因；保留成功时为 `null`。
   final String? bytesFailure;
 
+  /// 该 bundle 的 `CFBundleIdentifier`；没读到为 `null`。
+  ///
+  /// 与 [shortVersion] 一起用于 SBOM / SPDX 的组件身份：框架的真实标识
+  /// 在它自己的 `Info.plist` 里，主应用的清单里查不到。
+  final String? bundleIdentifier;
+
+  /// 该 bundle 的 `CFBundleShortVersionString`；没读到为 `null`。
+  final String? shortVersion;
+
   /// 该 bundle 自己 `Info.plist` 里的用途说明（键 → 值）；读不到时为 `null`。
   ///
   /// 为什么必须逐 bundle 带上：扩展**常常正是**处理照片与 OCR 的地方，
@@ -227,6 +236,8 @@ class IosNestedBinary {
     this.bytes,
     this.bytesFailure,
     this.usageDescriptions,
+    this.bundleIdentifier,
+    this.shortVersion,
   });
 
   /// 该可执行文件是否**参与安全扫描**（字节在手上）。
@@ -368,6 +379,8 @@ class IpaAnalysisReader {
             : 'bytes not retained (nested budget of '
                 '${maxNestedRetainedBytes ~/ (1024 * 1024)} MiB reached)',
         usageDescriptions: info.privacyUsageDescriptions.value,
+        bundleIdentifier: info.bundleIdentifier.value,
+        shortVersion: info.shortVersionString.value,
       ));
     }
     // 主应用根目录下的独立 `.dylib`：正常 App 的动态库在 Frameworks/ 下，

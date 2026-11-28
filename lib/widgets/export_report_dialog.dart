@@ -1,4 +1,5 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:analysis_model/analysis_model.dart' show Component;
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:apk_info_tool/utils/report_exporter.dart';
@@ -25,10 +26,17 @@ class ExportReportDialog extends StatefulWidget {
   /// 为 `null` 时报告退回不含库识别的旧结构，不会假装「没有 SDK」。
   final String? archivePath;
 
+  /// 调用方已经算好的组件（iOS 的 framework / appex）。
+  ///
+  /// iOS 组件身份来自解析阶段的 `Info.plist`，导出时不应再回读归档；
+  /// 没有就传空列表，SBOM 只含 Android 库识别结果。
+  final List<Component> extraComponents;
+
   const ExportReportDialog({
     super.key,
     required this.analysis,
     this.archivePath,
+    this.extraComponents = const [],
   });
 
   @override
@@ -87,10 +95,13 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
     }
 
     // SBOM 与 SPDX 共用同一份组件身份：先归一化，再交给两个导出器。
-    final components = ComponentCatalog.fromLibraryReport(
-      extras?.libraries,
-      artifactPath: widget.archivePath,
-    );
+    final components = [
+      ...ComponentCatalog.fromLibraryReport(
+        extras?.libraries,
+        artifactPath: widget.archivePath,
+      ),
+      ...widget.extraComponents,
+    ];
 
     final content = switch (_format) {
       ExportFormat.markdown => AnalysisReport.render(

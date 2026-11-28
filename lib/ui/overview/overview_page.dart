@@ -13,6 +13,7 @@ import 'package:apk_info_tool/ui/shell/page_header.dart';
 import 'package:apk_info_tool/ui/shell/shell_navigation.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/android_version.dart';
+import 'package:apk_info_tool/utils/ios_component_catalog.dart';
 import 'package:apk_info_tool/utils/architecture_label.dart';
 import 'package:apk_info_tool/utils/detail_renderer.dart';
 import 'package:apk_info_tool/utils/format.dart';
@@ -1853,7 +1854,13 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
     final result = await showDialog(
       context: context,
       builder: (_) => ExportReportDialog(
-          analysis: analysis, archivePath: fileState.filePath),
+        analysis: analysis,
+        archivePath: fileState.filePath,
+        extraComponents: IosComponentCatalog.fromNestedBinaries(
+          fileState.ipaAnalysis?.nestedBinaries,
+          artifactPath: fileState.filePath,
+        ),
+      ),
     );
     if (!mounted) return;
     if (result == true) {
