@@ -21,7 +21,13 @@ class ReportExtras {
     this.permissions,
     this.libraries,
     this.certificates,
+    this.dispositions,
   });
+
+  /// 误报处置：发现指纹 → 结论（accepted / false_positive / wont_fix）。
+  ///
+  /// 只包含**当前报告里真实出现**的发现，历史遗留的处置不写进这份报告。
+  final Map<String, String>? dispositions;
 
   /// 逐权限的风险与保护级别。`null` 表示没准备（不是「没有权限」）。
   final List<PermissionFact>? permissions;
@@ -48,6 +54,7 @@ class ReportExtras {
     bool includePermissions = true,
     bool includeLibraries = true,
     bool includeSecrets = true,
+    Map<String, String>? dispositions,
   }) async {
     final android = result.android;
 
@@ -86,7 +93,7 @@ class ReportExtras {
         final report = await SecretScanService.scan(archivePath);
         secrets = report?.matches;
       } catch (error, stack) {
-        log.warning('ReportExtras: 敏感信息扫描失败: \$error', error, stack);
+        log.warning('ReportExtras: 敏感信息扫描失败: $error', error, stack);
       }
     }
 
@@ -104,6 +111,7 @@ class ReportExtras {
       libraries: libraries,
       certificates: _certificatesOf(result),
       secrets: secrets,
+      dispositions: dispositions,
     );
   }
 

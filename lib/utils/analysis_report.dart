@@ -72,6 +72,7 @@ class AnalysisReport {
       }
       // 敏感信息：任何平台都可能有（iOS 的配置 plist / 打包进去的脚本）。
       _secretsSection(sb, t, extras?.secrets);
+      _dispositionsSection(sb, t, extras?.dispositions);
       // 分包一致性单列一节。放在平台段之后、安全段之前：它是**结构事实**，
       // 不是风险结论 —— 混进安全段会被读成「发现了风险」。
       _splitConsistency(sb, result, t);
@@ -1063,6 +1064,29 @@ class AnalysisReport {
         '| ${_cell(match.kind.name)} · ${_cell(match.redactedValue)} '
         '| ${_cell(match.location)} · ${_cell(match.id)} |',
       );
+    }
+  }
+
+  static void _dispositionsSection(
+    StringBuffer sb,
+    Translations t,
+    Map<String, String>? dispositions,
+  ) {
+    if (dispositions == null || dispositions.isEmpty) return;
+    sb
+      ..writeln()
+      ..writeln('## ${t.report.dispositions}')
+      ..writeln()
+      ..writeln(t.report.disposition_hint)
+      ..writeln()
+      ..writeln('| ${t.report.dispositions} | ${t.report.disposition_count} |')
+      ..writeln('| --- | --- |');
+    final grouped = <String, int>{};
+    for (final value in dispositions.values) {
+      grouped[value] = (grouped[value] ?? 0) + 1;
+    }
+    for (final entry in grouped.entries) {
+      sb.writeln('| ${_cell(entry.key)} | ${entry.value} |');
     }
   }
 
@@ -2908,7 +2932,7 @@ class AnalysisReport {
   /// 11：`signatureSummary.certificates` —— 包内证书的完整字段（序列号、
   ///     有效期、算法、密钥长度、SHA-256/SHA-1/MD5）。此前只有 apksigner
   ///     的签名者与 iOS 证书链的四个公开字段，界面能看到、导出拿不到。
-  static const int reportSchemaVersion = 12;
+  static const int reportSchemaVersion = 13;
 
   /// 一个字段的状态投影（JSON 用）。
   ///
@@ -3142,6 +3166,13 @@ class AnalysisReport {
       if (!securityOnly)
         if (extras?.secrets case final secrets?)
           'secrets': _secretsJson(secrets),
+
+      // 误报处置：指纹 → 结论。只写用户确实标过的项；没标就整键不出现，
+      // 避免把「没处置」读成「已接受」。
+      if (!securityOnly)
+        if (extras?.dispositions case final dispositions?
+            when dispositions.isNotEmpty)
+          'dispositions': dispositions,
 
       'securitySummary': security == null
           ? null

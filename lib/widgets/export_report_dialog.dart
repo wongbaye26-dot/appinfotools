@@ -5,6 +5,8 @@ import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:apk_info_tool/utils/report_exporter.dart';
 import 'package:apk_info_tool/utils/report_extras.dart';
 import 'package:apk_info_tool/utils/component_catalog.dart';
+import 'package:apk_info_tool/utils/disposition_store.dart';
+import 'package:apk_info_tool/utils/finding_identity.dart';
 import 'package:apk_info_tool/utils/sbom_builder.dart';
 import 'package:apk_info_tool/utils/spdx_builder.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +76,20 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
     return '${stem}_$suffix.$_fileExtension';
   }
 
+  Future<Map<String, String>> _collectDispositions() async {
+    final security = widget.analysis.security;
+    if (security == null || security.findings.isEmpty) return const {};
+    final store = DispositionStore.instance;
+    await store.ensureLoaded();
+    final result = <String, String>{};
+    for (final finding in security.findings) {
+      final fingerprint = FindingIdentity.of(finding);
+      final record = store.records[fingerprint];
+      if (record != null) result[fingerprint] = record.disposition.jsonValue;
+    }
+    return result;
+  }
+
   Future<void> _doExport() async {
     setState(() => _exporting = true);
 
@@ -82,6 +98,9 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
     // 用户选「仅安全检测」仍然会导出一整份报告。
     final securityOnly = _scope == ExportScope.securityOnly;
 
+    // 误报处置只导出「当前发现里真实出现」的指纹，历史遗留不写。
+    final dispositions = await _collectDispositions();
+
     // 权限分级与库识别是异步的，而报告渲染是纯函数 —— 先采集再渲染。
     // 采集失败只让这两块缺席，不影响报告本体。
     ReportExtras? extras;
@@ -89,6 +108,7 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
       extras = await ReportExtras.collect(
         result: widget.analysis,
         archivePath: widget.archivePath,
+        dispositions: dispositions,
       );
     } catch (error) {
       debugPrint('ExportReportDialog: 采集报告补充数据失败: $error');

@@ -1190,7 +1190,12 @@
     "network_clues_title": "ネットワーク手がかり（{count}）",
     "network_clues_view_all": "すべての手がかりを表示",
     "network_clues_source": "ソース",
-    "network_clues_limitation": "静的文字列抽出のみで、実行時の通信を証明しません。"
+    "network_clues_limitation": "静的文字列抽出のみで、実行時の通信を証明しません。",
+    "disposition_menu": "判定を設定",
+    "disposition_accepted": "許容",
+    "disposition_false_positive": "誤検知",
+    "disposition_wont_fix": "修正しない",
+    "disposition_clear": "判定を解除"
   },
   "report": {
     "export_json_action": "JSON セキュリティレポートをエクスポート",
@@ -1257,7 +1262,10 @@
     "label_evidence": "根拠",
     "label_recommendation": "推奨対応",
     "label_limitation": "限界",
-    "findings_count": "所見: {count}"
+    "findings_count": "所見: {count}",
+    "dispositions": "判定",
+    "disposition_count": "件数",
+    "disposition_hint": "利用者が付けた判定です（許容 / 誤検知 / 修正しない）。判定は修正ではありません。"
   },
   "detail_tab": {
     "overview": "概要",

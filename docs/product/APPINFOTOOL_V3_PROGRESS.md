@@ -22,7 +22,7 @@
 | 1 | 分析基础设施 | ✅ | `docs/architecture/APPINFOTOOL_V3_ANALYSIS_ARCHITECTURE.md` | 新模型可序列化；旧数据可读；ID 唯一 |
 | 2 | F04 文件浏览器 + F01 敏感信息 | 🟡 | 代码 + 样本回归 | 真样本命中；无明文落盘 |
 | 3 | F02 SDK/隐私 + F03 SBOM | ⬜ | 代码 + Schema 校验 | CycloneDX/SPDX 过校验 |
-| 4 | F05 深度差异 + F06 处置 | ⬜ | 代码 + 历史 run 对比 | 处置不污染原始结果 |
+| 4 | F05 深度差异 + F06 处置 | 🟡 | F06 已完成；F05 进行中 | 处置不污染原始结果 |
 | 5 | F07 API 调用关系 | ⬜ | 代码 + 图查询 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ⬜ | 代码 + fixture | 未知版本不定性 |
 | 7 | F10 Profile 与自定义规则 | ⬜ | 代码 + Schema | 规则不执行代码 |
@@ -82,9 +82,9 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 4.1 | 基于 AnalysisRun 的对比输入（不再依赖会话缓存） | ⬜ | |
 | 4.2 | Artifact / SDK / Evidence / Coverage / SBOM 差异 | ⬜ | |
 | 4.3 | 对比状态语义（added/removed/modified/unknown/notComparable） | ⬜ | |
-| 4.4 | `FindingDisposition` 模型 + 审计历史 | ⬜ | |
-| 4.5 | 处置 UI + 重扫匹配 | ⬜ | |
-| 4.6 | 报告同时展示原始结果与处置 | ⬜ | |
+| 4.4 | `FindingDisposition` 模型 + 审计历史 | ✅ | `lib/utils/disposition_store.dart`（`dispositions.json`，跨会话；只存指纹与结论） |
+| 4.5 | 处置 UI + 重扫匹配 | ✅ | 发现卡菜单三态 + 清除；`FindingIdentity` 指纹（不含归档路径，跨版本稳定） |
+| 4.6 | 报告同时展示原始结果与处置 | ✅ | 报告 schema v13：JSON `dispositions` + Markdown 「误报处置」小节（含「处置不等于已修复」） |
 
 ## 阶段 5–8 明细
 

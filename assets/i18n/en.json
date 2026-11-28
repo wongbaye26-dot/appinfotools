@@ -812,7 +812,10 @@
     "column_protection": "Protection",
     "column_description": "Description",
     "dex_classes": "{count} classes",
-    "tech_markers": "Tech markers"
+    "tech_markers": "Tech markers",
+    "dispositions": "Dispositions",
+    "disposition_count": "Count",
+    "disposition_hint": "Fingerprints marked by the user (accepted / false positive / won't fix). A disposition is not a fix."
   },
   "about": {
     "features": {
@@ -1354,7 +1357,12 @@
     "network_clues_title": "Network clues ({count})",
     "network_clues_view_all": "View all clues",
     "network_clues_source": "Source",
-    "network_clues_limitation": "Static string extraction only; this does not prove runtime access."
+    "network_clues_limitation": "Static string extraction only; this does not prove runtime access.",
+    "disposition_menu": "Set disposition",
+    "disposition_accepted": "Accepted",
+    "disposition_false_positive": "False positive",
+    "disposition_wont_fix": "Won't fix",
+    "disposition_clear": "Clear disposition"
   },
   "detail_tab": {
     "overview": "Overview",

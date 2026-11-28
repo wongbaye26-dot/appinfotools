@@ -1,5 +1,7 @@
 import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:analysis_model/analysis_model.dart';
+import 'package:apk_info_tool/utils/disposition_store.dart';
+import 'package:apk_info_tool/utils/finding_identity.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:flutter/material.dart';
 
@@ -28,6 +30,87 @@ class SecurityFindingCard extends StatefulWidget {
 
 class _SecurityFindingCardState extends State<SecurityFindingCard> {
   bool _expanded = false;
+  FindingDispositionRecord? _record;
+  late final String _fingerprint = FindingIdentity.of(widget.finding);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDisposition();
+  }
+
+  Future<void> _loadDisposition() async {
+    final store = DispositionStore.instance;
+    await store.ensureLoaded();
+    if (!mounted) return;
+    setState(() => _record = store.records[_fingerprint]);
+  }
+
+  Future<void> _setDisposition(FindingDisposition? disposition) async {
+    final store = DispositionStore.instance;
+    if (disposition == null) {
+      await store.clear(_fingerprint);
+    } else {
+      await store.set(_fingerprint, disposition);
+    }
+    if (!mounted) return;
+    setState(() => _record = store.records[_fingerprint]);
+  }
+
+  String _dispositionLabel(FindingDisposition disposition) =>
+      switch (disposition) {
+        FindingDisposition.accepted => t.security.disposition_accepted,
+        FindingDisposition.falsePositive =>
+          t.security.disposition_false_positive,
+        FindingDisposition.wontFix => t.security.disposition_wont_fix,
+      };
+
+  Widget _dispositionChip(
+      BuildContext context, FindingDisposition disposition) {
+    final theme = Theme.of(context);
+    final color = switch (disposition) {
+      FindingDisposition.falsePositive => theme.colorScheme.outline,
+      FindingDisposition.wontFix => theme.colorScheme.tertiary,
+      FindingDisposition.accepted => theme.colorScheme.primary,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        _dispositionLabel(disposition),
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _dispositionMenu(BuildContext context) {
+    return PopupMenuButton<FindingDisposition?>(
+      tooltip: t.security.disposition_menu,
+      icon: const Icon(Icons.label_outline, size: 16),
+      padding: EdgeInsets.zero,
+      onSelected: _setDisposition,
+      itemBuilder: (context) => [
+        for (final disposition in FindingDisposition.values)
+          PopupMenuItem(
+            value: disposition,
+            child: Text(_dispositionLabel(disposition)),
+          ),
+        if (_record != null)
+          PopupMenuItem(
+            value: null,
+            child: Text(t.security.disposition_clear),
+          ),
+      ],
+    );
+  }
 
   Color _severityColor(BuildContext context) {
     final brightness = Theme.of(context).brightness;
@@ -134,8 +217,14 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
                     ),
                   ),
                   const Spacer(),
+                  if (_record != null) ...[
+                    _dispositionChip(context, _record!.disposition),
+                    const SizedBox(width: 6),
+                  ],
                   // 置信度标签
                   _ConfidenceChip(label: _confidenceLabel),
+                  const SizedBox(width: 2),
+                  _dispositionMenu(context),
                 ],
               ),
               const SizedBox(height: 12),

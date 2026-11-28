@@ -1190,7 +1190,12 @@
     "network_clues_title": "네트워크 단서 ({count})",
     "network_clues_view_all": "모든 단서 보기",
     "network_clues_source": "출처",
-    "network_clues_limitation": "정적 문자열 추출일 뿐 실행 시 접근을 의미하지 않습니다."
+    "network_clues_limitation": "정적 문자열 추출일 뿐 실행 시 접근을 의미하지 않습니다.",
+    "disposition_menu": "판정 설정",
+    "disposition_accepted": "허용",
+    "disposition_false_positive": "오탐",
+    "disposition_wont_fix": "수정 안 함",
+    "disposition_clear": "판정 지우기"
   },
   "report": {
     "export_json_action": "JSON 보안 보고서 낳출",
@@ -1257,7 +1262,10 @@
     "label_evidence": "근거",
     "label_recommendation": "권장 조치",
     "label_limitation": "한계",
-    "findings_count": "발견 사항: {count}"
+    "findings_count": "발견 사항: {count}",
+    "dispositions": "판정",
+    "disposition_count": "개수",
+    "disposition_hint": "사용자가 지정한 판정입니다(허용 / 오탐 / 수정 안 함). 판정은 수정이 아닙니다."
   },
   "detail_tab": {
     "overview": "개요",

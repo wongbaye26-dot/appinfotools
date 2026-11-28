@@ -812,7 +812,10 @@
     "column_protection": "保護級別",
     "column_description": "說明",
     "dex_classes": "{count} 個類",
-    "tech_markers": "技術標記"
+    "tech_markers": "技術標記",
+    "dispositions": "誤報處置",
+    "disposition_count": "數量",
+    "disposition_hint": "使用者手動標記的處置（已接受 / 誤報 / 暫不修）。處置不等於已修復。"
   },
   "about": {
     "features": {
@@ -1354,7 +1357,12 @@
     "network_clues_title": "網路線索（{count}）",
     "network_clues_view_all": "查看全部線索",
     "network_clues_source": "來源",
-    "network_clues_limitation": "僅靜態字串提取，不代表執行時存取過。"
+    "network_clues_limitation": "僅靜態字串提取，不代表執行時存取過。",
+    "disposition_menu": "設定處置",
+    "disposition_accepted": "已接受",
+    "disposition_false_positive": "誤報",
+    "disposition_wont_fix": "暫不修",
+    "disposition_clear": "清除處置"
   },
   "detail_tab": {
     "overview": "概覽",

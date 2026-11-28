@@ -5,21 +5,23 @@ import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('v11 报告契约与常量版本一致', () {
-    expect(AnalysisReport.reportSchemaVersion, 12);
+  test('v13 报告契约与常量版本一致（含误报处置）', () {
+    expect(AnalysisReport.reportSchemaVersion, 13);
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v12.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v13.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final props = schema['properties'] as Map<String, dynamic>;
     expect(
       (props['reportSchemaVersion'] as Map<String, dynamic>)['const'],
-      12,
+      13,
     );
     expect(props.containsKey('analysisRun'), isTrue);
     expect(props.containsKey('findings'), isTrue);
     expect(props.containsKey('security'), isTrue);
     // v10 新增：权限分级与库识别（均可选，未采集时不出现）
     expect(props.containsKey('libraries'), isTrue);
+    // v13 新增：误报处置（可选）
+    expect(props.containsKey('dispositions'), isTrue);
     final application = props['application'] as Map<String, dynamic>;
     expect(
       (application['properties'] as Map<String, dynamic>)
