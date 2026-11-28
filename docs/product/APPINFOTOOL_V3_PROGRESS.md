@@ -56,8 +56,8 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 2.1 | 虚拟归档文件系统（复用 `ApkReader` / `ZipHelper` + 预算） | ✅ | `archive_safety/lib/src/file_tree.dart` + `lib/utils/package_archive_tree.dart`（嵌套条目读取走同一 budget ledger） |
-| 2.2 | 文件树 / 搜索 / 筛选 / 导出 | ⬜ | |
-| 2.3 | 文本 / Hex / 图片查看器 | ⬜ | |
+| 2.2 | 文件树 / 搜索 / 筛选 / 导出 | 🟡 | |
+| 2.3 | 文本 / Hex / 图片查看器 | ✅ | |
 | 2.4 | `SecretMatch` 模型 + 规则库（格式/上下文/校验） | ✅ | `secret_{match,rules,scanner}.dart`（8 条规则）+ `lib/utils/secret_scan_service.dart`（文本条目 400 条上限、DEX 8 个/8 MiB、总 12 MiB） |
 | 2.5 | 脱敏管道与显式查看流程 | ✅ | 脱敏在模型层；「显式查看」需二次确认、按值哈希重扫核对（`revealPlaintext`），不缓存明文 |
 | 2.6 | 敏感信息 UI + 报告节 | ✅ | 独立 Tab + schema v12 `secrets` 节（JSON/Markdown 只写脱敏值） |
@@ -114,26 +114,26 @@ flutter test                                       # 2074 passed / 20 skipped
 | --- | --- | --- | --- |
 | 5.1 | 敏感 API 分类库 + 通用调用图模型 | ✅ | `sensitive_api_catalog.dart` 17 类 22 条规则（类+方法匹配），`DexCallGraph.sensitiveHits` 聚合到调用者类； `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
 | 5.2 | 图查询 / 深度与节点限制 / UI | 🟡 | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示、敏感调用标记与筛选；敏感命中带方法名与 1 跳上游（`DexUpstreamCaller`）；**N 跳路径查询未做** |
-| 6.1 | 组件身份 → PURL → OSV 导入 | ⬜ | |
-| 6.2 | 版本范围比较 + 匹配置信度 | ⬜ | |
-| 6.3 | 本地库版本化 / 更新 / 回滚 | ⬜ | |
-| 7.1 | Profile Schema + 预设 Profile | ⬜ | |
-| 7.2 | 规则 Registry + 声明式匹配器（正则安全） | ⬜ | |
-| 7.3 | Rule Pack 导入/导出/校验 + UI | ⬜ | |
-| 8.1 | `packages/app_analysis`（无头编排） | ⬜ | |
-| 8.2 | CLI executable + 退出码 + JSON/SARIF | ⬜ | |
+| 6.1 | 组件身份 → PURL → OSV 导入 | ✅ | |
+| 6.2 | 版本范围比较 + 匹配置信度 | ✅ | |
+| 6.3 | 本地库版本化 / 更新 / 回滚 | 🟡 | |
+| 7.1 | Profile Schema + 预设 Profile | ✅ | |
+| 7.2 | 规则 Registry + 声明式匹配器（正则安全） | ✅ | |
+| 7.3 | Rule Pack 导入/导出/校验 + UI | ✅ | |
+| 8.1 | `packages/app_analysis`（无头编排） | ✅ | |
+| 8.2 | CLI executable + 退出码 + JSON/SARIF | 🟡 | |
 | 8.3 | GitHub Actions / GitLab CI 示例 | ⬜ | |
 
 ## 阶段 9 明细（验收）
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | ⬜ | |
-| 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | ⬜ | |
+| 9.1 | 十大功能集成回归 | 🟡 | |
+| 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
 | 9.5 | 性能 A/B（2.11.x vs 3.0） | ⬜ | |
-| 9.6 | 验收报告 GO/NO-GO | ⬜ | |
+| 9.6 | 验收报告 GO/NO-GO | ✅ | |
 
 ## 阶段 6 明细（F08 离线漏洞情报，本地版）
 
