@@ -1,0 +1,358 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:apk_parser/apk_parser.dart';
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:ipa_parser/ipa_parser.dart';
+import 'package:path/path.dart' as p;
+
+/// 无头分析：不启动 Flutter，直接产出机器可读结果。
+///
+/// 与 GUI 的关系：复用同一批解析包（`apk_parser` / `analysis_model`），
+/// 但**不**复用 GUI 的翻译与报告渲染层（它们依赖 Flutter）。因此输出是
+/// 独立的 `appinfotool.cli.v1` 结构，字段语义与报告一致，但文案不本地化。
+class AnalysisOutcome {
+  final Map<String, dynamic> json;
+
+  const AnalysisOutcome(this.json);
+
+  @override
+  String toString() => const JsonEncoder.withIndent('  ').convert(json);
+}
+
+/// 分析入口。
+class HeadlessAnalyzer {
+  HeadlessAnalyzer._();
+
+  /// CLI 结构版本；字段语义变化时升级。
+  static const String schemaVersion = 'appinfotool.cli.v1';
+
+  /// 默认最多扫描的原生库个数（按大小取前 N 个）。
+  static const int maxNativeLibraries = 16;
+
+  static Future<AnalysisOutcome?> analyze(
+    String filePath, {
+    String? rulesPath,
+    DateTime? generatedAt,
+  }) async {
+    final file = File(filePath);
+    if (!file.existsSync()) {
+      throw SignalException('文件不存在：$filePath');
+    }
+    final lower = filePath.toLowerCase();
+    if (lower.endsWith('.ipa')) {
+      throw SignalException('.ipa 的无头分析尚未接入（GUI 侧已支持）');
+    }
+
+    final bytes = file.readAsBytesSync();
+    final sha256Hex = sha256.convert(bytes).toString();
+    final archive = ZipDecoder().decodeBytes(bytes, verify: false);
+    final baseBytes = _baseApkBytes(archive);
+
+    final reader = ApkReader();
+    final ArchiveOpenResult open;
+    if (baseBytes != null) {
+      open = reader.openBytes(baseBytes);
+    } else {
+      open = await reader.open(filePath);
+    }
+    if (!open.isOk) {
+      throw SignalException('无法打开安装包：${open.description}');
+    }
+
+    try {
+      final meta = await reader.parse();
+      if (meta == null) {
+        throw SignalException(
+          reader.manifestFailure ?? 'AndroidManifest.xml 未解析',
+        );
+      }
+
+      final dexBytes = <DexBytes>[];
+      final nativeBytes = <NativeLibraryBytes>[];
+      final nativeAll = <(String, int)>[];
+      for (final entry in reader.archive?.files ?? const <ArchiveFile>[]) {
+        if (!entry.isFile) continue;
+        final name = entry.name;
+        if (RegExp(r'^classes\d*\.dex$').hasMatch(name)) {
+          final read = reader.readFile(name);
+          if (read != null) dexBytes.add(DexBytes(name, read));
+        } else if (name.startsWith('lib/') && name.endsWith('.so')) {
+          nativeAll.add((name, entry.size));
+        }
+      }
+      nativeAll.sort((a, b) => b.$2.compareTo(a.$2));
+      for (final (name, _) in nativeAll.take(maxNativeLibraries)) {
+        final read = reader.readFile(name);
+        if (read != null) nativeBytes.add(NativeLibraryBytes(name, read));
+      }
+
+      final security = AndroidSecurityAudit.audit(
+        meta: meta,
+        dexEntries: dexBytes,
+        nativeEntries: nativeBytes,
+        manifestParsed: true,
+      );
+
+      final rules = _loadRules(rulesPath);
+      LibraryReport? libraries;
+      if (rules != null) {
+        var signals = DexLibrarySignals.empty;
+        for (final dex in dexBytes) {
+          signals = signals.merge(DexLibraryScanner.scan(dex.bytes));
+        }
+        libraries = LibraryDetector.detect(
+          rules: rules,
+          packageName: meta.packageName ?? '',
+          nativeLibraries: [
+            for (final (name, size) in nativeAll)
+              NativeLibraryEntry(
+                name: p.basename(name),
+                path: name,
+                abi: p.split(name).length > 2 ? p.split(name)[1] : '-',
+                size: size,
+              ),
+          ],
+          components: meta.components,
+          dex: signals,
+          archiveEntries: {
+            for (final entry in reader.archive?.files ?? const <ArchiveFile>[])
+              if (entry.isFile) entry.name,
+          },
+        );
+      }
+
+      final signature = _readSignature(filePath);
+
+      final json = <String, dynamic>{
+        'schema': schemaVersion,
+        'generatedAt': (generatedAt ?? DateTime.now().toUtc())
+            .toIso8601String(),
+        'tool': {'name': 'AppInfoTool CLI', 'version': '0.1.0'},
+        'file': {
+          'path': filePath,
+          'size': bytes.length,
+          'sha256': sha256Hex,
+          'archiveEntries': reader.archive?.files.where((e) => e.isFile).length,
+        },
+        'platform': 'android',
+        'package': {
+          'name': meta.packageName,
+          'label': _resolveLabel(meta.label, reader.arscParser),
+          'versionName': meta.versionName,
+          'versionCode': meta.versionCode,
+          'minSdk': meta.minSdkVersion,
+          'targetSdk': meta.targetSdkVersion,
+          'compileSdk': meta.compileSdkVersion,
+        },
+        'permissions': meta.permissions,
+        'components': [
+          for (final component in meta.components)
+            {
+              'type': component.type.elementName,
+              'name': component.name,
+              'exported': component.exported,
+            },
+        ],
+        'dex': {'count': dexBytes.length, 'classes': _classCount(dexBytes)},
+        'nativeLibraries': [
+          for (final (name, size) in nativeAll) {'path': name, 'size': size},
+        ],
+        'signature': signature,
+        'security': {
+          'engineVersion': security.engineVersion,
+          'rulesVersion': security.rulesVersion,
+          'findingCount': security.findings.length,
+          'severityCounts': {
+            for (final entry in security.countBySeverity().entries)
+              entry.key.name: entry.value,
+          },
+          'findings': [
+            for (final finding in security.findings)
+              {
+                'ruleId': finding.ruleId,
+                'severity': finding.severity.name,
+                'confidence': finding.confidence.name,
+                'category': finding.category.name,
+                'finding': finding.finding,
+                'evidence': [
+                  for (final evidence in finding.evidence)
+                    {
+                      'source': evidence.source.name,
+                      'location': evidence.location,
+                      'detail': evidence.detail,
+                    },
+                ],
+              },
+          ],
+          'coverage': [
+            for (final entry in security.coverage.entries)
+              {
+                'id': entry.id,
+                'status': entry.status.name,
+                'covered': entry.covered,
+                'limit': entry.limit,
+              },
+          ],
+          'limitations': [for (final note in security.limitations) note.code],
+        },
+        'libraries': libraries == null
+            ? null
+            : {
+                'dataVersion': libraries.dataVersion,
+                'identifiedSdks': libraries.sdkCount,
+                'native': _groups(libraries.nativeGroups),
+                'components': _groups(libraries.componentGroups),
+                'dex': _groups(libraries.dexGroups),
+                'kotlin': libraries.kotlin,
+                'compose': libraries.compose,
+              },
+      };
+      return AnalysisOutcome(json);
+    } finally {
+      reader.close();
+    }
+  }
+
+  /// XAPK/APKM/APKS 的 base APK 在归档内；直接按外层归档分析会把
+  /// `base.apk` 当成一个普通条目，清单读不到。
+  static Uint8List? _baseApkBytes(Archive archive) {
+    for (final name in const ['base.apk', 'android/base.apk']) {
+      for (final entry in archive.files) {
+        if (entry.isFile && entry.name == name) {
+          return Uint8List.fromList(entry.content as List<int>);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// 清单里的 label 常是 `@res/0x7f120074`；用同一份 `resources.arsc`
+  /// 解析成文本，避免 CLI 与 GUI 显示不一致。
+  static String? _resolveLabel(String? raw, ArscParser? arsc) {
+    if (raw == null || raw.isEmpty) return raw;
+    final match = RegExp(r'^@(?:res/)?0x([0-9a-fA-F]+)$').firstMatch(raw);
+    if (match == null) return raw;
+    final id = int.tryParse(match.group(1)!, radix: 16);
+    if (id == null) return raw;
+    final resolved = arsc?.getStringValue(id);
+    // 读不到就保留原始引用：CLI 不猜名字（GUI 侧还有 aapt2 兜底）。
+    return (resolved == null || resolved.isEmpty) ? raw : resolved;
+  }
+
+  static int? _classCount(List<DexBytes> dexes) {
+    var total = 0;
+    var read = false;
+    for (final dex in dexes) {
+      final structure = DexStructure.read(dex.name, dex.bytes);
+      final section = structure.section('class_defs');
+      if (section == null) continue;
+      read = true;
+      total += section.size;
+    }
+    return read ? total : null;
+  }
+
+  static List<Map<String, Object?>> _groups(List<LibraryGroup> groups) => [
+    for (final group in groups.take(50))
+      {
+        'label': group.label,
+        'iconId': group.iconId,
+        'ruleId': group.rule.id,
+        'count': group.count,
+      },
+  ];
+
+  /// 读 v2/v3/v3.1 证书（与 GUI 同一套解析）。
+  static Map<String, dynamic>? _readSignature(String filePath) {
+    try {
+      final block = File(filePath).readAsBytesSync();
+      final length = block.length;
+      final schemes = parseApkSigningBlock(
+        fileLength: length,
+        read: (offset, size) =>
+            Uint8List.fromList(block.sublist(offset, offset + size)),
+      );
+      if (schemes.certificates.isEmpty) {
+        return {
+          'schemes': schemes.schemeNames,
+          'certificates': <Object>[],
+          'failure': schemes.failure,
+        };
+      }
+      final certificates = <Map<String, dynamic>>[];
+      for (final certificate in schemes.certificates.take(8)) {
+        try {
+          final info = X509Parser.parse(certificate.der);
+          if (info == null) continue;
+          certificates.add({
+            'scheme': certificate.scheme,
+            'subject': info.subject,
+            'issuer': info.issuer,
+            'serialNumber': info.serialNumberHex,
+            'notBefore': info.notBefore?.toIso8601String(),
+            'notAfter': info.notAfter?.toIso8601String(),
+            'signatureAlgorithm': info.signatureAlgorithm,
+            'keyAlgorithm': info.publicKeyAlgorithm,
+            'keySizeBits': info.publicKeyBits,
+            'sha256': info.sha256Fingerprint,
+            'sha1': info.sha1Fingerprint,
+            'md5': info.md5Fingerprint,
+          });
+        } catch (_) {
+          // 单张证书解析失败不影响其它证书。
+        }
+      }
+      return {
+        'schemes': schemes.schemeNames,
+        'certificates': certificates,
+        'failure': schemes.failure,
+      };
+    } catch (e) {
+      return {
+        'schemes': <String>[],
+        'certificates': <Object>[],
+        'failure': '$e',
+      };
+    }
+  }
+
+  /// 内置规则在仓库 `assets/libchecker/libchecker_v5.json`；CLI 不打包
+  /// Flutter 资产，需要显式给路径，或从常见位置自动探测。
+  static LibCheckerRules? _loadRules(String? rulesPath) {
+    final candidates = [
+      if (rulesPath != null) rulesPath,
+      'assets/libchecker/libchecker_v5.json',
+      p.join(
+        p.dirname(p.dirname(Platform.resolvedExecutable)),
+        'assets',
+        'libchecker',
+        'libchecker_v5.json',
+      ),
+    ];
+    for (final candidate in candidates) {
+      final file = File(candidate);
+      if (!file.existsSync()) continue;
+      try {
+        final decoded = jsonDecode(file.readAsStringSync());
+        if (decoded is Map) {
+          return LibCheckerRules.fromBundle(Map<String, dynamic>.from(decoded));
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+}
+
+class SignalException implements Exception {
+  const SignalException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}

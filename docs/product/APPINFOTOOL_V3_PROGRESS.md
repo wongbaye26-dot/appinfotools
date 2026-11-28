@@ -26,7 +26,7 @@
 | 5 | F07 API 调用关系 | 🟡 | 类级调用图 + 图查询 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ⬜ | 代码 + fixture | 未知版本不定性 |
 | 7 | F10 Profile 与自定义规则 | 🟡 | 代码 + Schema | 规则不执行代码 |
-| 8 | F09 CLI / CI | ⬜ | `packages/app_analysis` + executable | CLI 与 GUI 同配置同结果 |
+| 8 | F09 CLI / CI | 🟡 | `packages/app_analysis` + `bin/appinfotool_cli.dart` | CLI 与 GUI 同配置同结果（Android 核心一致；`.ipa` 待接） |
 | 9 | 集成 / 跨平台 / 验收 | ⬜ | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md` | 十大功能全过 + 三平台实机 |
 
 ## 阶段 1 明细（分析基础设施）
@@ -134,6 +134,18 @@ flutter test                                       # 2074 passed / 20 skipped
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
 | 9.5 | 性能 A/B（2.11.x vs 3.0） | ⬜ | |
 | 9.6 | 验收报告 GO/NO-GO | ⬜ | |
+
+## 阶段 8 明细（F09 无头分析 / CLI）
+
+| 子步骤 | 状态 | 证据 |
+| --- | --- | --- |
+| 8.1 `packages/app_analysis` 纯 Dart 包（`HeadlessAnalyzer.analyze`） | ✅ | `dart analyze packages/app_analysis` 无问题；`dart test` 3 passed |
+| 8.2 对等性：清单/权限/组件/安全审计/库识别/证书字段 | ✅ | F-Droid 31/29/45、FFUpdater 20/16/38 与 GUI harness 一致（见阶段报告 §4） |
+| 8.3 输出契约 `appinfotool.cli.v1` | ✅ | `docs/contracts/appinfotool-cli-v1.schema.json` |
+| 8.4 XAPK/APKM 内层 `base.apk` | ✅ | 同一入口自动取内层 |
+| 8.5 `.ipa` 无头分析 | ⬜ | CLI 明确以退出码 1 报「尚未接入」 |
+| 8.6 CLI 与 GUI 报告格式统一 | ⬜ | 报告渲染依赖 Flutter `Translations`，CLI 用独立 schema |
+| 8.7 Windows / Linux 实机验证 | ⛔ | 本机只有 macOS |
 
 ## 变更记录
 

@@ -1,0 +1,4 @@
+/// 无头分析入口（CLI 与未来的自动化流水线）。
+library;
+
+export 'src/pipeline.dart';

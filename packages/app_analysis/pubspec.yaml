@@ -1,0 +1,25 @@
+name: app_analysis
+description: 无头分析入口（CLI）：APK/XAPK/AAB 的清单、安全审计、库识别与签名证书。
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  analysis_model:
+    path: ../analysis_model
+  apk_parser:
+    path: ../apk_parser
+  archive:
+    git:
+      url: https://github.com/huanfeng/archive.git
+      ref: cb3a07c80d6a475ef8d36e5642bc2691612d074e
+  crypto: ^3.0.6
+  ipa_parser:
+    path: ../ipa_parser
+  path: ^1.9.0
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  test: ^1.25.0

@@ -1,0 +1,105 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:app_analysis/app_analysis.dart';
+import 'package:path/path.dart' as p;
+
+const _usage = '''
+AppInfoTool CLI — 无头分析 APK/XAPK
+
+用法:
+  appinfotool_cli <安装包路径> [选项]
+
+选项:
+  --rules <路径>    LibChecker 规则 JSON（默认自动探测 assets/libchecker/libchecker_v5.json）
+  --out <路径>      写入文件；缺省输出到 stdout
+  --compact         JSON 不缩进
+  --quiet           不打印 stderr 摘要
+  -h, --help        显示帮助
+
+退出码: 0 成功；1 参数或分析失败；2 用法错误。
+''';
+
+Future<int> main(List<String> args) async {
+  String? path;
+  String? rules;
+  String? out;
+  var compact = false;
+  var quiet = false;
+
+  for (var index = 0; index < args.length; index++) {
+    final arg = args[index];
+    switch (arg) {
+      case '-h':
+      case '--help':
+        stdout.write(_usage);
+        return 0;
+      case '--compact':
+        compact = true;
+      case '--quiet':
+        quiet = true;
+      case '--rules':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--rules 需要一个路径');
+          return 2;
+        }
+        rules = args[++index];
+      case '--out':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--out 需要一个路径');
+          return 2;
+        }
+        out = args[++index];
+      default:
+        if (arg.startsWith('-')) {
+          stderr.writeln('未知选项：$arg');
+          return 2;
+        }
+        if (path != null) {
+          stderr.writeln('只接受一个安装包路径');
+          return 2;
+        }
+        path = arg;
+    }
+  }
+
+  if (path == null) {
+    stderr.write(_usage);
+    return 2;
+  }
+
+  try {
+    final started = DateTime.now();
+    final outcome = await HeadlessAnalyzer.analyze(path, rulesPath: rules);
+    if (outcome == null) {
+      stderr.writeln('分析失败：没有产出结果');
+      return 1;
+    }
+    final text = compact
+        ? jsonEncode(outcome.json)
+        : const JsonEncoder.withIndent('  ').convert(outcome.json);
+    if (out != null) {
+      final file = File(out);
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync('$text\n');
+    } else {
+      stdout.writeln(text);
+    }
+    if (!quiet) {
+      final security = outcome.json['security'] as Map<String, dynamic>?;
+      final findings = security?['findingCount'] ?? 0;
+      final elapsed = DateTime.now().difference(started).inMilliseconds;
+      stderr.writeln(
+        '已分析 ${p.basename(path)}：$findings 项发现，$elapsed ms'
+        '${out != null ? ' → $out' : ''}',
+      );
+    }
+    return 0;
+  } on SignalException catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  } catch (error) {
+    stderr.writeln('分析异常：$error');
+    return 1;
+  }
+}
