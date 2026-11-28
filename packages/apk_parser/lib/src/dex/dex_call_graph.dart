@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'dex_method_bodies.dart';
+import 'sensitive_api_catalog.dart';
 import 'dex_structure.dart';
 
 /// 一条类到类的调用边。
@@ -26,6 +27,32 @@ class DexClassCallEdge {
 
   @override
   String toString() => 'DexClassCallEdge($caller → $callee ×$callSites)';
+}
+
+/// 一个类对某条敏感 API 规则的调用。
+class DexSensitiveApiHit {
+  /// 调用者类下标。
+  final int callerClass;
+
+  /// 命中的规则 id（[SensitiveApiCatalog]）。
+  final String ruleId;
+
+  /// 分类。
+  final SensitiveApiCategory category;
+
+  /// 调用点数量。
+  final int callSites;
+
+  const DexSensitiveApiHit({
+    required this.callerClass,
+    required this.ruleId,
+    required this.category,
+    required this.callSites,
+  });
+
+  @override
+  String toString() =>
+      'DexSensitiveApiHit(rule=$ruleId, caller=$callerClass, ×$callSites)';
 }
 
 /// 一个类的调用度数与样本方法。
@@ -77,6 +104,9 @@ class DexCallGraph {
   /// 因畸形而跳过的类数量。
   final int skippedClasses;
 
+  /// 敏感 API 命中（按调用者类 + 规则聚合）。
+  final List<DexSensitiveApiHit> sensitiveHits;
+
   const DexCallGraph({
     required this.classes,
     required this.outgoing,
@@ -85,7 +115,27 @@ class DexCallGraph {
     required this.dexCount,
     required this.truncated,
     required this.skippedClasses,
+    this.sensitiveHits = const [],
   });
+
+  /// 有敏感 API 调用的类下标集合。
+  Set<int> get sensitiveClassIndices =>
+      {for (final hit in sensitiveHits) hit.callerClass};
+
+  /// 某个类的敏感 API 命中。
+  List<DexSensitiveApiHit> sensitiveHitsOf(int index) => [
+        for (final hit in sensitiveHits)
+          if (hit.callerClass == index) hit,
+      ];
+
+  /// 分类 → 调用点数。
+  Map<SensitiveApiCategory, int> sensitiveCategoryCounts() {
+    final counts = <SensitiveApiCategory, int>{};
+    for (final hit in sensitiveHits) {
+      counts[hit.category] = (counts[hit.category] ?? 0) + hit.callSites;
+    }
+    return counts;
+  }
 
   bool get isEmpty => classes.isEmpty;
 
@@ -167,6 +217,7 @@ class DexCallGraphBuilder {
     Map<String, Uint8List> dexes, {
     int maxCallSites = maxCallSites,
     int maxEdges = maxEdges,
+    bool detectSensitiveApis = true,
   }) {
     final indices = <String, int>{};
     final classes = <String>[];
@@ -177,6 +228,8 @@ class DexCallGraphBuilder {
     var truncated = false;
     var skippedClasses = 0;
     var dexCount = 0;
+    final sensitiveCounts = <int, Map<String, int>>{};
+    final sensitiveCategories = <String, SensitiveApiCategory>{};
 
     int intern(String descriptor) {
       final existing = indices[descriptor];
@@ -213,6 +266,16 @@ class DexCallGraphBuilder {
             return;
           }
           callSiteCount++;
+          if (detectSensitiveApis) {
+            final rule =
+                SensitiveApiCatalog.match(targetClass, site.target.name);
+            if (rule != null) {
+              final byRule =
+                  sensitiveCounts.putIfAbsent(intern(callerClass), () => {});
+              byRule[rule.id] = (byRule[rule.id] ?? 0) + 1;
+              sensitiveCategories[rule.id] = rule.category;
+            }
+          }
           final caller = intern(callerClass);
           final callee = intern(targetClass);
           if (caller == callee) return; // 自调用不建边，避免噪声
@@ -231,6 +294,17 @@ class DexCallGraphBuilder {
       );
     }
 
+    final sensitiveHits = <DexSensitiveApiHit>[
+      for (final entry in sensitiveCounts.entries)
+        for (final rule in entry.value.entries)
+          DexSensitiveApiHit(
+            callerClass: entry.key,
+            ruleId: rule.key,
+            category: sensitiveCategories[rule.key]!,
+            callSites: rule.value,
+          ),
+    ]..sort((a, b) => b.callSites.compareTo(a.callSites));
+
     return DexCallGraph(
       classes: classes,
       outgoing: outgoing,
@@ -239,6 +313,7 @@ class DexCallGraphBuilder {
       dexCount: dexCount,
       truncated: truncated,
       skippedClasses: skippedClasses,
+      sensitiveHits: sensitiveHits,
     );
   }
 }

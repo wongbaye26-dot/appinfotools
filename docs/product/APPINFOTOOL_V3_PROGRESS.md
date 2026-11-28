@@ -90,8 +90,8 @@ flutter test test/analysis_run_test.dart            # 12 passed
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 5.1 | 通用调用图模型 | ✅ | `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
-| 5.2 | 图查询 / 深度与节点限制 / UI | 🟡 | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示；**深度查询与敏感 API 分类未做** |
+| 5.1 | 敏感 API 分类库 + 通用调用图模型 | ✅ | `sensitive_api_catalog.dart` 17 类 22 条规则（类+方法匹配），`DexCallGraph.sensitiveHits` 聚合到调用者类； `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
+| 5.2 | 图查询 / 深度与节点限制 / UI | 🟡 | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示、敏感调用标记与筛选；**深度查询（N 跳）未做** |
 | 6.1 | 组件身份 → PURL → OSV 导入 | ⬜ | |
 | 6.2 | 版本范围比较 + 匹配置信度 | ⬜ | |
 | 6.3 | 本地库版本化 / 更新 / 回滚 | ⬜ | |

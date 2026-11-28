@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-DexCallGraph _graph({bool truncated = false}) {
+DexCallGraph _graph({bool truncated = false, bool sensitive = false}) {
   // 0 = App, 1 = Network, 2 = Util
   const classes = [
     'Lcom/example/App;',
@@ -27,6 +27,16 @@ DexCallGraph _graph({bool truncated = false}) {
     dexCount: 1,
     truncated: truncated,
     skippedClasses: 0,
+    sensitiveHits: sensitive
+        ? const [
+            DexSensitiveApiHit(
+              callerClass: 0,
+              ruleId: 'installed_apps.package_manager',
+              category: SensitiveApiCategory.installedApps,
+              callSites: 4,
+            ),
+          ]
+        : const [],
   );
 }
 
@@ -77,6 +87,34 @@ void main() {
   testWidgets('截断时明确标注，不假装完整', (tester) async {
     await _pump(tester, loader: (_) async => _graph(truncated: true));
     expect(find.text(t.dexgraph.truncated), findsOneWidget);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  });
+
+  testWidgets('敏感调用：摘要、筛选与警告图标', (tester) async {
+    await _pump(tester, loader: (_) async => _graph(sensitive: true));
+    expect(
+      find.textContaining(t.dexgraph.sensitive_classes(count: '1')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+
+    await tester.tap(find.text(t.dexgraph.sensitive_only));
+    await tester.pump();
+    expect(find.text('com.example.App'), findsOneWidget);
+    expect(find.text('com.example.Util'), findsNothing);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  });
+
+  testWidgets('详情里列出敏感 API 分类与规则', (tester) async {
+    await _pump(tester, loader: (_) async => _graph(sensitive: true));
+    await tester.tap(find.text('com.example.App'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(find.textContaining(t.dexgraph.sensitive_section), findsOneWidget);
+    expect(
+      find.textContaining(t.dexgraph.cat_installed_apps),
+      findsOneWidget,
+    );
     addTearDown(() => tester.binding.setSurfaceSize(null));
   });
 

@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:apk_parser/apk_parser.dart';
-import 'package:apk_parser/src/dex/dex_call_graph.dart';
+import 'package:archive/archive.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -55,6 +55,74 @@ void main() {
     for (var i = 1; i < callees.length; i++) {
       expect(
           callees[i - 1].callSites, greaterThanOrEqualTo(callees[i].callSites));
+    }
+  });
+
+  test('敏感 API 目录按类 + 方法匹配，通用方法不算', () {
+    final location = SensitiveApiCatalog.match(
+      'Landroid/location/LocationManager;',
+      'requestLocationUpdates',
+    );
+    expect(location?.category, SensitiveApiCategory.location);
+
+    final imei = SensitiveApiCatalog.match(
+      'Landroid/telephony/TelephonyManager;',
+      'getImei',
+    );
+    expect(imei?.category, SensitiveApiCategory.deviceId);
+
+    final apps = SensitiveApiCatalog.match(
+      'Landroid/content/pm/PackageManager;',
+      'getInstalledPackages',
+    );
+    expect(apps?.category, SensitiveApiCategory.installedApps);
+
+    // 同一个类里的其它方法不命中。
+    expect(
+      SensitiveApiCatalog.match(
+        'Landroid/telephony/TelephonyManager;',
+        'getNetworkOperator',
+      ),
+      isNull,
+    );
+    // 通用日志不算敏感。
+    expect(
+      SensitiveApiCatalog.match('Landroid/util/Log;', 'd'),
+      isNull,
+    );
+  });
+
+  test('真实 APK：敏感调用聚合到调用者类与分类', () {
+    final apk = File('/tmp/fdroid.apk');
+    if (!apk.existsSync()) {
+      markTestSkipped('缺少 /tmp/fdroid.apk');
+      return;
+    }
+    final archive = ZipDecoder().decodeBytes(apk.readAsBytesSync());
+    final dexes = <String, Uint8List>{};
+    for (final file in archive.files) {
+      if (!file.isFile) continue;
+      if (!RegExp(r'^classes\d*\.dex$').hasMatch(file.name)) continue;
+      dexes[file.name] = Uint8List.fromList(file.content as List<int>);
+    }
+    expect(dexes, isNotEmpty);
+
+    final graph = DexCallGraphBuilder.build(dexes);
+    expect(graph.sensitiveHits, isNotEmpty);
+    expect(
+      graph.sensitiveClassIndices.length,
+      greaterThan(0),
+    );
+    // F-Droid 客户端会列已安装应用，这是它的核心功能。
+    expect(
+      graph.sensitiveHits.any(
+        (hit) => hit.category == SensitiveApiCategory.installedApps,
+      ),
+      isTrue,
+    );
+    for (final hit in graph.sensitiveHits) {
+      expect(hit.callSites, greaterThan(0));
+      expect(hit.callerClass, lessThan(graph.classes.length));
     }
   });
 

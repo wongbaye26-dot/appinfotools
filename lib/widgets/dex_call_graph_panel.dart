@@ -27,6 +27,7 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
   String? _error;
   bool _loading = true;
   String _query = '';
+  bool _onlySensitive = false;
 
   @override
   void initState() {
@@ -145,6 +146,19 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
                   runSpacing: 8,
                   children: [
                     _Chip(
+                      text: t.dexgraph.sensitive_classes(
+                        count: '${graph.sensitiveClassIndices.length}',
+                      ),
+                      color: V4Colors.danger,
+                    ),
+                    _Chip(
+                      text: t.dexgraph.sensitive_calls(
+                        count:
+                            '${graph.sensitiveHits.fold<int>(0, (sum, hit) => sum + hit.callSites)}',
+                      ),
+                      color: V4Colors.danger,
+                    ),
+                    _Chip(
                       text:
                           t.dexgraph.classes(count: '${graph.classes.length}'),
                       color: scheme.primary,
@@ -184,6 +198,17 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
                   onChanged: (value) => setState(() => _query = value),
                 ),
                 const SizedBox(height: 8),
+                Row(
+                  children: [
+                    FilterChip(
+                      label: Text(t.dexgraph.sensitive_only),
+                      selected: _onlySensitive,
+                      onSelected: (value) =>
+                          setState(() => _onlySensitive = value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 if (rows.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(12),
@@ -204,6 +229,16 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
                         ),
                         child: Row(
                           children: [
+                            if (graph.sensitiveClassIndices.contains(
+                              graph.classes.indexOf(row.descriptor),
+                            )) ...[
+                              const Icon(
+                                Icons.warning_amber_rounded,
+                                size: 14,
+                                color: V4Colors.danger,
+                              ),
+                              const SizedBox(width: 6),
+                            ],
                             Expanded(
                               child: Text(
                                 _simpleName(row.descriptor),
@@ -236,12 +271,15 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
 
   List<DexClassNode> _filteredRows(DexCallGraph graph) {
     final query = _query.trim().toLowerCase();
-    final nodes = graph.topByOutgoing(limit: 200);
-    if (query.isEmpty) return nodes.take(50).toList(growable: false);
-    return nodes
-        .where((node) => node.descriptor.toLowerCase().contains(query))
-        .take(50)
-        .toList(growable: false);
+    final sensitive = graph.sensitiveClassIndices;
+    final nodes = graph
+        .topByOutgoing(limit: 400)
+        .where((node) =>
+            !_onlySensitive ||
+            sensitive.contains(graph.classes.indexOf(node.descriptor)))
+        .where((node) =>
+            query.isEmpty || node.descriptor.toLowerCase().contains(query));
+    return nodes.take(50).toList(growable: false);
   }
 
   void _showDetail(DexCallGraph graph, DexClassNode node) {
@@ -253,6 +291,7 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
         callers: graph.callersOf(index),
         callees: graph.calleesOf(index),
         classes: graph.classes,
+        sensitiveHits: graph.sensitiveHitsOf(index),
       ),
     );
   }
@@ -263,12 +302,14 @@ class _DetailDialog extends StatelessWidget {
   final List<DexClassCallEdge> callers;
   final List<DexClassCallEdge> callees;
   final List<String> classes;
+  final List<DexSensitiveApiHit> sensitiveHits;
 
   const _DetailDialog({
     required this.descriptor,
     required this.callers,
     required this.callees,
     required this.classes,
+    required this.sensitiveHits,
   });
 
   @override
@@ -288,6 +329,18 @@ class _DetailDialog extends StatelessWidget {
         height: 420,
         child: ListView(
           children: [
+            if (sensitiveHits.isNotEmpty) ...[
+              _section(
+                context,
+                t.dexgraph.sensitive_section,
+                [
+                  for (final hit in sensitiveHits)
+                    '${_categoryLabel(hit.category, t)} · ${hit.ruleId}  ×${hit.callSites}',
+                ],
+                color: V4Colors.danger,
+              ),
+              const SizedBox(height: 12),
+            ],
             _section(context, t.dexgraph.callers, [
               for (final edge in callers)
                 '${_simpleName(classes[edge.caller])}  ×${edge.callSites}',
@@ -309,7 +362,12 @@ class _DetailDialog extends StatelessWidget {
     );
   }
 
-  Widget _section(BuildContext context, String title, List<String> rows) {
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<String> rows, {
+    Color? color,
+  }) {
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,6 +376,7 @@ class _DetailDialog extends StatelessWidget {
           '$title (${rows.length})',
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w700,
+            color: color,
           ),
         ),
         const SizedBox(height: 4),
@@ -358,6 +417,45 @@ class _Chip extends StatelessWidget {
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
+  }
+}
+
+String _categoryLabel(SensitiveApiCategory category, Translations t) {
+  switch (category) {
+    case SensitiveApiCategory.location:
+      return t.dexgraph.cat_location;
+    case SensitiveApiCategory.camera:
+      return t.dexgraph.cat_camera;
+    case SensitiveApiCategory.microphone:
+      return t.dexgraph.cat_microphone;
+    case SensitiveApiCategory.contacts:
+      return t.dexgraph.cat_contacts;
+    case SensitiveApiCategory.sms:
+      return t.dexgraph.cat_sms;
+    case SensitiveApiCategory.callLog:
+      return t.dexgraph.cat_call_log;
+    case SensitiveApiCategory.deviceId:
+      return t.dexgraph.cat_device_id;
+    case SensitiveApiCategory.installedApps:
+      return t.dexgraph.cat_installed_apps;
+    case SensitiveApiCategory.clipboard:
+      return t.dexgraph.cat_clipboard;
+    case SensitiveApiCategory.accessibility:
+      return t.dexgraph.cat_accessibility;
+    case SensitiveApiCategory.screenCapture:
+      return t.dexgraph.cat_screen_capture;
+    case SensitiveApiCategory.accounts:
+      return t.dexgraph.cat_accounts;
+    case SensitiveApiCategory.notification:
+      return t.dexgraph.cat_notification;
+    case SensitiveApiCategory.bluetooth:
+      return t.dexgraph.cat_bluetooth;
+    case SensitiveApiCategory.wifi:
+      return t.dexgraph.cat_wifi;
+    case SensitiveApiCategory.calendar:
+      return t.dexgraph.cat_calendar;
+    case SensitiveApiCategory.biometric:
+      return t.dexgraph.cat_biometric;
   }
 }
 
