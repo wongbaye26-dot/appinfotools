@@ -42,6 +42,9 @@ class RunComparison {
   final List<RunComparisonEntry> sdks;
   final List<RunComparisonEntry> coverage;
 
+  /// 逐文件的制品清单差异（security.artifacts）。
+  final List<RunComparisonEntry> artifacts;
+
   const RunComparison({
     required this.comparable,
     required this.leftSchemaVersion,
@@ -52,6 +55,7 @@ class RunComparison {
     this.permissions = const [],
     this.sdks = const [],
     this.coverage = const [],
+    this.artifacts = const [],
   });
 
   /// 只统计有变化的条目。
@@ -63,6 +67,7 @@ class RunComparison {
       ...permissions,
       ...sdks,
       ...coverage,
+      ...artifacts,
     ]) {
       if (entry.change == RunChangeKind.unchanged) continue;
       result[entry.change] = (result[entry.change] ?? 0) + 1;
@@ -125,6 +130,15 @@ class RunComparison {
       coverage: _mapDiff(
         leftFacts.coverage,
         rightFacts.coverage,
+        (key, value) => RunComparisonEntry(
+          id: key,
+          label: key,
+          change: RunChangeKind.unchanged,
+        ),
+      ),
+      artifacts: _mapDiff(
+        leftFacts.artifacts,
+        rightFacts.artifacts,
         (key, value) => RunComparisonEntry(
           id: key,
           label: key,
@@ -215,6 +229,7 @@ class _RunFacts {
   final Set<String> sdkLabels;
   final Map<String, String> findings;
   final Map<String, String> coverage;
+  final Map<String, String> artifacts;
   final int? evidenceCount;
 
   const _RunFacts({
@@ -224,6 +239,7 @@ class _RunFacts {
     required this.sdkLabels,
     required this.findings,
     required this.coverage,
+    this.artifacts = const {},
     this.packageName,
     this.versionName,
     this.sha256,
@@ -240,6 +256,7 @@ class _RunFacts {
         sdkLabels: const {},
         findings: const {},
         coverage: const {},
+        artifacts: const {},
       );
     }
     final application = _map(snapshot['application']);
@@ -277,6 +294,16 @@ class _RunFacts {
       findings[fingerprint] = finding['severity'] as String? ?? '';
     }
 
+    final artifacts = <String, String>{};
+    final inventory = _map(security['artifacts']);
+    for (final raw in _list(inventory['entries'])) {
+      final entry = _map(raw);
+      final path = entry['path'];
+      if (path is String && path.isNotEmpty) {
+        artifacts[path] = entry['kind'] as String? ?? 'unknown';
+      }
+    }
+
     final coverage = <String, String>{};
     final coverageMap = _map(snapshot['coverage']);
     for (final raw in _list(coverageMap['entries'])) {
@@ -295,6 +322,7 @@ class _RunFacts {
       sdkLabels: sdkLabels,
       findings: findings,
       coverage: coverage,
+      artifacts: artifacts,
       evidenceCount: _list(security['evidence']).length,
     );
   }

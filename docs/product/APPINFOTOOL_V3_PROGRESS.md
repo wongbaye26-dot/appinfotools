@@ -80,7 +80,7 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 4.1 | 基于 AnalysisRun 的对比输入（不再依赖会话缓存） | ✅ | `lib/utils/run_comparison.dart` 读 snapshot，不重新解析；历史页选两条 run 对比 |
-| 4.2 | Artifact / SDK / Evidence / Coverage / SBOM 差异 | 🟡 | SDK / 发现（证据）/ 覆盖 / 事实已做；artifact 级与 SBOM 组件级差异待补 |
+| 4.2 | Artifact / SDK / Evidence / Coverage / SBOM 差异 | 🟡 | Artifact（逐文件 kind 变化）/ SDK / 发现 / 覆盖 / 事实已做；SBOM 组件级（版本/许可证）差异待补 |
 | 4.3 | 对比状态语义（added/removed/modified/unknown/notComparable） | ✅ | `RunChangeKind` + `comparable/notComparableReason`（快照缺失 / 包名不同） |
 | 4.4 | `FindingDisposition` 模型 + 审计历史 | ✅ | `lib/utils/disposition_store.dart`（`dispositions.json`，跨会话；只存指纹与结论） |
 | 4.5 | 处置 UI + 重扫匹配 | ✅ | 发现卡菜单三态 + 清除；`FindingIdentity` 指纹（不含归档路径，跨版本稳定） |

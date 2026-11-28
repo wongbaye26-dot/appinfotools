@@ -1701,7 +1701,8 @@
     "compare_removed": "削除",
     "compare_modified": "変更",
     "compare_unknown": "不明",
-    "compare_empty": "差分なし"
+    "compare_empty": "差分なし",
+    "compare_artifacts": "成果物"
   },
   "html_report": {
     "title": "AppInfoTool · 静的検査レポート",

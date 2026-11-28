@@ -12,6 +12,7 @@ AnalysisRun _run({
   List<Map<String, dynamic>> nativeGroups = const [],
   List<Map<String, dynamic>> findings = const [],
   Map<String, String> coverage = const {'manifest': 'full'},
+  List<Map<String, dynamic>> artifacts = const [],
   int schema = 13,
   bool snapshot = true,
 }) =>
@@ -35,6 +36,7 @@ AnalysisRun _run({
                 'evidence': [
                   {'id': 'ev1'},
                 ],
+                'artifacts': {'entries': artifacts},
               },
               'findings': findings,
               'coverage': {
@@ -114,6 +116,22 @@ void main() {
         RunComparison.compare(_run(), _run(id: 'r2', snapshot: false));
     expect(missing.comparable, isFalse);
     expect(missing.notComparableReason, 'snapshot_missing');
+  });
+
+  test('制品清单：新增与移除的文件', () {
+    final left = _run(artifacts: [
+      {'path': 'lib/arm64-v8a/liba.so', 'kind': 'nativeLibrary'},
+      {'path': 'assets/old.dat', 'kind': 'asset'},
+    ]);
+    final right = _run(id: 'r2', artifacts: [
+      {'path': 'lib/arm64-v8a/liba.so', 'kind': 'nativeLibrary'},
+      {'path': 'assets/new.dat', 'kind': 'asset'},
+    ]);
+    final result = RunComparison.compare(left, right);
+    final changes = {for (final e in result.artifacts) e.id: e.change};
+    expect(changes['assets/old.dat'], RunChangeKind.removed);
+    expect(changes['assets/new.dat'], RunChangeKind.added);
+    expect(changes.containsKey('lib/arm64-v8a/liba.so'), isFalse);
   });
 
   test('SDK 与覆盖状态差异', () {

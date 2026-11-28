@@ -1766,7 +1766,8 @@
     "compare_removed": "移除",
     "compare_modified": "变化",
     "compare_unknown": "未知",
-    "compare_empty": "没有差异"
+    "compare_empty": "没有差异",
+    "compare_artifacts": "文件"
   },
   "html_report": {
     "title": "AppInfoTool · 静态检查报告",

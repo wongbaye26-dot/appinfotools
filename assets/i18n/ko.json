@@ -1701,7 +1701,8 @@
     "compare_removed": "제거",
     "compare_modified": "변경",
     "compare_unknown": "알 수 없음",
-    "compare_empty": "차이 없음"
+    "compare_empty": "차이 없음",
+    "compare_artifacts": "아티팩트"
   },
   "html_report": {
     "title": "AppInfoTool · 정적 검사 보고서",

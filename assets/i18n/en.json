@@ -1766,7 +1766,8 @@
     "compare_removed": "removed",
     "compare_modified": "changed",
     "compare_unknown": "unknown",
-    "compare_empty": "No differences"
+    "compare_empty": "No differences",
+    "compare_artifacts": "Artifacts"
   },
   "html_report": {
     "title": "AppInfoTool · Static Inspection Report",

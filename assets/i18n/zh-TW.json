@@ -1766,7 +1766,8 @@
     "compare_removed": "移除",
     "compare_modified": "變化",
     "compare_unknown": "未知",
-    "compare_empty": "沒有差異"
+    "compare_empty": "沒有差異",
+    "compare_artifacts": "檔案"
   },
   "html_report": {
     "title": "AppInfoTool · 靜態檢查報告",
