@@ -122,8 +122,7 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
                     Icon(Icons.account_tree_outlined,
                         size: 18, color: theme.colorScheme.primary),
                     const SizedBox(width: 8),
-                    Text(t.ios_graph.title,
-                        style: theme.textTheme.titleSmall),
+                    Text(t.ios_graph.title, style: theme.textTheme.titleSmall),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -253,8 +252,7 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
     Translations t,
   ) {
     String nameAt(int address) =>
-        graph.functionAt(address)?.name ??
-        'sub_0x${address.toRadixString(16)}';
+        graph.functionAt(address)?.name ?? 'sub_0x${address.toRadixString(16)}';
 
     showDialog<void>(
       context: context,

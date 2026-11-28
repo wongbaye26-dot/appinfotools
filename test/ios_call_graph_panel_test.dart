@@ -18,8 +18,7 @@ Uint8List _text(int base, List<int> words) {
   return bytes;
 }
 
-int _bl(int pc, int target) =>
-    0x94000000 | (((target - pc) >> 2) & 0x03ffffff);
+int _bl(int pc, int target) => 0x94000000 | (((target - pc) >> 2) & 0x03ffffff);
 
 IosCallGraph _graph() {
   const base = 0x1000;
@@ -84,6 +83,7 @@ void main() {
       const IosCallGraphPanel(macho: null, bytes: null),
     ));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Main executable was not retained'), findsOneWidget);
+    expect(find.textContaining('Main executable was not retained'),
+        findsOneWidget);
   });
 }

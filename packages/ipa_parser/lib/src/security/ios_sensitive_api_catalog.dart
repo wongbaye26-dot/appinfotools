@@ -89,7 +89,10 @@ abstract final class IosSensitiveApiCatalog {
     IosSensitiveApiRule(
       id: 'telephony',
       category: 'identifier',
-      needles: ['_OBJC_CLASS_\$_CTTelephonyNetworkInfo', '_CTTelephonyNetworkInfo'],
+      needles: [
+        '_OBJC_CLASS_\$_CTTelephonyNetworkInfo',
+        '_CTTelephonyNetworkInfo'
+      ],
     ),
     IosSensitiveApiRule(
       id: 'biometrics',

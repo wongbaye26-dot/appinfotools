@@ -1187,8 +1187,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     }
     final machoBytes = fileState.ipaAnalysis?.executableBytes;
     if (ios.executable != null && machoBytes != null) {
-      cards.add(_SectionHeader(
-          title: t.ios_graph.title, tab: DetailTab.callGraph));
+      cards.add(
+          _SectionHeader(title: t.ios_graph.title, tab: DetailTab.callGraph));
       cards.add(IosCallGraphPanel(
         macho: ios.executable,
         bytes: machoBytes,
