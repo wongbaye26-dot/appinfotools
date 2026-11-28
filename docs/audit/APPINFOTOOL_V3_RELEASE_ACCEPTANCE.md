@@ -1,0 +1,133 @@
+# AppInfoTool V3.0 发布验收报告
+
+- 版本基线：`main @ fe74656`（V3 开发周期，38 个提交，领先 `v2.11.0`）
+- 报告日期：2026-11-28
+- 判定口径：**只有当场可复现的证据才算通过**；本机没有的设备/证书/在线数据一律
+  记为「未验证」，不得折算成通过。
+- 结论：**NO-GO（不可作为 V3.0 正式发布）**，理由与转 GO 条件见 §10–§11。
+
+## 1. 质量门禁
+
+| 门禁 | 命令 | 结果 |
+| --- | --- | --- |
+| 格式 | `dart format --set-exit-if-changed lib test packages tool` | 591 文件，0 改动 |
+| 静态分析 | `flutter analyze` | No issues found |
+| 根测试 | `flutter test` | **2,082 passed / 20 skipped** |
+| analysis_model | `dart test`（包内） | 201 passed |
+| apk_parser | `dart test`（包内） | 316 passed / 1 skipped |
+| ipa_parser | `dart test`（包内） | 258 passed |
+| archive_safety | `dart test`（包内） | 46 passed |
+| app_analysis（CLI） | `dart test`（包内） | 5 passed |
+| app_icon_extractor | `dart test`（包内） | 25 passed |
+| i18n | `flutter test test/i18n_coverage_test.dart` | 6 语言 × 1,838 键，逐键一致 |
+
+跳过项均为需要外部真实样本（`APPINFOTOOL_SAMPLES`）的用例，原因在测试输出里逐条打印。
+
+## 2. 功能矩阵（F01–F10）
+
+| 项 | 状态 | 证据 | 明确限制 |
+| --- | --- | --- | --- |
+| F01 敏感信息 | ✅ | `secret_scanner` + 脱敏/显式查看/报告 v12；`test/secret_scan_panel_test.dart` | 正则启发式；仅文本条目与 DEX 字符串 |
+| F02 隐私与 SDK | ✅ | `privacy_inventory` + `PrivacySummaryCard`；`test/privacy_inventory_test.dart` | SDK↔权限关联留给阶段 5 之外，未做因果归因 |
+| F03 SBOM | ✅ | CycloneDX 1.5 + SPDX 2.3 导出；`test/sbom_builder_test.dart`、`spdx_builder_test.dart` | 无版本组件不写 version；许可证 NOASSERTION |
+| F04 文件浏览器 | ✅ | `PackageBrowserPanel` 树/搜索/文本/图片/Hex；`test/package_browser_panel_test.dart` | 行数上限 400；嵌套归档最多 2 层 |
+| F05 深度差异 | 🟡 | 快照级 `RunComparison` + 历史对比 UI；`test/run_comparison_test.dart` | SBOM 组件级版本/许可证差异未做 |
+| F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
+| F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
+| F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven 坐标区间匹配；`test/vulnerability_scanner_test.dart` | 只覆盖 Maven；不联网、不内置 CVE 库 |
+| F09 CLI | 🟡 | `packages/app_analysis` + Android/iOS 静态事实；`test/pipeline_ipa_test.dart` | CLI 无敏感信息/调用图/SBOM；报告格式与 GUI 不统一 |
+| F10 Profile 与规则 | 🟡 | Profile 存储 + 自定义规则扫描 + 设置页；`test/custom_rule_scanner_test.dart` | 无图形化规则编辑器；扫描器开关未接 |
+
+## 3. 真实样本证据
+
+公开 APK（可再分发、内容固定）跑 CLI 与 GUI harness：
+
+| 指标 | F-Droid 1.21.1 | FFUpdater 81.0.0 |
+| --- | --- | --- |
+| 发现数 | 31 | 20 |
+| 权限数 | 29 | 16 |
+| DEX 类数 | 18,821 | 5,081 |
+| 识别 SDK | 45 | 38 |
+| 证书 | v2 + v3 各 1 | v2 + v3 各 1 |
+
+调用图（F-Droid，2 DEX）：类 19,378、调用点 413,656、耗时约 0.54 s；
+敏感 API 方法级命中 29，上游方法 14。
+
+这些验证了「解析 → 审计 → 库识别 → 签名 → 图」的主链路，但**不覆盖**：XAPK/AAB/IPA
+真实样本、超大包、加固样本、Windows/Linux 运行时。
+
+## 4. 阶段结论
+
+| 阶段 | 结论 | 备注 |
+| --- | --- | --- |
+| 0 基线审计 | PASS | `APPINFOTOOL_V3_BASELINE_AUDIT.md` |
+| 1 基础设施 | PASS | Component / Fingerprint / ArtifactIdentity / Evidence / ScanProfile |
+| 2 文件浏览器 + 敏感信息 | PASS | 报告 schema v12；安全评审见阶段 2 报告 |
+| 3 隐私 + SBOM | PASS | CycloneDX + SPDX + iOS framework 身份 |
+| 4 差异 + 误报处置 | PASS（4.2 部分） | SBOM 组件级差异未做 |
+| 5 DEX 调用关系 | PASS | 类级图 + 敏感标注 + 上游 |
+| 6 离线漏洞 | PARTIAL | 仅本地 OSV + Maven |
+| 7 Profile / 自定义规则 | PARTIAL | 无图形化编辑器、无扫描器开关 |
+| 8 CLI | PARTIAL | Android 对等；iOS 静态事实已接；报告格式未统一 |
+| 9 集成验收 | **本报告** | 判定 NO-GO |
+
+## 5. 未验证项（不得折算为通过）
+
+| 项 | 原因 | 影响 |
+| --- | --- | --- |
+| Windows 11 实机 | 无 Windows 机器 | 安装包、缩略图处理器、文件关联、adb 流程未实机验证 |
+| Ubuntu 24.04 实机 | 无 Linux 机器 | AppImage、Wayland/缩放未验证 |
+| iOS 真机安装 | 无 `libimobiledevice`、无设备 | `.ipa` 安装链路只有单测与注入替身 |
+| macOS 公证 | 无 Developer ID 证书 | 发布包仍 ad-hoc 签名 |
+| 超大/加固样本 | 无样本 | 预算与耗时只在 2 个公开包上量过 |
+| 在线漏洞情报 | 设计上不做 | 只有用户导入的本地数据 |
+
+## 6. 已知限制（产品层面）
+
+1. 结论都是静态证据，不执行样本；「没有发现」不等于「安全」。
+2. 敏感信息为启发式正则，存在漏报与误报；报告只写脱敏值与指纹。
+3. 调用图是静态引用，敏感标注不等于数据实际外发。
+4. 版本比较（F08）是启发式，不是完整 semver。
+5. CLI 与 GUI 报告格式不同（语义一致，字段名不同）。
+
+## 7. 风险登记
+
+| 风险 | 级别 | 处置 |
+| --- | --- | --- |
+| 未实机验证就发版 | 高 | 转 GO 前必须完成 §11 的实机项 |
+| 加固样本上的假阴性 | 中 | 报告已列覆盖与限制；后续补样本 |
+| 敏感信息误报引发的信任问题 | 中 | 默认脱敏 + 「启发式」说明 + 可处置（F06） |
+| CLI 被当作权威判定 | 中 | 输出含 `limitations` 与 `coverage`，README 明示不是结论 |
+| 规则/情报陈旧 | 中 | 离线更新路径已在设置页提供 |
+
+## 8. 与 2.11.0 的差异（本周期新增）
+
+敏感信息扫描与报告 v12、误报处置与报告 v13、隐私概览、SBOM（CycloneDX/SPDX）、
+历史 run 对比、DEX 调用图与敏感标注、离线漏洞、Profile/自定义规则、CLI（Android+iOS 静态事实）。
+报告 schema 已到 **v13**，历史快照仍可读（旧快照缺段显示为缺失）。
+
+## 9. 证据索引
+
+- 阶段报告：`docs/reports/v3/phase-{1,2,3,6,8}-report.md`
+- 阶段 4/5 证据：提交 `f3f444e`、`fb0d298`、`b704804`、`730178d`、`27107d5`、`a09827b`、`d8811de`
+- 契约：`docs/contracts/analysis-report-v13.schema.json`、`docs/contracts/appinfotool-cli-v1.schema.json`
+- 基线：`docs/audit/APPINFOTOOL_V3_BASELINE_AUDIT.md`
+- 进度表：`docs/product/APPINFOTOOL_V3_PROGRESS.md`
+
+## 10. 发布判定
+
+**NO-GO（V3.0 正式版）**。功能层面十项已有九项可用（五项 ✅、五项 🟡），质量门禁全绿；
+但发布验收的三类硬条件未满足：
+
+1. **平台覆盖**：Windows/Linux 完全没有实机验收，iOS 真机安装未跑过。
+2. **签名信任**：macOS 仍 ad-hoc，Windows 未签名。
+3. **发布流程**：本周期 38 个提交尚未打 tag、未走发布门禁；`v2.11.0` 仍是当前对外版本。
+
+## 11. 转 GO 的最小动作
+
+1. Windows 11 与 Ubuntu 24.04 各跑一遍 `APPINFOTOOL_2.11.1_MANUAL_ACCEPTANCE.md` 清单并回写结果。
+2. iOS 真机：装 `libimobiledevice` + 一台设备，跑 `.ipa` 安装并记录 `ideviceinstaller` 输出。
+3. macOS：拿到 Developer ID 后签名 + 公证；Windows 至少做代码签名或书面接受风险。
+4. 补 1 个 XAPK、1 个 AAB、1 个真实 IPA 进 `test/samples/manifest.json` 的回归矩阵。
+5. 更新本报告为 GO，打 `v3.0.0` tag 并走 `build.yml` 发布门禁。
+6. 若只做内测：以上 1–3 可延后，但发布说明必须写明「未实机验证/未签名」。
