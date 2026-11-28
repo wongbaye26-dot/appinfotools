@@ -539,7 +539,11 @@
     "permission_no_match": "条件に一致する権限はありません。",
     "permission_column_permission": "権限",
     "permission_column_description": "説明",
-    "permission_column_risk": "リスク"
+    "permission_column_risk": "リスク",
+    "component_filter_all": "すべて {count}",
+    "component_only_exported": "エクスポートのみ",
+    "component_filter_hint": "クラス名で絞り込む…",
+    "component_filter_empty": "条件に一致するコンポーネントはありません。"
   },
   "icon": {
     "switch_icon": "アイコン切替",
@@ -2108,5 +2112,34 @@
     "system_section": "システムライブラリ（{count}）",
     "unknown": "内蔵カタログにないため、パスのみ表示しています。",
     "title": "動的ライブラリ"
+  },
+  "analysis_aside": {
+    "current_target": "現在の対象",
+    "coverage": "カバレッジ",
+    "integrity": "整合性",
+    "static_only": "静的のみ",
+    "seal": "シール",
+    "baseline": "ベースライン",
+    "static_only_note": "サンプルは実行せず、ネットワークにも接続しません。結論はローカルの静的証拠のみに基づきます。",
+    "kicker_android": "分析 / Android",
+    "kicker_ios": "分析 / iOS"
+  },
+  "ios_frameworks": {
+    "summary": "コンテナ内のネスト bundle は {count} 個",
+    "coverage_gap": "未解析 {failed} 個 · バイトなし {noBytes} 個",
+    "empty": "このパッケージにネスト bundle はありません。",
+    "filter_all": "すべて {count}",
+    "column_bundle": "バンドル",
+    "column_path": "パス",
+    "column_status": "状態",
+    "status_parsed": "解析済み",
+    "status_no_bytes": "バイトなし",
+    "status_failed": "解析失敗",
+    "kind_main_app": "メインアプリ",
+    "kind_extension": "拡張機能",
+    "kind_watch": "Watch アプリ",
+    "kind_nested_app": "ネストアプリ",
+    "kind_framework": "フレームワーク",
+    "kind_dylib": "ダイナミックライブラリ"
   }
 }

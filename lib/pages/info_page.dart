@@ -72,6 +72,7 @@ import 'package:apk_info_tool/widgets/ios_ats_card.dart';
 import 'package:apk_info_tool/widgets/ios_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/ios_detail_widgets.dart';
 import 'package:apk_info_tool/widgets/ios_dynamic_libraries_panel.dart';
+import 'package:apk_info_tool/widgets/ios_frameworks_panel.dart';
 import 'package:apk_info_tool/widgets/ios_permissions_panel.dart';
 import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/widgets/rename_file_dialog.dart';
@@ -1208,9 +1209,10 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     if (executable.isNotEmpty) {
       cards.add(card(t.ios_info.binary_section, executable, selectable: true));
     }
-    final nested = DetailRenderer.iosNestedBinaries(ios.nestedBinaries, t);
-    if (nested.isNotEmpty) {
-      cards.add(card(t.ios_info.nested_binaries, nested, selectable: true));
+    if (ios.nestedBinaries.isNotEmpty) {
+      cards.add(_SectionHeader(
+          title: t.ios_info.nested_binaries, tab: DetailTab.frameworks));
+      cards.add(IosFrameworksPanel(bundles: ios.nestedBinaries));
     }
     final machoBytes = fileState.ipaAnalysis?.executableBytes;
     if (ios.executable != null && machoBytes != null) {
@@ -2152,8 +2154,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
               }
               return PageHeader(
                 kicker: fileState.platform == PackagePlatform.ios
-                    ? 'ANALYSIS / IOS'
-                    : 'ANALYSIS / ANDROID',
+                    ? t.analysis_aside.kicker_ios
+                    : t.analysis_aside.kicker_android,
                 title: (appName != null && appName.isNotEmpty)
                     ? appName
                     : t.nav.analysis,
@@ -2379,7 +2381,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'CURRENT TARGET',
+                t.analysis_aside.current_target,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                   letterSpacing: 1.4,
@@ -2431,7 +2433,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'COVERAGE',
+                  t.analysis_aside.coverage,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                     letterSpacing: 1.4,
@@ -2496,7 +2498,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'INTEGRITY',
+                  t.analysis_aside.integrity,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                     letterSpacing: 1.4,
@@ -2508,7 +2510,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                   _asideKv(
                     theme,
                     scheme,
-                    'SEAL',
+                    t.analysis_aside.seal,
                     '${fileState.effectiveSecurityResult!.seal!.state.name.toUpperCase()} · ${fileState.effectiveSecurityResult!.seal!.scheme}',
                   ),
                   const SizedBox(height: 8),
@@ -2517,7 +2519,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                   _asideKv(
                     theme,
                     scheme,
-                    'BASELINE',
+                    t.analysis_aside.baseline,
                     fileState.effectiveSecurityResult!.baseline!.status.name
                         .toUpperCase(),
                   ),
@@ -2531,7 +2533,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'STATIC ONLY',
+                t.analysis_aside.static_only,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                   letterSpacing: 1.4,
@@ -2540,7 +2542,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                '不执行样本，不访问网络；结论只来自本地静态证据。',
+                t.analysis_aside.static_only_note,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                   height: 1.5,

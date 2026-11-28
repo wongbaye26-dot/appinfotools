@@ -539,7 +539,11 @@
     "permission_no_match": "沒有符合篩選條件的權限。",
     "permission_column_permission": "權限",
     "permission_column_description": "說明",
-    "permission_column_risk": "風險"
+    "permission_column_risk": "風險",
+    "component_filter_all": "全部 {count}",
+    "component_only_exported": "僅已匯出",
+    "component_filter_hint": "依類別名稱篩選…",
+    "component_filter_empty": "沒有符合此條件的元件。"
   },
   "icon": {
     "switch_icon": "切換圖示",
@@ -2108,5 +2112,34 @@
     "system_section": "系統庫（{count}）",
     "unknown": "不在內建目錄中，僅依路徑列出。",
     "title": "動態庫"
+  },
+  "analysis_aside": {
+    "current_target": "目前目標",
+    "coverage": "覆蓋範圍",
+    "integrity": "完整性",
+    "static_only": "僅靜態",
+    "seal": "封裝",
+    "baseline": "基線",
+    "static_only_note": "不執行樣本，不存取網路；結論只來自本機靜態證據。",
+    "kicker_android": "分析 / 安卓",
+    "kicker_ios": "分析 / iOS"
+  },
+  "ios_frameworks": {
+    "summary": "容器內共 {count} 個巢狀 bundle",
+    "coverage_gap": "{failed} 個未解析 · {noBytes} 個無位元組",
+    "empty": "此套件沒有巢狀 bundle。",
+    "filter_all": "全部 {count}",
+    "column_bundle": "Bundle",
+    "column_path": "路徑",
+    "column_status": "状态",
+    "status_parsed": "已解析",
+    "status_no_bytes": "無位元組",
+    "status_failed": "解析失败",
+    "kind_main_app": "主應用程式",
+    "kind_extension": "扩展",
+    "kind_watch": "Watch 應用程式",
+    "kind_nested_app": "巢狀應用程式",
+    "kind_framework": "框架",
+    "kind_dylib": "動態庫"
   }
 }

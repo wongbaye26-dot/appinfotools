@@ -539,7 +539,11 @@
     "permission_no_match": "No permission matches the filter.",
     "permission_column_permission": "PERMISSION",
     "permission_column_description": "DESCRIPTION",
-    "permission_column_risk": "RISK"
+    "permission_column_risk": "RISK",
+    "component_filter_all": "All {count}",
+    "component_only_exported": "Exported only",
+    "component_filter_hint": "Filter by class name…",
+    "component_filter_empty": "No component matches the filter."
   },
   "icon": {
     "switch_icon": "Switch Icon",
@@ -2108,5 +2112,34 @@
     "system_section": "System libraries ({count})",
     "unknown": "Not in the built-in catalogue — listed by path only.",
     "title": "Dynamic libraries"
+  },
+  "analysis_aside": {
+    "current_target": "CURRENT TARGET",
+    "coverage": "COVERAGE",
+    "integrity": "INTEGRITY",
+    "static_only": "STATIC ONLY",
+    "seal": "SEAL",
+    "baseline": "BASELINE",
+    "static_only_note": "Nothing is executed and no network is contacted; conclusions come from local static evidence only.",
+    "kicker_android": "ANALYSIS / ANDROID",
+    "kicker_ios": "ANALYSIS / IOS"
+  },
+  "ios_frameworks": {
+    "summary": "{count} nested bundles in the container",
+    "coverage_gap": "{failed} unparsed · {noBytes} without bytes",
+    "empty": "This package contains no nested bundles.",
+    "filter_all": "All {count}",
+    "column_bundle": "Bundle",
+    "column_path": "Path",
+    "column_status": "Status",
+    "status_parsed": "Parsed",
+    "status_no_bytes": "No bytes",
+    "status_failed": "Parse failed",
+    "kind_main_app": "Main app",
+    "kind_extension": "Extension",
+    "kind_watch": "Watch app",
+    "kind_nested_app": "Nested app",
+    "kind_framework": "Framework",
+    "kind_dylib": "Dylib"
   }
 }

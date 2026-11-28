@@ -539,7 +539,11 @@
     "permission_no_match": "필터와 일치하는 권한이 없습니다.",
     "permission_column_permission": "권한",
     "permission_column_description": "설명",
-    "permission_column_risk": "위험도"
+    "permission_column_risk": "위험도",
+    "component_filter_all": "전체 {count}",
+    "component_only_exported": "내보내기만",
+    "component_filter_hint": "클래스 이름으로 필터…",
+    "component_filter_empty": "조건에 맞는 컴포넌트가 없습니다."
   },
   "icon": {
     "switch_icon": "아이콘 전환",
@@ -2108,5 +2112,34 @@
     "system_section": "시스템 라이브러리({count})",
     "unknown": "내장 목록에 없어 경로만 표시합니다.",
     "title": "동적 라이브러리"
+  },
+  "analysis_aside": {
+    "current_target": "현재 대상",
+    "coverage": "커버리지",
+    "integrity": "무결성",
+    "static_only": "정적 전용",
+    "seal": "봉인",
+    "baseline": "기준선",
+    "static_only_note": "샘플을 실행하지 않고 네트워크에 접속하지 않습니다. 결론은 로컬 정적 증거에만 근거합니다.",
+    "kicker_android": "분석 / Android",
+    "kicker_ios": "분석 / iOS"
+  },
+  "ios_frameworks": {
+    "summary": "컨테이너 내 중첩 bundle {count}개",
+    "coverage_gap": "미해석 {failed}개 · 바이트 없음 {noBytes}개",
+    "empty": "이 패키지에는 중첩 bundle이 없습니다.",
+    "filter_all": "전체 {count}",
+    "column_bundle": "번들",
+    "column_path": "경로",
+    "column_status": "상태",
+    "status_parsed": "해석됨",
+    "status_no_bytes": "바이트 없음",
+    "status_failed": "해석 실패",
+    "kind_main_app": "메인 앱",
+    "kind_extension": "확장",
+    "kind_watch": "Watch 앱",
+    "kind_nested_app": "중첩 앱",
+    "kind_framework": "프레임워크",
+    "kind_dylib": "동적 라이브러리"
   }
 }

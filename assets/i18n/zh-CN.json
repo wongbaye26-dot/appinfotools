@@ -539,7 +539,11 @@
     "permission_no_match": "没有匹配过滤条件的权限。",
     "permission_column_permission": "权限",
     "permission_column_description": "说明",
-    "permission_column_risk": "风险"
+    "permission_column_risk": "风险",
+    "component_filter_all": "全部 {count}",
+    "component_only_exported": "仅已导出",
+    "component_filter_hint": "按类名过滤…",
+    "component_filter_empty": "没有匹配该条件的组件。"
   },
   "icon": {
     "switch_icon": "切换图标",
@@ -2108,5 +2112,34 @@
     "system_section": "系统库（{count}）",
     "unknown": "不在内置目录里，仅按路径列出。",
     "title": "动态库"
+  },
+  "analysis_aside": {
+    "current_target": "当前目标",
+    "coverage": "覆盖范围",
+    "integrity": "完整性",
+    "static_only": "仅静态",
+    "seal": "封装",
+    "baseline": "基线",
+    "static_only_note": "不执行样本，不访问网络；结论只来自本地静态证据。",
+    "kicker_android": "分析 / 安卓",
+    "kicker_ios": "分析 / iOS"
+  },
+  "ios_frameworks": {
+    "summary": "容器内共 {count} 个嵌套 bundle",
+    "coverage_gap": "{failed} 个未解析 · {noBytes} 个无字节",
+    "empty": "该包没有嵌套 bundle。",
+    "filter_all": "全部 {count}",
+    "column_bundle": "Bundle",
+    "column_path": "路径",
+    "column_status": "状态",
+    "status_parsed": "已解析",
+    "status_no_bytes": "无字节",
+    "status_failed": "解析失败",
+    "kind_main_app": "主应用",
+    "kind_extension": "扩展",
+    "kind_watch": "Watch 应用",
+    "kind_nested_app": "嵌套应用",
+    "kind_framework": "框架",
+    "kind_dylib": "动态库"
   }
 }

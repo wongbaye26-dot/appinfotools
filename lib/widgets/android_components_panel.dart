@@ -10,16 +10,32 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 /// 在组件多的时候只画前几行，其余内容既看不见、也复制不全，卡片 heights 还和
 /// 其它 Tab 的卡片对不上。这里按类型分组，每行给出类名、导出状态与访问限制，
 /// 高度由内容决定 —— 组件再多也只是把列表撑长，不会再被裁掉。
-class AndroidComponentsPanel extends StatelessWidget {
+class AndroidComponentsPanel extends StatefulWidget {
   final List<AndroidComponent> components;
 
   const AndroidComponentsPanel({super.key, required this.components});
+
+  @override
+  State<AndroidComponentsPanel> createState() => _AndroidComponentsPanelState();
+}
+
+class _AndroidComponentsPanelState extends State<AndroidComponentsPanel> {
+  ComponentType? _type;
+  bool _onlyExported = false;
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = TranslationProvider.of(context).translations;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final components = widget.components;
 
     if (components.isEmpty) {
       return Card(
@@ -30,11 +46,23 @@ class AndroidComponentsPanel extends StatelessWidget {
       );
     }
 
+    final query = _controller.text.trim().toLowerCase();
+    final filtered = components.where((component) {
+      if (_type != null && component.type != _type) return false;
+      if (_onlyExported && !component.effectivelyExported) return false;
+      if (query.isEmpty) return true;
+      return (component.name ?? '').toLowerCase().contains(query);
+    }).toList(growable: false);
+
     final byType = <ComponentType, List<AndroidComponent>>{};
-    for (final component in components) {
+    for (final component in filtered) {
       byType.putIfAbsent(component.type, () => []).add(component);
     }
 
+    final counts = <ComponentType, int>{};
+    for (final component in components) {
+      counts[component.type] = (counts[component.type] ?? 0) + 1;
+    }
     final exported =
         components.where((component) => component.effectivelyExported).length;
 
@@ -43,7 +71,7 @@ class AndroidComponentsPanel extends StatelessWidget {
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -62,23 +90,64 @@ class AndroidComponentsPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    for (final type in ComponentType.values)
-                      if (byType[type] != null)
-                        _TypeChip(
-                          label:
-                              '${_typeLabel(t, type)} ${byType[type]!.length}',
+                    for (final option in <ComponentType?>[
+                      null,
+                      ...ComponentType.values
+                    ])
+                      if (option == null || counts[option] != null)
+                        _FilterChip(
+                          label: option == null
+                              ? t.apk_info.component_filter_all(
+                                  count: '${components.length}')
+                              : '${_componentTypeLabel(t, option)} ${counts[option]}',
+                          selected: _type == option,
+                          onTap: () => setState(
+                              () => _type = _type == option ? null : option),
                         ),
+                    const SizedBox(width: 4),
+                    FilterChip(
+                      label: Text(t.apk_info.component_only_exported),
+                      visualDensity: VisualDensity.compact,
+                      selected: _onlyExported,
+                      onSelected: (value) =>
+                          setState(() => _onlyExported = value),
+                    ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 34,
+                  child: TextField(
+                    controller: _controller,
+                    onChanged: (_) => setState(() {}),
+                    style: theme.textTheme.bodySmall,
+                    decoration: InputDecoration(
+                      hintText: t.apk_info.component_filter_hint,
+                      prefixIcon: const Icon(Icons.search, size: 16),
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
+        if (filtered.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(t.apk_info.component_filter_empty,
+                  style: theme.textTheme.bodySmall),
+            ),
+          ),
         for (final type in ComponentType.values)
           if (byType[type] != null)
             _TypeCard(
@@ -88,15 +157,50 @@ class AndroidComponentsPanel extends StatelessWidget {
       ],
     );
   }
+}
 
-  static String _typeLabel(Translations t, ComponentType type) {
-    return switch (type) {
-      ComponentType.activity => t.apk_info.component_type_activity,
-      ComponentType.activityAlias => t.apk_info.component_type_activity_alias,
-      ComponentType.service => t.apk_info.component_type_service,
-      ComponentType.receiver => t.apk_info.component_type_receiver,
-      ComponentType.provider => t.apk_info.component_type_provider,
-    };
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.primary.withValues(alpha: 0.14)
+              : null,
+          border: Border.all(
+            color: selected
+                ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                : theme.dividerColor,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontSize: 11,
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -124,7 +228,7 @@ class _TypeCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    AndroidComponentsPanel._typeLabel(t, type),
+                    _componentTypeLabel(t, type),
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
@@ -301,28 +405,12 @@ class _FlagChip extends StatelessWidget {
   }
 }
 
-class _TypeChip extends StatelessWidget {
-  final String label;
-
-  const _TypeChip({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
+String _componentTypeLabel(Translations t, ComponentType type) {
+  return switch (type) {
+    ComponentType.activity => t.apk_info.component_type_activity,
+    ComponentType.activityAlias => t.apk_info.component_type_activity_alias,
+    ComponentType.service => t.apk_info.component_type_service,
+    ComponentType.receiver => t.apk_info.component_type_receiver,
+    ComponentType.provider => t.apk_info.component_type_provider,
+  };
 }
