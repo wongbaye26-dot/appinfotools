@@ -1,8 +1,7 @@
-// 权限面板：分组、官方说明与保护级别。
+// 权限面板：表格式布局（权限 / 说明 / 风险三列）、过滤与保护级别。
 //
-// 断言用的是「风险策略 + 平台数据」组合后的可见结果，而不是像素：语言切
-// 换、字体度量都会变，但「READ_SMS 归到高风险」「自定义权限说明它不是框架
-// 权限」这两条不会。
+// 断言用「可见文本 + 交互结果」，不依赖像素：语言切换与字体度量都会变，
+// 但「READ_SMS 归到高风险」「自定义权限说明它不是框架权限」不会。
 
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
@@ -26,7 +25,7 @@ void main() {
             home: Scaffold(
               body: SingleChildScrollView(
                 child: SizedBox(
-                  width: 800,
+                  width: 900,
                   child: AndroidPermissionsPanel(permissions: permissions),
                 ),
               ),
@@ -38,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('按风险分组并给出官方说明', (tester) async {
+  testWidgets('说明与分析结果分列，说明不再并进风险分组', (tester) async {
     await pump(tester, const [
       'android.permission.READ_SMS',
       'android.permission.CAMERA',
@@ -46,19 +45,48 @@ void main() {
       'com.example.permission.INTERNAL',
     ]);
 
-    expect(find.text('4 permissions'), findsOneWidget);
-    // 高危、敏感、普通、未知各一组。
-    expect(find.text('High risk (1)'), findsOneWidget);
-    expect(find.text('Sensitive (1)'), findsOneWidget);
-    expect(find.text('Normal (1)'), findsOneWidget);
-    expect(find.text('Unknown (1)'), findsOneWidget);
+    // 表头三列。
+    expect(find.text('PERMISSION'), findsOneWidget);
+    expect(find.text('DESCRIPTION'), findsOneWidget);
+    expect(find.text('RISK'), findsOneWidget);
 
-    // 框架权限的说明来自平台表；自定义权限明确说明不是框架权限。
+    // 工具条：总数 + 全部/各风险筛选 chip。
+    expect(find.text('4 permissions'), findsOneWidget);
+    expect(find.text('All 4'), findsOneWidget);
+    expect(find.text('High risk 1'), findsOneWidget);
+    expect(find.text('Sensitive 1'), findsOneWidget);
+    expect(find.text('Normal 1'), findsOneWidget);
+    expect(find.text('Unknown 1'), findsOneWidget);
+
+    // 官方说明来自平台表；自定义权限明确说明不是框架权限。
+    expect(find.textContaining('This app can read all SMS'), findsOneWidget);
     expect(find.text('Not an Android framework permission'), findsOneWidget);
-    expect(
-      find.textContaining('This app can read all SMS'),
-      findsOneWidget,
-    );
+  });
+
+  testWidgets('点风险 chip 过滤，只剩该档权限', (tester) async {
+    await pump(tester, const [
+      'android.permission.READ_SMS',
+      'android.permission.CAMERA',
+    ]);
+
+    await tester.tap(find.text('High risk 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('READ_SMS'), findsOneWidget);
+    expect(find.text('CAMERA'), findsNothing);
+  });
+
+  testWidgets('过滤框按权限名与说明过滤', (tester) async {
+    await pump(tester, const [
+      'android.permission.READ_SMS',
+      'android.permission.CAMERA',
+    ]);
+
+    await tester.enterText(find.byType(TextField), 'camera');
+    await tester.pumpAndSettle();
+
+    expect(find.text('CAMERA'), findsOneWidget);
+    expect(find.text('READ_SMS'), findsNothing);
   });
 
   testWidgets('保护级别用 tooltip 说明原始位掩码', (tester) async {
@@ -68,7 +96,6 @@ void main() {
         widget is Tooltip &&
         (widget.message ?? '').startsWith('Protection level: Dangerous'));
     expect(chip, findsOneWidget);
-    // tooltip 的第二段是原始值与标志位，界面上不直接铺开。
     final tooltip = tester.widget<Tooltip>(chip).message!;
     expect(tooltip, contains('0x1'));
   });

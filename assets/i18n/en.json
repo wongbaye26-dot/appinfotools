@@ -529,7 +529,17 @@
     "protection_flag_recents": "Recents",
     "protection_flag_role": "Role",
     "protection_flag_known_signer": "Known signer",
-    "cert_view_details": "View certificate details"
+    "cert_view_details": "View certificate details",
+    "permission_filter_hint": "Filter permissions…",
+    "permission_filter_all": "All",
+    "permission_count": "{count} permissions",
+    "permission_copy_all": "Copy all",
+    "permission_copy_one": "Copy permission name",
+    "permission_copied": "Copied",
+    "permission_no_match": "No permission matches the filter.",
+    "permission_column_permission": "PERMISSION",
+    "permission_column_description": "DESCRIPTION",
+    "permission_column_risk": "RISK"
   },
   "icon": {
     "switch_icon": "Switch Icon",
@@ -783,7 +793,8 @@
     "distribution_development": "Development",
     "distribution_unknown": "Unknown",
     "bundle_kind_dylib": "dylib",
-    "usage_descriptions": "Privacy usage descriptions"
+    "usage_descriptions": "Privacy usage descriptions",
+    "permissions_declarations": "Declarations"
   },
   "ios_ats": {
     "title": "Transport security (ATS)",

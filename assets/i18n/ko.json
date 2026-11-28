@@ -529,7 +529,17 @@
     "night_mode_yes": "포함됨",
     "night_mode_no": "포함되지 않음",
     "night_mode_unknown": "리소스 테이블을 읽지 못해 판단할 수 없습니다",
-    "ui_mode_types": "uiMode 기기 유형"
+    "ui_mode_types": "uiMode 기기 유형",
+    "permission_filter_hint": "권한 필터…",
+    "permission_filter_all": "전체",
+    "permission_count": "총 {count}개",
+    "permission_copy_all": "전체 복사",
+    "permission_copy_one": "권한 이름 복사",
+    "permission_copied": "복사됨",
+    "permission_no_match": "필터와 일치하는 권한이 없습니다.",
+    "permission_column_permission": "권한",
+    "permission_column_description": "설명",
+    "permission_column_risk": "위험도"
   },
   "icon": {
     "switch_icon": "아이콘 전환",
@@ -1663,7 +1673,8 @@
     "distribution_development": "개발",
     "distribution_unknown": "알 수 없음",
     "bundle_kind_dylib": "동적 라이브러리",
-    "usage_descriptions": "개인정보 사용 목적 설명"
+    "usage_descriptions": "개인정보 사용 목적 설명",
+    "permissions_declarations": "선언"
   },
   "ios_ats": {
     "title": "전송 보안(ATS)",

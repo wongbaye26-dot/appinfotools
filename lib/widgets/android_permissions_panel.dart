@@ -1,33 +1,50 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// 权限清单面板（「权限」Tab）。
 ///
-/// 与旧的「一行一个包名」列表相比，这里补上三件事：
-/// 1. **官方说明**：Android 平台对每条框架权限的定义（跟随界面语言）；
-/// 2. **保护级别**：`protectionLevel` 的原始分类与附加标志，用于解释「这条
-///    权限普通应用根本申请不到」；
-/// 3. **风险分组**：按「能读到什么/能做什么」分成高风险、敏感、普通、系统、
-///    未知五档。
+/// 版式对齐 ApkInfoPlus：**说明与分析结果分列**，不把官方文案揉进风险分组里。
+/// 上面是工具条（过滤、数量、风险筛选、复制全部），下面是一张表：
+/// 权限（含保护级别）/ 说明（官方标题 + 正文）/ 风险（本工具的策略分级）。
 ///
 /// 风险分级是**本工具的策略**，不是 Android 的官方分类 —— 平台只分
 /// dangerous/normal/signature，而 dangerous 里既有通讯录也有通知，全标红会让
-/// 提示失去意义。所以卡片底部固定放一句说明，避免用户把「高风险」读成
+/// 提示失去意义。表格底部的说明就是为了避免用户把「高风险」读成
 /// 「这个应用有问题」。
-class AndroidPermissionsPanel extends StatelessWidget {
+class AndroidPermissionsPanel extends StatefulWidget {
   const AndroidPermissionsPanel({super.key, required this.permissions});
 
   final List<String> permissions;
 
   @override
+  State<AndroidPermissionsPanel> createState() =>
+      _AndroidPermissionsPanelState();
+}
+
+class _AndroidPermissionsPanelState extends State<AndroidPermissionsPanel> {
+  final _controller = TextEditingController();
+  AndroidPermissionRisk? _riskFilter;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = TranslationProvider.of(context).translations;
+    final theme = Theme.of(context);
     final meta = AndroidMetadata.instance;
 
     final entries = [
-      for (final name in permissions) _PermissionEntry.of(name, meta),
-    ];
+      for (final name in widget.permissions) _PermissionEntry.of(name, meta),
+    ]..sort((a, b) {
+        final byRisk = a.risk.index.compareTo(b.risk.index);
+        return byRisk != 0 ? byRisk : a.shortName.compareTo(b.shortName);
+      });
 
     if (entries.isEmpty) {
       return Card(
@@ -38,79 +55,357 @@ class AndroidPermissionsPanel extends StatelessWidget {
       );
     }
 
-    final groups = <AndroidPermissionRisk, List<_PermissionEntry>>{};
-    for (final entry in entries) {
-      groups.putIfAbsent(entry.risk, () => []).add(entry);
-    }
-    for (final list in groups.values) {
-      list.sort((a, b) => a.shortName.compareTo(b.shortName));
-    }
-
     final counts = {
       for (final risk in AndroidPermissionRisk.values)
-        risk: groups[risk]?.length ?? 0,
+        risk: entries.where((e) => e.risk == risk).length,
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final query = _controller.text.trim().toLowerCase();
+    final visible = entries.where((entry) {
+      if (_riskFilter != null && entry.risk != _riskFilter) return false;
+      if (query.isEmpty) return true;
+      return entry.name.toLowerCase().contains(query) ||
+          (entry.label ?? '').toLowerCase().contains(query);
+    }).toList();
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Toolbar(
+            controller: _controller,
+            total: entries.length,
+            counts: counts,
+            selected: _riskFilter,
+            onQueryChanged: (_) => setState(() {}),
+            onSelectRisk: (risk) => setState(() => _riskFilter = risk),
+            onCopyAll: () async {
+              await Clipboard.setData(
+                  ClipboardData(text: widget.permissions.join('\n')));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(t.apk_info.permission_copied)),
+              );
+            },
+            t: t,
+          ),
+          const Divider(height: 1),
+          _HeaderRow(t: t),
+          if (visible.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+              child: Text(
+                t.apk_info.permission_no_match,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            )
+          else
+            for (final entry in visible) ...[
+              const Divider(height: 1),
+              _PermissionRow(entry: entry, t: t),
+            ],
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Text(
+              t.apk_info.permission_risk_note,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.controller,
+    required this.total,
+    required this.counts,
+    required this.selected,
+    required this.onQueryChanged,
+    required this.onSelectRisk,
+    required this.onCopyAll,
+    required this.t,
+  });
+
+  final TextEditingController controller;
+  final int total;
+  final Map<AndroidPermissionRisk, int> counts;
+  final AndroidPermissionRisk? selected;
+  final ValueChanged<String> onQueryChanged;
+  final ValueChanged<AndroidPermissionRisk?> onSelectRisk;
+  final Future<void> Function() onCopyAll;
+  final Translations t;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final search = SizedBox(
+                width: constraints.maxWidth >= 620 ? 260 : null,
+                child: TextField(
+                  controller: controller,
+                  onChanged: onQueryChanged,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: t.apk_info.permission_filter_hint,
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              );
+              final trailing = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    t.apk_info.permission_count(count: total),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: onCopyAll,
+                    icon: const Icon(Icons.copy_all_outlined, size: 16),
+                    label: Text(t.apk_info.permission_copy_all),
+                  ),
+                ],
+              );
+              if (constraints.maxWidth < 620) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [search, const SizedBox(height: 8), trailing],
+                );
+              }
+              return Row(children: [search, const Spacer(), trailing]);
+            },
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _FilterChip(
+                label: t.apk_info.permission_filter_all,
+                count: total,
+                selected: selected == null,
+                color: theme.colorScheme.primary,
+                onTap: () => onSelectRisk(null),
+              ),
+              for (final risk in AndroidPermissionRisk.values)
+                if (counts[risk]! > 0)
+                  _FilterChip(
+                    label: _riskLabel(t, risk),
+                    count: counts[risk]!,
+                    selected: selected == risk,
+                    color: _riskColor(theme, risk),
+                    onTap: () => onSelectRisk(risk),
+                  ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.16) : Colors.transparent,
+          border: Border.all(
+            color: selected ? color : theme.colorScheme.outlineVariant,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          '$label $count',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: selected ? color : theme.colorScheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderRow extends StatelessWidget {
+  const _HeaderRow({required this.t});
+
+  final Translations t;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      letterSpacing: 0.6,
+    );
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+              flex: 4,
+              child:
+                  Text(t.apk_info.permission_column_permission, style: style)),
+          Expanded(
+              flex: 7,
+              child:
+                  Text(t.apk_info.permission_column_description, style: style)),
+          SizedBox(
+            width: 172,
+            child: Text(t.apk_info.permission_column_risk, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PermissionRow extends StatelessWidget {
+  const _PermissionRow({required this.entry, required this.t});
+
+  final _PermissionEntry entry;
+  final Translations t;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final left = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        Text(
+          entry.shortName,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontFamily: 'monospace',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        if (entry.protection != null)
+          _ProtectionChip(protection: entry.protection!, t: t)
+        else
+          Text(
+            t.apk_info.permission_custom,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontStyle: FontStyle.italic,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+
+    final middle = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          entry.label ?? entry.shortName,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          entry.description ?? t.apk_info.permission_no_description,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    final right = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _RiskChip(risk: entry.risk, label: _riskLabel(t, entry.risk)),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: t.apk_info.permission_copy_one,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.copy_outlined, size: 16),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: entry.name));
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t.apk_info.permission_copied)),
+            );
+          },
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 640;
+        if (!wide) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  t.apk_info.permission_summary(count: entries.length),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final risk in AndroidPermissionRisk.values)
-                      if (counts[risk]! > 0)
-                        _RiskChip(
-                          risk: risk,
-                          label: '${_riskLabel(t, risk)} ${counts[risk]}',
-                        ),
+                    Expanded(child: left),
+                    right,
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  t.apk_info.permission_risk_note,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
+                middle,
               ],
             ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 4, child: left),
+              Expanded(flex: 7, child: middle),
+              SizedBox(width: 172, child: right),
+            ],
           ),
-        ),
-        for (final risk in AndroidPermissionRisk.values)
-          if (groups[risk] != null)
-            _RiskGroupCard(
-              risk: risk,
-              title: t.apk_info.permission_group_header(
-                risk: _riskLabel(t, risk),
-                count: groups[risk]!.length,
-              ),
-              entries: groups[risk]!,
-              t: t,
-            ),
-      ],
+        );
+      },
     );
-  }
-
-  static String _riskLabel(Translations t, AndroidPermissionRisk risk) {
-    return switch (risk) {
-      AndroidPermissionRisk.high => t.apk_info.permission_risk_high,
-      AndroidPermissionRisk.sensitive => t.apk_info.permission_risk_sensitive,
-      AndroidPermissionRisk.normal => t.apk_info.permission_risk_normal,
-      AndroidPermissionRisk.system => t.apk_info.permission_risk_system,
-      AndroidPermissionRisk.unknown => t.apk_info.permission_risk_unknown,
-    };
   }
 }
 
@@ -146,94 +441,14 @@ class _PermissionEntry {
   }
 }
 
-class _RiskGroupCard extends StatelessWidget {
-  const _RiskGroupCard({
-    required this.risk,
-    required this.title,
-    required this.entries,
-    required this.t,
-  });
-
-  final AndroidPermissionRisk risk;
-  final String title;
-  final List<_PermissionEntry> entries;
-  final Translations t;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            color: _riskColor(theme, risk).withValues(alpha: 0.12),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                Icon(_riskIcon(risk), size: 18, color: _riskColor(theme, risk)),
-                const SizedBox(width: 8),
-                Text(title, style: theme.textTheme.titleSmall),
-              ],
-            ),
-          ),
-          for (final entry in entries) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          entry.label ?? entry.shortName,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          entry.name,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        if (entry.description != null)
-                          Text(
-                            entry.description!,
-                            style: theme.textTheme.bodySmall,
-                          )
-                        else
-                          Text(
-                            entry.protection == null
-                                ? t.apk_info.permission_custom
-                                : t.apk_info.permission_no_description,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontStyle: FontStyle.italic,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (entry.protection != null) ...[
-                    const SizedBox(width: 12),
-                    _ProtectionChip(protection: entry.protection!, t: t),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+String _riskLabel(Translations t, AndroidPermissionRisk risk) {
+  return switch (risk) {
+    AndroidPermissionRisk.high => t.apk_info.permission_risk_high,
+    AndroidPermissionRisk.sensitive => t.apk_info.permission_risk_sensitive,
+    AndroidPermissionRisk.normal => t.apk_info.permission_risk_normal,
+    AndroidPermissionRisk.system => t.apk_info.permission_risk_system,
+    AndroidPermissionRisk.unknown => t.apk_info.permission_risk_unknown,
+  };
 }
 
 /// 保护级别徽标：正文只写基本级别（dangerous/signature/normal…），附加标志
@@ -262,11 +477,11 @@ class _ProtectionChip extends StatelessWidget {
     return Tooltip(
       message: t.apk_info.permission_protection(level: '$level ($details)'),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           border:
               Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(4),
         ),
         child: Text(
           level,
@@ -280,8 +495,6 @@ class _ProtectionChip extends StatelessWidget {
   }
 }
 
-/// protectionLevel 的标志位（`privileged`、`runtime`…）在数据里是稳定标识符，
-/// 界面按语言翻译；遇到未知标志位原样显示，而不是吞掉它。
 String _flagLabel(String flag, Translations t) => switch (flag) {
       'privileged' => t.apk_info.protection_flag_privileged,
       'development' => t.apk_info.protection_flag_development,
@@ -341,15 +554,5 @@ Color _riskColor(ThemeData theme, AndroidPermissionRisk risk) {
     AndroidPermissionRisk.normal => theme.colorScheme.primary,
     AndroidPermissionRisk.system => theme.colorScheme.secondary,
     AndroidPermissionRisk.unknown => theme.colorScheme.outline,
-  };
-}
-
-IconData _riskIcon(AndroidPermissionRisk risk) {
-  return switch (risk) {
-    AndroidPermissionRisk.high => Icons.gpp_bad_outlined,
-    AndroidPermissionRisk.sensitive => Icons.privacy_tip_outlined,
-    AndroidPermissionRisk.normal => Icons.check_circle_outline,
-    AndroidPermissionRisk.system => Icons.shield_outlined,
-    AndroidPermissionRisk.unknown => Icons.help_outline,
   };
 }

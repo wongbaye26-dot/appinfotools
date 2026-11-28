@@ -529,7 +529,17 @@
     "protection_flag_recents": "最近任務",
     "protection_flag_role": "角色",
     "protection_flag_known_signer": "已知簽名",
-    "cert_view_details": "查看證書詳情"
+    "cert_view_details": "查看證書詳情",
+    "permission_filter_hint": "過濾權限…",
+    "permission_filter_all": "全部",
+    "permission_count": "共 {count} 項",
+    "permission_copy_all": "複製全部",
+    "permission_copy_one": "複製權限名",
+    "permission_copied": "已複製",
+    "permission_no_match": "沒有符合過濾條件的權限。",
+    "permission_column_permission": "權限",
+    "permission_column_description": "說明",
+    "permission_column_risk": "風險"
   },
   "icon": {
     "switch_icon": "切換圖標",
@@ -783,7 +793,8 @@
     "distribution_development": "開發分發",
     "distribution_unknown": "未知",
     "bundle_kind_dylib": "動態庫",
-    "usage_descriptions": "私隱用途說明"
+    "usage_descriptions": "私隱用途說明",
+    "permissions_declarations": "聲明"
   },
   "ios_ats": {
     "title": "傳輸安全（ATS）",

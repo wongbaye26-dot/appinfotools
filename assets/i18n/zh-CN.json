@@ -529,7 +529,17 @@
     "protection_flag_recents": "最近任务",
     "protection_flag_role": "角色",
     "protection_flag_known_signer": "已知签名",
-    "cert_view_details": "查看证书详情"
+    "cert_view_details": "查看证书详情",
+    "permission_filter_hint": "过滤权限…",
+    "permission_filter_all": "全部",
+    "permission_count": "共 {count} 项",
+    "permission_copy_all": "复制全部",
+    "permission_copy_one": "复制权限名",
+    "permission_copied": "已复制",
+    "permission_no_match": "没有匹配过滤条件的权限。",
+    "permission_column_permission": "权限",
+    "permission_column_description": "说明",
+    "permission_column_risk": "风险"
   },
   "icon": {
     "switch_icon": "切换图标",
@@ -783,7 +793,8 @@
     "distribution_development": "开发分发",
     "distribution_unknown": "未知",
     "bundle_kind_dylib": "动态库",
-    "usage_descriptions": "隐私用途说明"
+    "usage_descriptions": "隐私用途说明",
+    "permissions_declarations": "声明"
   },
   "ios_ats": {
     "title": "传输安全（ATS）",

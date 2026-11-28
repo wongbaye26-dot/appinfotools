@@ -1078,32 +1078,80 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     // 「注册的 scheme」与「查询的 scheme」是**两个方向**的事实：
     // 前者是本应用被外部唤起的入口，后者是本应用可以唤起别人的白名单。
     // 放在一起但分开陈述，避免读者把两者混为一谈。
-    if (ios.urlSchemes.hasValue) {
-      cards.add(card(
-        t.ios_info.url_schemes,
-        ios.urlSchemes.value!.join('\n'),
-        selectable: true,
-      ));
-    }
-    if (ios.queriesSchemes.hasValue) {
-      cards.add(card(
-        t.ios_info.queries_schemes,
-        ios.queriesSchemes.value!.join('\n'),
-        selectable: true,
-      ));
-    }
-    if (ios.backgroundModes.hasValue) {
-      cards.add(card(
-        t.ios_info.background_modes,
-        ios.backgroundModes.value!.join('\n'),
-        selectable: true,
-      ));
-    }
-    if (ios.requiredDeviceCapabilities.hasValue) {
-      cards.add(card(
-        t.ios_info.required_capabilities,
-        ios.requiredDeviceCapabilities.value!.join('\n'),
-        selectable: true,
+    // 四类声明合并成一张表：每行「声明类型 → 具体值」。早先是四张各占
+    // 一行的卡片，短列表看着像四块空白，读者也分不清哪条是入口、哪条是
+    // 白名单。合并后仍是分行的——类型在左、值在右，一眼能对位。
+    final declarations = <(String, List<String>)>[
+      if (ios.urlSchemes.hasValue)
+        (t.ios_info.url_schemes, ios.urlSchemes.value!),
+      if (ios.queriesSchemes.hasValue)
+        (t.ios_info.queries_schemes, ios.queriesSchemes.value!),
+      if (ios.backgroundModes.hasValue)
+        (t.ios_info.background_modes, ios.backgroundModes.value!),
+      if (ios.requiredDeviceCapabilities.hasValue)
+        (
+          t.ios_info.required_capabilities,
+          ios.requiredDeviceCapabilities.value!
+        ),
+    ];
+    if (declarations.isNotEmpty) {
+      cards.add(Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.ios_info.permissions_declarations,
+                  style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              for (var i = 0; i < declarations.length; i++) ...[
+                if (i > 0) const Divider(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 180,
+                      child: Text(
+                        declarations[i].$1,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final value in declarations[i].$2)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: SelectableText(
+                                value,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(fontFamily: 'monospace'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ));
     }
     // ATS 属于「应用声明了怎样的传输安全策略」，与权限同属静态声明，

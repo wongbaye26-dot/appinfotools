@@ -529,7 +529,17 @@
     "night_mode_yes": "あり",
     "night_mode_no": "なし",
     "night_mode_unknown": "リソーステーブルを読めず判定できません",
-    "ui_mode_types": "uiMode デバイス種別"
+    "ui_mode_types": "uiMode デバイス種別",
+    "permission_filter_hint": "権限を絞り込む…",
+    "permission_filter_all": "すべて",
+    "permission_count": "全 {count} 件",
+    "permission_copy_all": "すべてコピー",
+    "permission_copy_one": "権限名をコピー",
+    "permission_copied": "コピーしました",
+    "permission_no_match": "条件に一致する権限はありません。",
+    "permission_column_permission": "権限",
+    "permission_column_description": "説明",
+    "permission_column_risk": "リスク"
   },
   "icon": {
     "switch_icon": "アイコン切替",
@@ -1663,7 +1673,8 @@
     "distribution_development": "開発",
     "distribution_unknown": "不明",
     "bundle_kind_dylib": "ダイナミックライブラリ",
-    "usage_descriptions": "プライバシー用途の説明"
+    "usage_descriptions": "プライバシー用途の説明",
+    "permissions_declarations": "宣言"
   },
   "ios_ats": {
     "title": "転送セキュリティ（ATS）",
