@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:apk_parser/apk_parser.dart';
@@ -19,7 +20,14 @@ class DexCallGraphService {
   /// 单个 DEX 的上限；超过就跳过并记录，不静默当成「没有调用」。
   static const int maxSingleDexBytes = 32 * 1024 * 1024;
 
-  static Future<DexCallGraph> load(String apkPath) async {
+  /// 在后台 isolate 构建：遍历方法体是 CPU 密集的，放主 isolate 会卡住
+  /// 首帧之后的滚动。图对象只含字符串/整数表，可跨 isolate 传递。
+  static Future<DexCallGraph> load(String apkPath) {
+    return Isolate.run(() => read(apkPath));
+  }
+
+  /// 直接读取（不换 isolate）。测试与后台任务用。
+  static Future<DexCallGraph> read(String apkPath) async {
     final reader = ApkReader();
     final open = await reader.open(apkPath);
     if (!open.isOk) {
