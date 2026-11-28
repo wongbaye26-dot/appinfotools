@@ -343,7 +343,16 @@
     "profile_imported": "已匯入 {count} 份設定",
     "profile_import_failed": "匯入失敗：{reason}",
     "profile_exported": "已儲存到 {file}",
-    "profile_cleared": "已刪除自訂設定"
+    "profile_cleared": "已刪除自訂設定",
+    "vulnerability_library": "離線漏洞庫",
+    "vuln_count": "{vulns} 條記錄 · {packages} 個套件",
+    "vuln_import": "匯入 OSV JSON",
+    "vuln_import_hint": "只使用本機資料，應用程式不會連網查詢。",
+    "vuln_import_action": "匯入",
+    "vuln_clear": "移除漏洞庫",
+    "vuln_cleared": "已移除本機漏洞庫",
+    "vuln_imported": "已匯入 {count} 條漏洞記錄",
+    "vuln_import_failed": "匯入失敗：{reason}"
   },
   "signature": {
     "status_verified": "簽名驗證通過",
@@ -1921,5 +1930,17 @@
     "cat_calendar": "行事曆",
     "cat_biometric": "生物辨識",
     "sensitive_truncated": "敏感呼叫記錄已達上限"
+  },
+  "vuln": {
+    "title": "離線漏洞比對",
+    "scanning": "正在與本機漏洞庫比對…",
+    "failed": "漏洞比對失敗",
+    "no_database": "未匯入本機漏洞庫",
+    "no_database_hint": "在「設定 → 安全與診斷」匯入 OSV JSON 檔案；應用程式不會連網查詢。",
+    "found_count": "{count} 條命中",
+    "checked_components": "已比對 {checked} 個 Maven 座標，庫內 {database} 條記錄",
+    "none_found": "匯入的庫中沒有已知漏洞",
+    "none_found_hint": "這不是結論：只檢查了已匯入的資料，且沒有版本號的元件會被略過。",
+    "truncated": "只比對了前若干個座標（見限制說明）。"
   }
 }

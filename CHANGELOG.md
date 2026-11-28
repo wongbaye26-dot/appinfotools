@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- 离线漏洞情报（V3 F08 首版）：设置 → 安全与诊断可导入 OSV JSON（数组 / `{"vulns":[…]}` / NDJSON），
+  分析页「安全」Tab 按 Maven 坐标与版本区间比对；未导入时明确显示「未检查」而不是「无漏洞」，
+  不做联网查询、不内置 CVE 库。
 
 - 真实样本门禁接入公开样本：`test/samples/manifest.json` 固定两个 F-Droid 真实
   APK（url + SHA-256），`external-samples` 自动下载校验后真实执行；iOS 侧无公开

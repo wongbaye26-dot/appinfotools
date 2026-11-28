@@ -343,7 +343,16 @@
     "profile_imported": "已导入 {count} 份配置",
     "profile_import_failed": "导入失败：{reason}",
     "profile_exported": "已保存到 {file}",
-    "profile_cleared": "已删除自定义配置"
+    "profile_cleared": "已删除自定义配置",
+    "vulnerability_library": "离线漏洞库",
+    "vuln_count": "{vulns} 条记录 · {packages} 个包",
+    "vuln_import": "导入 OSV JSON",
+    "vuln_import_hint": "只使用本地数据，应用不会联网查询。",
+    "vuln_import_action": "导入",
+    "vuln_clear": "移除漏洞库",
+    "vuln_cleared": "已移除本地漏洞库",
+    "vuln_imported": "已导入 {count} 条漏洞记录",
+    "vuln_import_failed": "导入失败：{reason}"
   },
   "signature": {
     "status_verified": "签名验证通过",
@@ -1921,5 +1930,17 @@
     "cat_calendar": "日历",
     "cat_biometric": "生物识别",
     "sensitive_truncated": "敏感调用记录已达上限"
+  },
+  "vuln": {
+    "title": "离线漏洞匹配",
+    "scanning": "正在与本地漏洞库比对…",
+    "failed": "漏洞匹配失败",
+    "no_database": "未导入本地漏洞库",
+    "no_database_hint": "在「设置 → 安全与诊断」导入 OSV JSON 文件；应用不会联网查询。",
+    "found_count": "{count} 条命中",
+    "checked_components": "已比对 {checked} 个 Maven 坐标，库内 {database} 条记录",
+    "none_found": "导入的库里没有已知漏洞",
+    "none_found_hint": "这不是结论：只检查了已导入的数据，且没有版本号的组件会被跳过。",
+    "truncated": "只比对了前若干个坐标（见限制说明）。"
   }
 }

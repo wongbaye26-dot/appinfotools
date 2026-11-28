@@ -63,6 +63,7 @@ import 'package:apk_info_tool/widgets/android_libraries_panel.dart';
 import 'package:apk_info_tool/widgets/android_manifest_extras.dart';
 import 'package:apk_info_tool/widgets/android_permissions_panel.dart';
 import 'package:apk_info_tool/widgets/android_signature_panel.dart';
+import 'package:apk_info_tool/widgets/vulnerability_panel.dart';
 import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
@@ -3112,6 +3113,12 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           selectable: true,
         )),
       ..._buildSecurityCards(fileState.analysis?.security),
+      // 离线漏洞匹配（V3 F08）：只比对本地导入的 OSV 数据，没导入时
+      // 面板自己会显示「未检查」而不是「无漏洞」。
+      if ((fileState.filePath ?? '').isNotEmpty) ...[
+        _SectionHeader(title: t.vuln.title, tab: DetailTab.security),
+        VulnerabilityPanel(packagePath: fileState.filePath!),
+      ],
       // 敏感信息（V3 F01）单独一个 Tab：和「安全发现」分开，避免把
       // 「有密钥」和「有风险规则命中」混成一条列表。
       if ((fileState.filePath ?? '').isNotEmpty) ...[

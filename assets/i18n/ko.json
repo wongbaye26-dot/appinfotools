@@ -343,7 +343,16 @@
     "profile_imported": "프로필 {count}개를 가져왔습니다",
     "profile_import_failed": "가져오기 실패: {reason}",
     "profile_exported": "저장했습니다: {file}",
-    "profile_cleared": "사용자 프로필을 삭제했습니다"
+    "profile_cleared": "사용자 프로필을 삭제했습니다",
+    "vulnerability_library": "오프라인 취약점 데이터베이스",
+    "vuln_count": "{vulns}건 · {packages}개 패키지",
+    "vuln_import": "OSV JSON 가져오기",
+    "vuln_import_hint": "로컬 데이터만 사용하며 온라인 조회는 하지 않습니다.",
+    "vuln_import_action": "가져오기",
+    "vuln_clear": "데이터베이스 제거",
+    "vuln_cleared": "로컬 취약점 데이터베이스를 제거했습니다",
+    "vuln_imported": "취약점 {count}건을 가져왔습니다",
+    "vuln_import_failed": "가져오기 실패: {reason}"
   },
   "signature": {
     "status_verified": "서명이 검증되었습니다",
@@ -1921,5 +1930,17 @@
     "cat_calendar": "캘린더",
     "cat_biometric": "생체 인증",
     "sensitive_truncated": "민감 호출 기록이 한도에 도달했습니다"
+  },
+  "vuln": {
+    "title": "오프라인 취약점 대조",
+    "scanning": "로컬 취약점 데이터베이스와 대조하는 중…",
+    "failed": "취약점 대조 실패",
+    "no_database": "로컬 취약점 데이터베이스가 없습니다",
+    "no_database_hint": "설정 → 보안 및 진단에서 OSV JSON 파일을 가져오세요. 온라인 조회는 하지 않습니다.",
+    "found_count": "{count}건 일치",
+    "checked_components": "Maven 좌표 {checked}개를 {database}건의 기록과 대조했습니다",
+    "none_found": "가져온 데이터베이스에 알려진 취약점이 없습니다",
+    "none_found_hint": "이것은 판정이 아닙니다. 가져온 데이터만 확인했고 버전이 없는 구성 요소는 제외했습니다.",
+    "truncated": "앞쪽 좌표만 대조했습니다(제한 참고)."
   }
 }

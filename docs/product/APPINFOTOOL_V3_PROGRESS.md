@@ -24,7 +24,7 @@
 | 3 | F02 SDK/隐私 + F03 SBOM | ⬜ | 代码 + Schema 校验 | CycloneDX/SPDX 过校验 |
 | 4 | F05 深度差异 + F06 处置 | 🟡 | F06 已完成；F05 进行中 | 处置不污染原始结果 |
 | 5 | F07 API 调用关系 | 🟡 | 类级调用图 + 图查询 | 关系有证据、预算生效 |
-| 6 | F08 离线漏洞情报 | ⬜ | 代码 + fixture | 未知版本不定性 |
+| 6 | F08 离线漏洞情报 | 🟡 | 本地 OSV 导入 + Maven 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性 |
 | 7 | F10 Profile 与自定义规则 | 🟡 | 代码 + Schema | 规则不执行代码 |
 | 8 | F09 CLI / CI | 🟡 | `packages/app_analysis` + `bin/appinfotool_cli.dart` | CLI 与 GUI 同配置同结果（Android 核心一致；`.ipa` 待接） |
 | 9 | 集成 / 跨平台 / 验收 | ⬜ | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md` | 十大功能全过 + 三平台实机 |
@@ -134,6 +134,19 @@ flutter test                                       # 2074 passed / 20 skipped
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
 | 9.5 | 性能 A/B（2.11.x vs 3.0） | ⬜ | |
 | 9.6 | 验收报告 GO/NO-GO | ⬜ | |
+
+## 阶段 6 明细（F08 离线漏洞情报，本地版）
+
+| 子步骤 | 状态 | 证据 |
+| --- | --- | --- |
+| 6.1 OSV 解析（数组 / `{"vulns":[…]}` / NDJSON） | ✅ | `packages/analysis_model/test/v3/vulnerability_test.dart` 5 passed |
+| 6.2 版本区间匹配（introduced / fixed / last_affected / versions） | ✅ | 同上（边界：含 introduced、不含 fixed） |
+| 6.3 只匹配有版本的组件；Maven `group:artifact` → purl | ✅ | `VulnerabilityScanner` 跳过无版本坐标 |
+| 6.4 本地存储（导入/清除/重载） | ✅ | `test/vulnerability_store_test.dart` 3 passed |
+| 6.5 分析页展示（未导入=「未检查」，导入后列命中） | ✅ | `test/vulnerability_panel_test.dart` 3 passed + `vulnerability_scanner_test.dart` 2 passed |
+| 6.6 设置页导入/清除入口 | ✅ | `settings.vulnerability_library` 卡片 |
+| 6.7 在线查询 / 内置 CVE 库 | ⛔ | 设计上不做：只支持用户导入的本地数据 |
+| 6.8 OSV 之外的格式（NVD/CVSS 完整字段） | ⬜ | 当前只取 id/aliases/summary/severity/affected |
 
 ## 阶段 8 明细（F09 无头分析 / CLI）
 

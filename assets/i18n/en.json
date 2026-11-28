@@ -336,7 +336,16 @@
     "profile_imported": "Imported {count} profiles",
     "profile_import_failed": "Import failed: {reason}",
     "profile_exported": "Saved to {file}",
-    "profile_cleared": "Custom profiles deleted"
+    "profile_cleared": "Custom profiles deleted",
+    "vulnerability_library": "Offline vulnerability database",
+    "vuln_count": "{vulns} entries · {packages} packages",
+    "vuln_import": "Import OSV JSON",
+    "vuln_import_hint": "Only local data is used; the app never queries online.",
+    "vuln_import_action": "Import",
+    "vuln_clear": "Remove database",
+    "vuln_cleared": "Local vulnerability database removed",
+    "vuln_imported": "Imported {count} vulnerability entries",
+    "vuln_import_failed": "Import failed: {reason}"
   },
   "signature": {
     "status_verified": "Signature verified",
@@ -1921,5 +1930,17 @@
     "cat_calendar": "Calendar",
     "cat_biometric": "Biometrics",
     "sensitive_truncated": "Sensitive list truncated"
+  },
+  "vuln": {
+    "title": "Offline vulnerability match",
+    "scanning": "Matching against the local vulnerability database…",
+    "failed": "Vulnerability match failed",
+    "no_database": "No local vulnerability database",
+    "no_database_hint": "Import an OSV JSON file in Settings → Security & diagnostics. Nothing is queried online.",
+    "found_count": "{count} matches",
+    "checked_components": "Checked {checked} Maven coordinates against {database} entries",
+    "none_found": "No known vulnerabilities in the imported database",
+    "none_found_hint": "This is not a verdict: only the imported data was checked, and unversioned components are skipped.",
+    "truncated": "Only the first coordinates were checked (see limits)."
   }
 }

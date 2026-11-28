@@ -343,7 +343,16 @@
     "profile_imported": "{count} 件のプロファイルを読み込みました",
     "profile_import_failed": "読み込みに失敗しました：{reason}",
     "profile_exported": "保存しました：{file}",
-    "profile_cleared": "カスタムプロファイルを削除しました"
+    "profile_cleared": "カスタムプロファイルを削除しました",
+    "vulnerability_library": "オフライン脆弱性データベース",
+    "vuln_count": "{vulns} 件 · {packages} パッケージ",
+    "vuln_import": "OSV JSON を読み込む",
+    "vuln_import_hint": "ローカルデータのみを使用し、オンライン照会は行いません。",
+    "vuln_import_action": "読み込む",
+    "vuln_clear": "データベースを削除",
+    "vuln_cleared": "ローカル脆弱性データベースを削除しました",
+    "vuln_imported": "{count} 件の脆弱性を読み込みました",
+    "vuln_import_failed": "読み込みに失敗しました：{reason}"
   },
   "signature": {
     "status_verified": "署名を検証しました",
@@ -1921,5 +1930,17 @@
     "cat_calendar": "カレンダー",
     "cat_biometric": "生体認証",
     "sensitive_truncated": "機微呼び出しの記録が上限に達しました"
+  },
+  "vuln": {
+    "title": "オフライン脆弱性照合",
+    "scanning": "ローカルの脆弱性データベースと照合しています…",
+    "failed": "脆弱性の照合に失敗しました",
+    "no_database": "ローカル脆弱性データベースがありません",
+    "no_database_hint": "「設定 → セキュリティと診断」で OSV JSON を読み込んでください。オンライン照会は行いません。",
+    "found_count": "{count} 件の一致",
+    "checked_components": "{checked} 個の Maven 座標を {database} 件の記録と照合しました",
+    "none_found": "読み込んだデータベースに既知の脆弱性はありません",
+    "none_found_hint": "これは判定ではありません。読み込んだデータのみを確認し、バージョン不明のコンポーネントは除外しています。",
+    "truncated": "先頭の座標のみ照合しました（制限を参照）。"
   }
 }

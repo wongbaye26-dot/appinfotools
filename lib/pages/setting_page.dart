@@ -14,6 +14,7 @@ import 'package:apk_info_tool/utils/libchecker_rules_import.dart';
 import 'dart:async';
 
 import 'package:apk_info_tool/utils/scan_profile_store.dart';
+import 'package:apk_info_tool/utils/vulnerability_store.dart';
 import 'package:analysis_model/analysis_model.dart'
     show CustomRule, CustomRuleException;
 import 'package:apk_info_tool/utils/file_association.dart';
@@ -52,6 +53,9 @@ class _SettingPageState extends ConsumerState<SettingPage> {
 
   List<ScanProfileBundle> _profiles = const [];
   bool _profileBusy = false;
+  bool _vulnBusy = false;
+  int _vulnCount = 0;
+  int _vulnPackages = 0;
 
   /// 文件关联是否已登记；`null` 表示还没试过（Windows 之外的平台一直是 `null`）。
   ///
@@ -1073,6 +1077,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             _cacheUsage.isEmpty ? null : _clearCache,
           ),
         ),
+        ..._buildVulnerabilityRows(),
       ],
     );
   }
@@ -1384,6 +1389,80 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(t.settings.profile_cleared)),
     );
+  }
+
+  Future<void> _loadVulnerabilityDb() async {
+    final store = VulnerabilityStore.instance;
+    await store.ensureLoaded();
+    if (!mounted) return;
+    setState(() {
+      _vulnCount = store.vulnerabilityCount;
+      _vulnPackages = store.packageCount;
+    });
+  }
+
+  /// 导入离线漏洞库：只读本地文件，解析失败时保留旧库并给出原因。
+  Future<void> _importVulnerabilityDb() async {
+    setState(() => _vulnBusy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json', 'ndjson'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null) return;
+      final count = await VulnerabilityStore.instance.importFromFile(path);
+      await _loadVulnerabilityDb();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.vuln_imported(count: '$count'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.vuln_import_failed(reason: '$e'))),
+      );
+    } finally {
+      if (mounted) setState(() => _vulnBusy = false);
+    }
+  }
+
+  Future<void> _clearVulnerabilityDb() async {
+    await VulnerabilityStore.instance.clear();
+    await _loadVulnerabilityDb();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t.settings.vuln_cleared)),
+    );
+  }
+
+  /// 离线漏洞库的入口并进「诊断与日志」卡：单独一张卡会把「关于」挤出
+  /// 首屏，而它本来就是一项本地数据管理。
+  List<Widget> _buildVulnerabilityRows() {
+    final hasDb = _vulnCount > 0;
+    return [
+      _V4SetRow(
+        title: t.settings.vulnerability_library,
+        desc: hasDb
+            ? t.settings.vuln_count(
+                vulns: '$_vulnCount',
+                packages: '$_vulnPackages',
+              )
+            : t.settings.vuln_import_hint,
+        control: _v4TextAction(
+          _vulnBusy
+              ? t.settings.rules_importing
+              : t.settings.vuln_import_action,
+          _vulnBusy ? null : _importVulnerabilityDb,
+        ),
+      ),
+      if (hasDb)
+        _V4SetRow(
+          title: t.settings.vuln_clear,
+          desc: t.settings.vuln_import_hint,
+          control: _v4TextAction(t.settings.vuln_clear, _clearVulnerabilityDb),
+        ),
+    ];
   }
 
   Widget _buildProfileSection() {
