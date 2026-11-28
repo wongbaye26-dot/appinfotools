@@ -2023,5 +2023,29 @@
     "certificate_title": "憑證",
     "present": "有",
     "absent": "無"
+  },
+  "ios_graph": {
+    "title": "呼叫關係",
+    "hint": "只含直接調用（BL / B）。ObjC 訊息派發與 Swift witness table 在運行期解析，靜態二進位裡看不到目標。",
+    "functions": "函數",
+    "call_sites": "呼叫點",
+    "instructions": "指令",
+    "unresolved": "未解析",
+    "truncated": "已截斷",
+    "sensitive_imports": "匯入的敏感 API",
+    "no_sensitive": "該二進位沒有匯入敏感 API。",
+    "no_symbols": "符號表讀不到，函數只能以位址命名。",
+    "top_functions": "按出度排序的函數",
+    "callers": "呼叫者",
+    "callees": "被呼叫者",
+    "none": "本二進位中沒有",
+    "no_binary": "該包沒有保留主執行檔位元組，無法建構呼叫關係。",
+    "loading": "正在讀取呼叫關係……",
+    "failed": "該二進位無法建構呼叫關係。",
+    "cat_privacy": "隱私",
+    "cat_credential": "憑證",
+    "cat_identifier": "識別碼",
+    "cat_hardware": "硬體",
+    "cat_network": "網路"
   }
 }

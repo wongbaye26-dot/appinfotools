@@ -2023,5 +2023,29 @@
     "certificate_title": "证书",
     "present": "有",
     "absent": "无"
+  },
+  "ios_graph": {
+    "title": "调用关系",
+    "hint": "只含直接调用（BL / B）。ObjC 消息派发与 Swift witness table 在运行期解析，静态二进制里看不到目标。",
+    "functions": "函数",
+    "call_sites": "调用点",
+    "instructions": "指令",
+    "unresolved": "未解析",
+    "truncated": "已截断",
+    "sensitive_imports": "导入的敏感 API",
+    "no_sensitive": "该二进制没有导入敏感 API。",
+    "no_symbols": "符号表读不到，函数只能以地址命名。",
+    "top_functions": "按出度排序的函数",
+    "callers": "调用者",
+    "callees": "被调用者",
+    "none": "本二进制中没有",
+    "no_binary": "该包没有保留主可执行文件字节，无法构建调用关系。",
+    "loading": "正在读取调用关系……",
+    "failed": "该二进制无法构建调用关系。",
+    "cat_privacy": "隐私",
+    "cat_credential": "凭据",
+    "cat_identifier": "标识符",
+    "cat_hardware": "硬件",
+    "cat_network": "网络"
   }
 }

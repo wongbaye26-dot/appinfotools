@@ -43,7 +43,9 @@ export 'src/security/ios_unicode_phrases.dart';
 export 'src/security/ios_strings_unicode.dart';
 export 'src/security/ios_jailbreak_audit.dart';
 export 'src/security/ios_repackaging_audit.dart';
+export 'src/security/ios_call_graph.dart';
 export 'src/security/ios_call_sites.dart';
+export 'src/security/ios_sensitive_api_catalog.dart';
 export 'src/security/ios_native_symbol_audit.dart';
 // 盗 U 检测 Phase B 事实层（契约 C4/C7/C9）：制品清单 / 载荷探测 / 加载链。
 // 三者都只回答事实，不判恶意；判级在 Phase C 的规则层。

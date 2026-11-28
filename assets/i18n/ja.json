@@ -2023,5 +2023,29 @@
     "certificate_title": "証明書",
     "present": "あり",
     "absent": "なし"
+  },
+  "ios_graph": {
+    "title": "呼び出し関係",
+    "hint": "直接呼び出し（BL / B）のみ。ObjC のメッセージ送信と Swift の witness table は実行時に解決されるため、静的バイナリからは分かりません。",
+    "functions": "関数",
+    "call_sites": "呼び出し箇所",
+    "instructions": "命令",
+    "unresolved": "未解決",
+    "truncated": "打ち切り",
+    "sensitive_imports": "取り込んだ機微 API",
+    "no_sensitive": "このバイナリは機微 API を取り込んでいません。",
+    "no_symbols": "シンボルテーブルを読めないため、関数名はアドレスのみです。",
+    "top_functions": "呼び出し数が多い関数",
+    "callers": "呼び出し元",
+    "callees": "呼び出し先",
+    "none": "このバイナリにはありません",
+    "no_binary": "このパッケージは実行ファイルのバイト列を保持していないため、グラフを作れません。",
+    "loading": "呼び出し関係を読み込み中…",
+    "failed": "このバイナリの呼び出し関係を作れませんでした。",
+    "cat_privacy": "プライバシー",
+    "cat_credential": "認証情報",
+    "cat_identifier": "識別子",
+    "cat_hardware": "ハードウェア",
+    "cat_network": "ネットワーク"
   }
 }

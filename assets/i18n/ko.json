@@ -2023,5 +2023,29 @@
     "certificate_title": "인증서",
     "present": "있음",
     "absent": "없음"
+  },
+  "ios_graph": {
+    "title": "호출 관계",
+    "hint": "직접 호출(BL / B)만 표시합니다. ObjC 메시지 전달과 Swift witness table은 런타임에 결정되므로 정적 바이너리에서는 보이지 않습니다.",
+    "functions": "함수",
+    "call_sites": "호출 지점",
+    "instructions": "명령어",
+    "unresolved": "미해결",
+    "truncated": "잘림",
+    "sensitive_imports": "가져온 민감 API",
+    "no_sensitive": "이 바이너리는 민감 API를 가져오지 않았습니다.",
+    "no_symbols": "심볼 테이블을 읽을 수 없어 함수 이름이 주소로만 표시됩니다.",
+    "top_functions": "나가는 호출이 많은 함수",
+    "callers": "호출자",
+    "callees": "피호출자",
+    "none": "이 바이너리에는 없음",
+    "no_binary": "이 패키지는 실행 파일 바이트를 보관하지 않아 그래프를 만들 수 없습니다.",
+    "loading": "호출 관계를 읽는 중…",
+    "failed": "이 바이너리의 호출 관계를 만들 수 없습니다.",
+    "cat_privacy": "개인정보",
+    "cat_credential": "자격 증명",
+    "cat_identifier": "식별자",
+    "cat_hardware": "하드웨어",
+    "cat_network": "네트워크"
   }
 }

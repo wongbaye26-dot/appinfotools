@@ -69,6 +69,7 @@ import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_ats_card.dart';
+import 'package:apk_info_tool/widgets/ios_call_graph_panel.dart';
 import 'package:apk_info_tool/widgets/ios_detail_widgets.dart';
 import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/widgets/rename_file_dialog.dart';
@@ -1183,6 +1184,15 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     final nested = DetailRenderer.iosNestedBinaries(ios.nestedBinaries, t);
     if (nested.isNotEmpty) {
       cards.add(card(t.ios_info.nested_binaries, nested, selectable: true));
+    }
+    final machoBytes = fileState.ipaAnalysis?.executableBytes;
+    if (ios.executable != null && machoBytes != null) {
+      cards.add(_SectionHeader(
+          title: t.ios_graph.title, tab: DetailTab.callGraph));
+      cards.add(IosCallGraphPanel(
+        macho: ios.executable,
+        bytes: machoBytes,
+      ));
     }
 
     // ===== 签名与授权 =====
@@ -2532,6 +2542,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         // 后台模式 / 设备能力）与 NS*UsageDescription。
         DetailTab.permissions,
         DetailTab.frameworks,
+        DetailTab.callGraph,
         DetailTab.signature,
         DetailTab.security,
         DetailTab.files,

@@ -114,6 +114,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | --- | --- | --- | --- |
 | 5.1 | 敏感 API 分类库 + 通用调用图模型 | ✅ | `sensitive_api_catalog.dart` 17 类 22 条规则（类+方法匹配），`DexCallGraph.sensitiveHits` 聚合到调用者类； `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
 | 5.2 | 图查询 / 深度与节点限制 / UI | 🟡 | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示、敏感调用标记与筛选；敏感命中带方法名与 1 跳上游（`DexUpstreamCaller`）；**N 跳路径查询未做** |
+| 5.2b | iOS 调用关系（Mach-O 直接调用 + 敏感导入） | ✅ | `packages/ipa_parser/lib/src/security/ios_call_graph.dart`：扫 `__TEXT,__text` 的 ARM64 `BL` / `B`，用 `LC_FUNCTION_STARTS` 建函数表；目标越界记未解析、超预算标记截断；`ios_sensitive_api_catalog.dart` 17 条导入符号规则；`IosCallGraphPanel` 接入 iOS「调用关系」Tab。限制：ObjC 消息派发 / Swift witness table 静态不可见；真实 IPA 样本未跑（无可用分发包），仅合成指令单测 + 面板 widget 测试 |
 | 6.1 | 组件身份 → PURL → OSV 导入 | ✅ | |
 | 6.2 | 版本范围比较 + 匹配置信度 | ✅ | |
 | 6.3 | 本地库版本化 / 更新 / 回滚 | 🟡 | |

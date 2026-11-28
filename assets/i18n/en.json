@@ -2023,5 +2023,29 @@
     "certificate_title": "Certificate",
     "present": "Present",
     "absent": "Absent"
+  },
+  "ios_graph": {
+    "title": "Call graph",
+    "hint": "Direct calls only (BL / B). Objective-C dispatch and Swift witness tables are resolved at runtime and cannot be seen statically.",
+    "functions": "Functions",
+    "call_sites": "Call sites",
+    "instructions": "Instructions",
+    "unresolved": "Unresolved",
+    "truncated": "Truncated",
+    "sensitive_imports": "Sensitive APIs imported",
+    "no_sensitive": "No sensitive API imported by this binary.",
+    "no_symbols": "Symbol table was not readable, so functions keep address-only names.",
+    "top_functions": "Top functions by outgoing calls",
+    "callers": "Callers",
+    "callees": "Callees",
+    "none": "None in this binary",
+    "no_binary": "Main executable was not retained for this package, so the graph cannot be built.",
+    "loading": "Reading call graph…",
+    "failed": "Call graph could not be built for this binary.",
+    "cat_privacy": "Privacy",
+    "cat_credential": "Credentials",
+    "cat_identifier": "Identifiers",
+    "cat_hardware": "Hardware",
+    "cat_network": "Network"
   }
 }
