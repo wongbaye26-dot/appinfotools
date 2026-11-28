@@ -42,3 +42,5 @@ export 'src/v3/scan_profile.dart';
 export 'src/v3/secret_match.dart';
 export 'src/v3/secret_rules.dart';
 export 'src/v3/secret_scanner.dart';
+
+export 'src/v3/custom_rule.dart';

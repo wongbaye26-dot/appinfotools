@@ -27,6 +27,8 @@ import 'package:apk_info_tool/utils/architecture_label.dart';
 import 'package:apk_info_tool/utils/cancellable_task.dart';
 import 'package:apk_info_tool/utils/analysis_page_status.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/utils/custom_rule_scanner.dart';
+import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/detail_renderer.dart';
 import 'package:apk_info_tool/utils/field_value_text.dart';
 import 'package:apk_info_tool/utils/file_hash.dart';
@@ -154,6 +156,35 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       if (file.path != null) {
         openApk(file.path!);
       }
+    }
+  }
+
+  /// 按「扫描配置」里的自定义规则补一次扫描。
+  ///
+  /// 只在用户真的配置了规则时打开一次归档：默认配置零开销。失败只记日志 ——
+  /// 自定义规则出错不应该让整次解析失败（内置规则的结论仍然有效）。
+  Future<void> _applyCustomRules(ApkInfo apkInfo) async {
+    final security = apkInfo.securityResult;
+    if (security == null) return;
+    try {
+      await ScanProfileStore.instance.ensureLoaded();
+      final rules = ScanProfileStore.instance.activeRules;
+      if (rules.isEmpty) return;
+      final result = await CustomRuleScanner.scan(
+        apkInfo.apkPath,
+        rules: rules,
+        permissions: apkInfo.usesPermissions,
+      );
+      var merged = security;
+      for (final finding in result.findings) {
+        merged = merged.withFinding(finding);
+      }
+      apkInfo.securityResult = merged;
+      if (result.skippedRules.isNotEmpty) {
+        log.warning('自定义规则被跳过：${result.skippedRules.join('；')}');
+      }
+    } catch (e) {
+      log.warning('自定义规则扫描失败：$e');
     }
   }
 
@@ -403,6 +434,9 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           if (!enableSecurityAudit) {
             apkInfo.securityResult = null;
           }
+          if (enableSecurityAudit) {
+            await _applyCustomRules(apkInfo);
+          }
           apkInfoState.update(apkInfo);
           fileState.update(
             ref.read(currentFileStateProvider).copyWith(apkInfo: apkInfo),
@@ -423,6 +457,9 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           // 安全检测开关：关闭时清空 worker 产出的结果。
           if (!enableSecurityAudit) {
             apkInfo.securityResult = null;
+          }
+          if (enableSecurityAudit) {
+            await _applyCustomRules(apkInfo);
           }
           apkInfoState.update(apkInfo);
           // 更新 FileState 中的 apkInfo（保留哈希值）

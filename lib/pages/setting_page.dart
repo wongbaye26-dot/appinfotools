@@ -11,6 +11,11 @@ import 'package:apk_info_tool/utils/app_links.dart';
 import 'package:apk_info_tool/utils/cache_manager.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
 import 'package:apk_info_tool/utils/libchecker_rules_import.dart';
+import 'dart:async';
+
+import 'package:apk_info_tool/utils/scan_profile_store.dart';
+import 'package:analysis_model/analysis_model.dart'
+    show CustomRule, CustomRuleException;
 import 'package:apk_info_tool/utils/file_association.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/platform.dart';
@@ -42,8 +47,11 @@ class SettingPage extends ConsumerStatefulWidget {
 class _SettingPageState extends ConsumerState<SettingPage> {
   final _maxLinesController = TextEditingController();
   final _settingsScroll = ScrollController();
-  final _sectionKeys = List.generate(7, (_) => GlobalKey());
+  final _sectionKeys = List.generate(8, (_) => GlobalKey());
   int _activeSection = 0;
+
+  List<ScanProfileBundle> _profiles = const [];
+  bool _profileBusy = false;
 
   /// 文件关联是否已登记；`null` 表示还没试过（Windows 之外的平台一直是 `null`）。
   ///
@@ -88,6 +96,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     _loadThumbnailStatus();
     _loadCacheUsage();
     _loadRuleMeta();
+    unawaited(_loadProfiles());
     // codesign 是纯文件系统判断（不拉子进程），同步做完即可 —— 异步化反而会
     // 在 widget 测试里留下未完成的 Timer。Java 的探测跟着配置走，放在
     // `_buildEnvironmentSection` 里（`JavaRuntime.detect` 自己带缓存）。
@@ -1278,6 +1287,192 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     );
   }
 
+  Future<void> _loadProfiles() async {
+    await ScanProfileStore.instance.ensureLoaded();
+    if (!mounted) return;
+    setState(() => _profiles = ScanProfileStore.instance.profiles);
+  }
+
+  Future<void> _setActiveProfile(String id) async {
+    await ScanProfileStore.instance.setActive(id);
+    await _loadProfiles();
+  }
+
+  Future<void> _toggleRule(String profileId, String ruleId) async {
+    final bundle = _profiles.firstWhere(
+      (profile) => profile.id == profileId,
+      orElse: () => ScanProfileStore.instance.builtInProfile,
+    );
+    if (bundle.isBuiltIn) return;
+    final rules = [
+      for (final rule in bundle.rules)
+        if (rule.id == ruleId)
+          CustomRule(
+            id: rule.id,
+            name: rule.name,
+            description: rule.description,
+            kind: rule.kind,
+            pattern: rule.pattern,
+            severity: rule.severity,
+            category: rule.category,
+            enabled: !rule.enabled,
+          )
+        else
+          rule,
+    ];
+    await ScanProfileStore.instance.save(bundle.copyWith(rules: rules));
+    await _loadProfiles();
+  }
+
+  Future<void> _importProfiles() async {
+    setState(() => _profileBusy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null) return;
+      final text = File(path).readAsStringSync();
+      final count = await ScanProfileStore.instance.importJson(text);
+      await _loadProfiles();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.profile_imported(count: '$count'))),
+      );
+    } on CustomRuleException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.profile_import_failed(reason: '$e'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.profile_import_failed(reason: '$e'))),
+      );
+    } finally {
+      if (mounted) setState(() => _profileBusy = false);
+    }
+  }
+
+  Future<void> _exportProfiles() async {
+    try {
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: t.settings.profile_export,
+        fileName: 'appinfotool_scan_profiles.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      if (path == null) return;
+      File(path).writeAsStringSync(ScanProfileStore.instance.exportJson());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.profile_exported(file: path))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.profile_import_failed(reason: '$e'))),
+      );
+    }
+  }
+
+  Future<void> _clearProfiles() async {
+    await ScanProfileStore.instance.clear();
+    await _loadProfiles();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t.settings.profile_cleared)),
+    );
+  }
+
+  Widget _buildProfileSection() {
+    final active = ScanProfileStore.instance.activeProfile;
+    final custom = _profiles.where((profile) => !profile.isBuiltIn).toList();
+    final rules = active.rules;
+    return _V4SetCard(
+      title: t.settings.profile_title,
+      icon: Icons.rule_folder_outlined,
+      children: [
+        _V4SetRow(
+          title: t.settings.profile_active,
+          desc: active.isBuiltIn
+              ? t.settings.profile_builtin_desc
+              : active.description.isEmpty
+                  ? t.settings
+                      .profile_rules_count(count: '${active.enabledRuleCount}')
+                  : active.description,
+          control: DropdownButton<String>(
+            value: ScanProfileStore.instance.activeId,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final profile in _profiles)
+                DropdownMenuItem(
+                  value: profile.id,
+                  child: Text(
+                    profile.isBuiltIn
+                        ? t.settings.profile_builtin
+                        : profile.name,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) unawaited(_setActiveProfile(value));
+            },
+          ),
+        ),
+        _V4SetRow(
+          title: t.settings.profile_import,
+          desc: t.settings.profile_import_desc,
+          control: _v4TextAction(
+            _profileBusy
+                ? t.settings.rules_importing
+                : t.settings.profile_import_action,
+            _profileBusy ? null : _importProfiles,
+          ),
+        ),
+        _V4SetRow(
+          title: t.settings.profile_export,
+          desc: t.settings.profile_export_desc,
+          control:
+              _v4TextAction(t.settings.profile_export_action, _exportProfiles),
+        ),
+        if (custom.isNotEmpty)
+          _V4SetRow(
+            title: t.settings.profile_clear,
+            desc: t.settings.profile_clear_desc,
+            control:
+                _v4TextAction(t.settings.profile_clear_action, _clearProfiles),
+          ),
+        for (final rule in rules.take(8))
+          _V4SetRow(
+            title: rule.name,
+            desc: '${rule.kind.label} · ${rule.pattern}',
+            control: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _V4Chip(rule.severity.name.toUpperCase()),
+                const SizedBox(width: 8),
+                Switch(
+                  value: rule.enabled,
+                  onChanged: active.isBuiltIn
+                      ? null
+                      : (_) => unawaited(_toggleRule(active.id, rule.id)),
+                ),
+              ],
+            ),
+          ),
+        if (rules.length > 8)
+          _V4SetRow(
+            title: t.settings.profile_more_rules(count: '${rules.length - 8}'),
+            desc: '',
+            control: const SizedBox.shrink(),
+          ),
+      ],
+    );
+  }
+
   Widget _buildRulesSection() {
     final imported = _ruleMeta != null;
     final version = _ruleMeta?['dataVersion'];
@@ -1792,6 +1987,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
       _buildDebugSection(),
       _buildPrivacySection(),
       _buildRulesSection(),
+      _buildProfileSection(),
       _buildAboutSection(),
     ];
     if (width < 680) {

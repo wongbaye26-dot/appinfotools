@@ -25,7 +25,7 @@
 | 4 | F05 深度差异 + F06 处置 | 🟡 | F06 已完成；F05 进行中 | 处置不污染原始结果 |
 | 5 | F07 API 调用关系 | 🟡 | 类级调用图 + 图查询 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ⬜ | 代码 + fixture | 未知版本不定性 |
-| 7 | F10 Profile 与自定义规则 | ⬜ | 代码 + Schema | 规则不执行代码 |
+| 7 | F10 Profile 与自定义规则 | 🟡 | 代码 + Schema | 规则不执行代码 |
 | 8 | F09 CLI / CI | ⬜ | `packages/app_analysis` + executable | CLI 与 GUI 同配置同结果 |
 | 9 | 集成 / 跨平台 / 验收 | ⬜ | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md` | 十大功能全过 + 三平台实机 |
 
@@ -74,6 +74,28 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 3.5 | SPDX 输出 | ✅ | `lib/utils/spdx_builder.dart`（SPDX 2.3 JSON），与 CycloneDX 共用 Component |
 | 3.6 | Schema 校验测试 | 🟡 | SBOM 结构断言（必填键/purl/序列号稳定/JSON 合法）已有；CycloneDX 官方 schema 校验留到 3.5 收尾 |
 | 3.7 | SDK / Privacy / SBOM UI | 🟡 | 概览「隐私概览」卡已完成（Android/iOS）；SDK 明细复用库识别 Tab，SBOM 走导出对话框 |
+
+## 阶段 7 明细（F10 部分：扫描配置 + 自定义规则）
+
+| 步骤 | 内容 | 状态 | 证据 |
+| --- | --- | --- | --- |
+| 7.1 | `CustomRule` 模型（file_path / text_content / permission / native_library） | ✅ | `packages/analysis_model/lib/src/v3/custom_rule.dart`：kind/severity/category 容错解析，正则校验，`CUSTOM-<id>` 命名空间 |
+| 7.2 | 自定义规则扫描器（预算内、只读） | ✅ | `lib/utils/custom_rule_scanner.dart`：文本 200 条 / 单条 512 KiB / 总 8 MiB，每条规则最多 10 条证据；坏正则进 `skippedRules` 不静默 |
+| 7.3 | 配置持久化与导入导出 | ✅ | `lib/utils/scan_profile_store.dart`：`scan_profiles.json`（先写 `.tmp` 再 rename），按 id 合并导入，坏文件回落默认 |
+| 7.4 | 设置页「扫描配置」卡 | ✅ | 当前配置下拉、规则列表与启停、导入/导出/删除；i18n 18 键 ×6 语言 |
+| 7.5 | 规则结果接入安全审计与报告 | ✅ | 解析成功后按当前配置补扫，`SecurityAnalysisResult.withFinding` 合并；发现项随 schema v13 报告导出 |
+| 7.6 | 规则编辑器（图形化） | ⬜ | 本版只支持 JSON 编辑/导入；图形化编辑器留到后续 |
+| 7.7 | Profile 影响扫描器开关与预算 | ⬜ | 当前配置只承载自定义规则；扫描器开关仍由设置页控制，避免两处开关互相矛盾（见 `scan_profile_store.dart` 注释） |
+
+阶段 7 命令证据（2026-11-28）：
+
+```
+cd packages/analysis_model && dart test            # 187 passed（+4 条 CustomRule）
+flutter test test/custom_rule_scanner_test.dart    # 3 passed
+flutter test test/scan_profile_store_test.dart     # 5 passed
+flutter analyze                                    # No issues found
+flutter test                                       # 2074 passed / 20 skipped
+```
 
 ## 阶段 4 明细（F05 + F06）
 
