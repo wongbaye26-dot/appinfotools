@@ -132,6 +132,13 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
                         text: t.dexgraph.truncated,
                         color: V4Colors.amber,
                       ),
+                    if (graph.sensitiveTruncated) ...[
+                      const SizedBox(width: 6),
+                      _Chip(
+                        text: t.dexgraph.sensitive_truncated,
+                        color: V4Colors.amber,
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -291,7 +298,10 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
         callers: graph.callersOf(index),
         callees: graph.calleesOf(index),
         classes: graph.classes,
-        sensitiveHits: graph.sensitiveHitsOf(index),
+        sensitiveHits: [
+          for (final hit in graph.sensitiveHitsOf(index))
+            _SensitiveWithUpstream(hit: hit, upstream: graph.upstreamOf(hit)),
+        ],
       ),
     );
   }
@@ -302,7 +312,7 @@ class _DetailDialog extends StatelessWidget {
   final List<DexClassCallEdge> callers;
   final List<DexClassCallEdge> callees;
   final List<String> classes;
-  final List<DexSensitiveApiHit> sensitiveHits;
+  final List<_SensitiveWithUpstream> sensitiveHits;
 
   const _DetailDialog({
     required this.descriptor,
@@ -334,8 +344,13 @@ class _DetailDialog extends StatelessWidget {
                 context,
                 t.dexgraph.sensitive_section,
                 [
-                  for (final hit in sensitiveHits)
-                    '${_categoryLabel(hit.category, t)} · ${hit.ruleId}  ×${hit.callSites}',
+                  for (final item in sensitiveHits) ...[
+                    '${_categoryLabel(item.hit.category, t)} · ${item.hit.ruleId}',
+                    '  ${item.hit.callerMethod}() ×${item.hit.callSites}',
+                    for (final caller in item.upstream)
+                      '    ← ${_simpleName(classes[caller.callerClass])}'
+                          '.${caller.callerMethod}() ×${caller.callSites}',
+                  ],
                 ],
                 color: V4Colors.danger,
               ),
@@ -396,6 +411,13 @@ class _DetailDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+class _SensitiveWithUpstream {
+  final DexSensitiveApiHit hit;
+  final List<DexUpstreamCaller> upstream;
+
+  const _SensitiveWithUpstream({required this.hit, required this.upstream});
 }
 
 class _Chip extends StatelessWidget {

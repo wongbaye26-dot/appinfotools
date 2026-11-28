@@ -123,6 +123,20 @@ void main() {
     for (final hit in graph.sensitiveHits) {
       expect(hit.callSites, greaterThan(0));
       expect(hit.callerClass, lessThan(graph.classes.length));
+      expect(hit.callerMethod, isNotEmpty);
+    }
+    // 方法级上游：至少有一个敏感方法能被别的类/方法调到。
+    expect(
+      graph.upstream.values.any((list) => list.isNotEmpty),
+      isTrue,
+    );
+    for (final list in graph.upstream.values) {
+      expect(list.length,
+          lessThanOrEqualTo(DexCallGraphBuilder.maxUpstreamPerMethod));
+      for (final caller in list) {
+        expect(caller.callerMethod, isNotEmpty);
+        expect(caller.callSites, greaterThan(0));
+      }
     }
   });
 

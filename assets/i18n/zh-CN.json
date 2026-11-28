@@ -1900,6 +1900,7 @@
     "cat_bluetooth": "蓝牙",
     "cat_wifi": "Wi-Fi",
     "cat_calendar": "日历",
-    "cat_biometric": "生物识别"
+    "cat_biometric": "生物识别",
+    "sensitive_truncated": "敏感调用记录已达上限"
   }
 }

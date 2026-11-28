@@ -34,6 +34,9 @@ class DexSensitiveApiHit {
   /// 调用者类下标。
   final int callerClass;
 
+  /// 调用者方法名（不含原型；同名重载会合并，界面注明）。
+  final String callerMethod;
+
   /// 命中的规则 id（[SensitiveApiCatalog]）。
   final String ruleId;
 
@@ -45,6 +48,7 @@ class DexSensitiveApiHit {
 
   const DexSensitiveApiHit({
     required this.callerClass,
+    this.callerMethod = '',
     required this.ruleId,
     required this.category,
     required this.callSites,
@@ -53,6 +57,24 @@ class DexSensitiveApiHit {
   @override
   String toString() =>
       'DexSensitiveApiHit(rule=$ruleId, caller=$callerClass, ×$callSites)';
+}
+
+/// 敏感方法的**上游**调用者（1 跳）。
+class DexUpstreamCaller {
+  /// 上游调用者类下标。
+  final int callerClass;
+
+  /// 上游调用者方法名。
+  final String callerMethod;
+
+  /// 调用点数。
+  final int callSites;
+
+  const DexUpstreamCaller({
+    required this.callerClass,
+    required this.callerMethod,
+    required this.callSites,
+  });
 }
 
 /// 一个类的调用度数与样本方法。
@@ -104,8 +126,14 @@ class DexCallGraph {
   /// 因畸形而跳过的类数量。
   final int skippedClasses;
 
-  /// 敏感 API 命中（按调用者类 + 规则聚合）。
+  /// 敏感 API 命中（按调用者类 + 方法 + 规则聚合）。
   final List<DexSensitiveApiHit> sensitiveHits;
+
+  /// 敏感命中是否因上限被截断。
+  final bool sensitiveTruncated;
+
+  /// 敏感方法（`类|方法`）→ 上游调用者（1 跳，已限量）。
+  final Map<String, List<DexUpstreamCaller>> upstream;
 
   const DexCallGraph({
     required this.classes,
@@ -116,7 +144,13 @@ class DexCallGraph {
     required this.truncated,
     required this.skippedClasses,
     this.sensitiveHits = const [],
+    this.sensitiveTruncated = false,
+    this.upstream = const {},
   });
+
+  /// 某条敏感命中的上游调用者。
+  List<DexUpstreamCaller> upstreamOf(DexSensitiveApiHit hit) =>
+      upstream['${classes[hit.callerClass]}|${hit.callerMethod}'] ?? const [];
 
   /// 有敏感 API 调用的类下标集合。
   Set<int> get sensitiveClassIndices =>
@@ -208,11 +242,20 @@ class DexCallGraphBuilder {
   /// 一次构建最多创建的边数。
   static const int maxEdges = 200000;
 
+  /// 一次构建最多记录多少条敏感调用（方法级）。
+  static const int maxSensitiveHits = 2000;
+
+  /// 每个敏感方法最多记录多少个上游调用者。
+  static const int maxUpstreamPerMethod = 20;
+
   /// 从多个 DEX 构建类级调用图。
   ///
   /// [dexes] 的键是 DEX 名（`classes.dex`），只用于诊断；解析失败的 DEX
-  /// 计入 [DexCallGraph.skippedClasses] 旁的 truncated 语义不适用，因此
-  /// 直接跳过，不把失败当「没有调用」。
+  /// 直接跳过并计数，不把失败当「没有调用」。
+  ///
+  /// 敏感 API 会**再走一遍**方法体：第一遍只能知道「谁直接调了敏感 API」，
+  /// 要回答「谁调用了这个调用者」必须有第一遍的结果。第二遍只在真有命中时
+  /// 才跑，且只保留每个敏感方法最多 [maxUpstreamPerMethod] 个上游。
   static DexCallGraph build(
     Map<String, Uint8List> dexes, {
     int maxCallSites = maxCallSites,
@@ -228,8 +271,6 @@ class DexCallGraphBuilder {
     var truncated = false;
     var skippedClasses = 0;
     var dexCount = 0;
-    final sensitiveCounts = <int, Map<String, int>>{};
-    final sensitiveCategories = <String, SensitiveApiCategory>{};
 
     int intern(String descriptor) {
       final existing = indices[descriptor];
@@ -240,70 +281,115 @@ class DexCallGraphBuilder {
       return index;
     }
 
-    for (final entry in dexes.entries) {
-      final bytes = entry.value;
-      final structure = DexStructure.read(entry.key, bytes);
-      if (structure.section('class_defs') == null) {
-        skippedClasses++;
-        continue;
+    // 方法级敏感命中：调用者类|方法|规则 → 调用点数。
+    final sensitiveCounts = <String, int>{};
+    final sensitiveMeta = <String, List<Object>>{};
+    final sensitiveKeys = <String>{};
+    var sensitiveTruncated = false;
+
+    void walk(void Function(DexCallSite site) onSite) {
+      for (final entry in dexes.entries) {
+        final bytes = entry.value;
+        final structure = DexStructure.read(entry.key, bytes);
+        if (structure.section('class_defs') == null) {
+          if (dexCount == 0) skippedClasses++;
+          continue;
+        }
+        dexCount++;
+        DexMethodBodies.walk(bytes, structure, onCallSite: onSite);
       }
-      dexCount++;
-      DexMethodBodies.walk(
-        bytes,
-        structure,
-        onCallSite: (site) {
-          if (callSiteCount >= maxCallSites || edgeCount >= maxEdges) {
-            truncated = true;
-            return;
-          }
-          final targetClass = site.target.classDescriptor;
-          // 只收对象类型：数组/基本类型的描述符不是类。
-          if (!targetClass.startsWith('L') || !targetClass.endsWith(';')) {
-            return;
-          }
-          final callerClass = site.callerClassDescriptor;
-          if (!callerClass.startsWith('L') || !callerClass.endsWith(';')) {
-            return;
-          }
-          callSiteCount++;
-          if (detectSensitiveApis) {
-            final rule =
-                SensitiveApiCatalog.match(targetClass, site.target.name);
-            if (rule != null) {
-              final byRule =
-                  sensitiveCounts.putIfAbsent(intern(callerClass), () => {});
-              byRule[rule.id] = (byRule[rule.id] ?? 0) + 1;
-              sensitiveCategories[rule.id] = rule.category;
-            }
-          }
-          final caller = intern(callerClass);
-          final callee = intern(targetClass);
-          if (caller == callee) return; // 自调用不建边，避免噪声
-          final out = outgoing.putIfAbsent(caller, () => {});
-          final previous = out[callee];
-          if (previous == null) {
-            edgeCount++;
-            out[callee] = 1;
-            incoming.putIfAbsent(callee, () => {})[caller] = 1;
-          } else {
-            out[callee] = previous + 1;
-            final inMap = incoming.putIfAbsent(callee, () => {});
-            inMap[caller] = (inMap[caller] ?? 0) + 1;
-          }
-        },
-      );
     }
+
+    dexCount = 0;
+    walk((site) {
+      if (callSiteCount >= maxCallSites || edgeCount >= maxEdges) {
+        truncated = true;
+        return;
+      }
+      final targetClass = site.target.classDescriptor;
+      if (!targetClass.startsWith('L') || !targetClass.endsWith(';')) return;
+      final callerClass = site.callerClassDescriptor;
+      if (!callerClass.startsWith('L') || !callerClass.endsWith(';')) return;
+      callSiteCount++;
+      final caller = intern(callerClass);
+      if (detectSensitiveApis) {
+        final rule = SensitiveApiCatalog.match(targetClass, site.target.name);
+        if (rule != null) {
+          if (sensitiveCounts.length >= maxSensitiveHits) {
+            sensitiveTruncated = true;
+          } else {
+            final key = '$callerClass|${site.callerMethodName}|${rule.id}';
+            sensitiveCounts[key] = (sensitiveCounts[key] ?? 0) + 1;
+            sensitiveMeta[key] = [
+              caller,
+              site.callerMethodName,
+              rule.id,
+              rule.category,
+            ];
+            sensitiveKeys.add('$targetClass|${site.target.name}');
+          }
+        }
+      }
+      final callee = intern(targetClass);
+      if (caller == callee) return; // 自调用不建边，避免噪声
+      final out = outgoing.putIfAbsent(caller, () => {});
+      final previous = out[callee];
+      if (previous == null) {
+        edgeCount++;
+        out[callee] = 1;
+        incoming.putIfAbsent(callee, () => {})[caller] = 1;
+      } else {
+        out[callee] = previous + 1;
+        final inMap = incoming.putIfAbsent(callee, () => {});
+        inMap[caller] = (inMap[caller] ?? 0) + 1;
+      }
+    });
 
     final sensitiveHits = <DexSensitiveApiHit>[
       for (final entry in sensitiveCounts.entries)
-        for (final rule in entry.value.entries)
+        if (sensitiveMeta[entry.key] != null)
           DexSensitiveApiHit(
-            callerClass: entry.key,
-            ruleId: rule.key,
-            category: sensitiveCategories[rule.key]!,
-            callSites: rule.value,
+            callerClass: sensitiveMeta[entry.key]![0] as int,
+            callerMethod: sensitiveMeta[entry.key]![1] as String,
+            ruleId: sensitiveMeta[entry.key]![2] as String,
+            category: sensitiveMeta[entry.key]![3] as SensitiveApiCategory,
+            callSites: entry.value,
           ),
     ]..sort((a, b) => b.callSites.compareTo(a.callSites));
+
+    // 第二遍：只为敏感方法找上游（1 跳）。命中为空时完全不跑。
+    final upstream = <String, List<DexUpstreamCaller>>{};
+    if (detectSensitiveApis && sensitiveKeys.isNotEmpty) {
+      walk((site) {
+        final targetKey = '${site.target.classDescriptor}|${site.target.name}';
+        if (!sensitiveKeys.contains(targetKey)) return;
+        final callerClass = site.callerClassDescriptor;
+        if (!callerClass.startsWith('L') || !callerClass.endsWith(';')) return;
+        final list = upstream.putIfAbsent(targetKey, () => []);
+        if (list.length >= maxUpstreamPerMethod) return;
+        final index = intern(callerClass);
+        final method = site.callerMethodName;
+        final existing = list.indexWhere(
+          (item) => item.callerClass == index && item.callerMethod == method,
+        );
+        if (existing >= 0) {
+          final item = list[existing];
+          list[existing] = DexUpstreamCaller(
+            callerClass: item.callerClass,
+            callerMethod: item.callerMethod,
+            callSites: item.callSites + 1,
+          );
+        } else {
+          list.add(
+            DexUpstreamCaller(
+              callerClass: index,
+              callerMethod: method,
+              callSites: 1,
+            ),
+          );
+        }
+      });
+    }
 
     return DexCallGraph(
       classes: classes,
@@ -314,6 +400,8 @@ class DexCallGraphBuilder {
       truncated: truncated,
       skippedClasses: skippedClasses,
       sensitiveHits: sensitiveHits,
+      sensitiveTruncated: sensitiveTruncated,
+      upstream: upstream,
     );
   }
 }

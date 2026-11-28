@@ -1900,6 +1900,7 @@
     "cat_bluetooth": "블루투스",
     "cat_wifi": "Wi-Fi(무선)",
     "cat_calendar": "캘린더",
-    "cat_biometric": "생체 인증"
+    "cat_biometric": "생체 인증",
+    "sensitive_truncated": "민감 호출 기록이 한도에 도달했습니다"
   }
 }

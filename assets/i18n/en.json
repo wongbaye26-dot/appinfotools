@@ -1900,6 +1900,7 @@
     "cat_bluetooth": "Bluetooth",
     "cat_wifi": "Wi-Fi",
     "cat_calendar": "Calendar",
-    "cat_biometric": "Biometrics"
+    "cat_biometric": "Biometrics",
+    "sensitive_truncated": "Sensitive list truncated"
   }
 }

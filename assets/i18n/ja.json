@@ -1900,6 +1900,7 @@
     "cat_bluetooth": "Bluetooth（ブルートゥース）",
     "cat_wifi": "Wi-Fi（無線LAN）",
     "cat_calendar": "カレンダー",
-    "cat_biometric": "生体認証"
+    "cat_biometric": "生体認証",
+    "sensitive_truncated": "機微呼び出しの記録が上限に達しました"
   }
 }

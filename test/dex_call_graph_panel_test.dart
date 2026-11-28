@@ -31,12 +31,24 @@ DexCallGraph _graph({bool truncated = false, bool sensitive = false}) {
         ? const [
             DexSensitiveApiHit(
               callerClass: 0,
+              callerMethod: 'onCreate',
               ruleId: 'installed_apps.package_manager',
               category: SensitiveApiCategory.installedApps,
               callSites: 4,
             ),
           ]
         : const [],
+    upstream: sensitive
+        ? const {
+            'Lcom/example/App;|onCreate': [
+              DexUpstreamCaller(
+                callerClass: 2,
+                callerMethod: 'launch',
+                callSites: 1,
+              ),
+            ],
+          }
+        : const {},
   );
 }
 
@@ -115,6 +127,8 @@ void main() {
       find.textContaining(t.dexgraph.cat_installed_apps),
       findsOneWidget,
     );
+    expect(find.textContaining('onCreate()'), findsOneWidget);
+    expect(find.textContaining('launch()'), findsOneWidget);
     addTearDown(() => tester.binding.setSurfaceSize(null));
   });
 
