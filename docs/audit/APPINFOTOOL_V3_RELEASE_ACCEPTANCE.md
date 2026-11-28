@@ -12,12 +12,12 @@
 | --- | --- | --- |
 | 格式 | `dart format --set-exit-if-changed lib test packages tool` | 591 文件，0 改动 |
 | 静态分析 | `flutter analyze` | No issues found |
-| 根测试 | `flutter test` | **2,082 passed / 20 skipped** |
-| analysis_model | `dart test`（包内） | 201 passed |
+| 根测试 | `flutter test` | **2,091 passed / 20 skipped** |
+| analysis_model | `dart test`（包内） | 202 passed |
 | apk_parser | `dart test`（包内） | 316 passed / 1 skipped |
 | ipa_parser | `dart test`（包内） | 258 passed |
 | archive_safety | `dart test`（包内） | 46 passed |
-| app_analysis（CLI） | `dart test`（包内） | 5 passed |
+| app_analysis（CLI） | `dart test`（包内） | 10 passed |
 | app_icon_extractor | `dart test`（包内） | 25 passed |
 | i18n | `flutter test test/i18n_coverage_test.dart` | 6 语言 × 1,838 键，逐键一致 |
 
@@ -31,12 +31,12 @@
 | F02 隐私与 SDK | ✅ | `privacy_inventory` + `PrivacySummaryCard`；`test/privacy_inventory_test.dart` | SDK↔权限关联留给阶段 5 之外，未做因果归因 |
 | F03 SBOM | ✅ | CycloneDX 1.5 + SPDX 2.3 导出；`test/sbom_builder_test.dart`、`spdx_builder_test.dart` | 无版本组件不写 version；许可证 NOASSERTION |
 | F04 文件浏览器 | ✅ | `PackageBrowserPanel` 树/搜索/文本/图片/Hex；`test/package_browser_panel_test.dart` | 行数上限 400；嵌套归档最多 2 层 |
-| F05 深度差异 | 🟡 | 快照级 `RunComparison` + 历史对比 UI；`test/run_comparison_test.dart` | SBOM 组件级版本/许可证差异未做 |
+| F05 深度差异 | ✅ | 快照级 `RunComparison` + SBOM 组件差异 + 历史对比 UI；`test/run_comparison_test.dart` | 许可证差异未做（组件只带 name/version） |
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
-| F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven 坐标区间匹配；`test/vulnerability_scanner_test.dart` | 只覆盖 Maven；不联网、不内置 CVE 库 |
-| F09 CLI | 🟡 | `packages/app_analysis` + Android/iOS 静态事实；`test/pipeline_ipa_test.dart` | CLI 无敏感信息/调用图/SBOM；报告格式与 GUI 不统一 |
-| F10 Profile 与规则 | 🟡 | Profile 存储 + 自定义规则扫描 + 设置页；`test/custom_rule_scanner_test.dart` | 无图形化规则编辑器；扫描器开关未接 |
+| F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven 坐标区间匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart` | 只覆盖 Maven；不折算 CVSS 分数；不联网 |
+| F09 CLI | 🟡 | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + CI 示例；`test/pipeline_formats_test.dart`、`test/sarif_test.dart` | CLI 无敏感信息/调用图/SBOM；报告格式与 GUI 不统一 |
+| F10 Profile 与规则 | ✅ | Profile 存储 + 图形化规则编辑器 + 扫描器开关；`test/custom_rule_editor_test.dart`、`test/scan_profile_store_test.dart` | 规则只能手写匹配式，无预置模板库 |
 
 ## 3. 真实样本证据
 
@@ -116,7 +116,7 @@
 
 ## 10. 发布判定
 
-**NO-GO（V3.0 正式版）**。功能层面十项已有九项可用（五项 ✅、五项 🟡），质量门禁全绿；
+**NO-GO（V3.0 正式版）**。功能层面十项已有九项可用（八项 ✅、两项 🟡），质量门禁全绿；
 但发布验收的三类硬条件未满足：
 
 1. **平台覆盖**：Windows/Linux 完全没有实机验收，iOS 真机安装未跑过。
@@ -128,6 +128,21 @@
 1. Windows 11 与 Ubuntu 24.04 各跑一遍 `APPINFOTOOL_2.11.1_MANUAL_ACCEPTANCE.md` 清单并回写结果。
 2. iOS 真机：装 `libimobiledevice` + 一台设备，跑 `.ipa` 安装并记录 `ideviceinstaller` 输出。
 3. macOS：拿到 Developer ID 后签名 + 公证；Windows 至少做代码签名或书面接受风险。
-4. 补 1 个 XAPK、1 个 AAB、1 个真实 IPA 进 `test/samples/manifest.json` 的回归矩阵。
+4. 补 1 个 XAPK、1 个 AAB、1 个真实 IPA 进 `test/samples/manifest.json` 的**真实样本**回归矩阵；
+   格式矩阵已由 `packages/app_analysis/test/pipeline_formats_test.dart`（真实 ZIP 容器）覆盖，
+   缺的是可再分发的外部样本，不是解析路径。
 5. 更新本报告为 GO，打 `v3.0.0` tag 并走 `build.yml` 发布门禁。
 6. 若只做内测：以上 1–3 可延后，但发布说明必须写明「未实机验证/未签名」。
+
+## 12. 本轮更新（2026-11-28 晚，提交 `07e5dd1`、`1a3083b`、`e206826`、`f1d0570`）
+
+| 变更 | 判定影响 |
+| --- | --- |
+| F10 图形化规则编辑器 + 扫描器开关（落盘） | F10 🟡 → ✅ |
+| F05 SBOM 组件级差异（报告 schema v14） | F05 🟡 → ✅ |
+| F09 SARIF 2.1.0 + `docs/ci/` 示例 | 仍 🟡（报告格式未统一），但 CI 可直接消费 |
+| F08 CVSS 向量展示（原样，不折算） | 仍 🟡（仅 Maven 生态） |
+| F09 CLI 增 `.aab`，格式矩阵测试 | 仍 🟡；格式覆盖已齐 |
+
+指标：根测试 2,091 / 包测试 857 / `flutter analyze` 0 issue / 592 文件格式干净。
+判定不变：**NO-GO**，理由仍是平台实机、签名信任、发布流程三项，与功能完成度无关。
