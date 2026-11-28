@@ -4,6 +4,16 @@
 产出机器可读 JSON（`appinfotool.cli.v1`，契约见
 `docs/contracts/appinfotool-cli-v1.schema.json`）。
 
+## 输出格式
+
+| 格式 | 参数 | 用途 |
+| --- | --- | --- |
+| JSON（默认） | `--format json` | 自有流水线、报告归档 |
+| SARIF 2.1.0 | `--format sarif` | GitHub Code Scanning / 任何 SARIF 消费者 |
+
+SARIF 的 `locations` 指向**包文件本身**，包内位置放在 `properties.location`
+（清单条目 / DEX 类）。静态分析没有源码行号，这里不编造 `region`。
+
 ## 用法
 
 ```bash
@@ -31,3 +41,8 @@ dart run packages/app_analysis/bin/appinfotool_cli.dart app.apk --compact --quie
 - iOS 安全审计（Entitlements/隐私规则）：仍只在 GUI 侧
 - 敏感信息扫描、调用关系、SBOM、报告渲染：仍只在 GUI 侧（报告渲染依赖 Flutter）
 - 资源 label 解析：读不到时保留 `@res/0x…` 原始引用，不猜名字
+
+## CI 示例
+
+- `docs/ci/github-actions.yml`：扫描 + 上传 SARIF 到 Code Scanning。
+- `docs/ci/gitlab-ci.yml`：JSON + `jq` 门禁（high/critical 计数大于 0 即失败）。

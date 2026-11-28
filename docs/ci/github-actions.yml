@@ -1,0 +1,46 @@
+# 把 AppInfoTool 的静态分析接进 CI 的示例（V3 F09）。
+#
+# 为什么要用 CLI：它不依赖 Flutter、不弹窗，退出码可直接当门禁。
+# 注意：SARIF 里的位置是**包内位置**（清单条目 / DEX 类），不是源码行，
+# 所以 GitHub 的「跳到源码」只能落到包文件本身 —— 这不是缺陷，是静态
+# 分析的固有边界。
+name: Package Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: '待扫描的包（仓库内路径）'
+        required: true
+        default: 'samples/app.apk'
+  push:
+    paths:
+      - '**.apk'
+      - '**.ipa'
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Resolve CLI dependencies
+        run: dart pub get
+        working-directory: packages/app_analysis
+
+      - name: Analyze package
+        run: |
+          dart run bin/appinfotool_cli.dart "${{ inputs.apk }}" \
+            --format sarif --out "$RUNNER_TEMP/appinfotool.sarif"
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/appinfotool.sarif

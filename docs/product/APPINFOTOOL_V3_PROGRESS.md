@@ -121,8 +121,8 @@ flutter test                                       # 2074 passed / 20 skipped
 | 7.2 | 规则 Registry + 声明式匹配器（正则安全） | ✅ | |
 | 7.3 | Rule Pack 导入/导出/校验 + UI | ✅ | |
 | 8.1 | `packages/app_analysis`（无头编排） | ✅ | |
-| 8.2 | CLI executable + 退出码 + JSON/SARIF | 🟡 | |
-| 8.3 | GitHub Actions / GitLab CI 示例 | ⬜ | |
+| 8.2 | CLI executable + 退出码 + JSON/SARIF | ✅ | |
+| 8.3 | GitHub Actions / GitLab CI 示例 | ✅ | |
 
 ## 阶段 9 明细（验收）
 

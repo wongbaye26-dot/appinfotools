@@ -2,3 +2,4 @@
 library;
 
 export 'src/pipeline.dart';
+export 'src/sarif.dart';

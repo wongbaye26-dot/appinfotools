@@ -1,0 +1,19 @@
+# GitLab CI 示例：CLI 输出 JSON，用 jq 做门禁（high 及以上直接失败）。
+stages: [scan]
+
+scan-package:
+  stage: scan
+  image: dart:stable
+  script:
+    - dart pub get
+    - cd packages/app_analysis
+    - dart pub get
+    - |
+      dart run bin/appinfotool_cli.dart "$APK_PATH" --out scan.json --quiet
+    - |
+      COUNT=$(jq '[.security.findings[] | select(.severity == "high" or .severity == "critical")] | length' scan.json)
+      echo "high+ findings: $COUNT"
+      test "$COUNT" -eq 0
+  artifacts:
+    paths: [scan.json]
+    when: always
