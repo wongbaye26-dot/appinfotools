@@ -191,4 +191,18 @@ void main() {
       expect(text, isNot(contains('0\n${t.overview.stat_permissions}')));
     });
   });
+
+  // 重命名入口曾经只存在于「非紧凑版式」的 FILE 列里：窗口一窄就消失，
+  // 而 IPA 因为 `apkInfo` 为 null 从来没有过。这里同时钉住两种情形。
+  testWidgets('窄窗口与 IPA 也有重命名入口', (tester) async {
+    await _pump(tester, _minWindow);
+
+    expect(find.byTooltip(t.rename.rename_file), findsWidgets);
+  });
+
+  testWidgets('宽松版式下重命名同时出现在页头与文件列', (tester) async {
+    await _pump(tester, _wideWindow, state: _fullState());
+
+    expect(find.text(t.rename.rename_file), findsWidgets);
+  });
 }

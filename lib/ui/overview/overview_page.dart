@@ -251,6 +251,17 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
           icon: Icons.playlist_add_check,
           label: t.rename.batch_title,
         ),
+        // 当前文件的重命名一直只在「非紧凑版式」的 FILE 列里出现，
+        // 窗口一窄就消失；IPA 因为 apkInfo 为 null 更是从来没有过。
+        // 放到页头动作区后，两种版式、两种平台都有入口。
+        _HeaderActionButton(
+          iconOnly: compact,
+          onPressed: fileState.filePath == null
+              ? null
+              : () => _renameCurrent(fileState),
+          icon: Icons.drive_file_rename_outline,
+          label: t.rename.rename_file,
+        ),
         _HeaderActionButton(
           iconOnly: compact,
           onPressed: fileState.analysis == null
@@ -681,6 +692,9 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
         : (apkInfo?.versionCode == null
             ? version
             : '$version (${apkInfo!.versionCode})');
+    // 重命名默认名只需要裸版本号：`1.2.3 (45)` 里的括号会被当成文件名的一部分。
+    final renameVersionName = apkInfo?.versionName ??
+        (isIos ? (analysis?.ios?.shortVersion.value ?? '') : version);
 
     final chips = <Widget>[
       _Pill(
@@ -755,7 +769,11 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
               ),
               if (!compact) ...[
                 const SizedBox(width: 16),
-                _buildFileColumn(fileState, apkInfo),
+                _buildFileColumn(
+                  fileState,
+                  displayName: apkInfo?.label ?? name,
+                  versionName: renameVersionName,
+                ),
               ],
             ],
           ),
@@ -768,13 +786,17 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
     );
   }
 
-  Widget _buildFileColumn(FileState fileState, ApkInfo? apkInfo) {
+  Widget _buildFileColumn(
+    FileState fileState, {
+    required String displayName,
+    required String versionName,
+  }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final sha = fileState.sha256Hash;
 
     String sizeText() {
-      final size = fileState.fileSize ?? apkInfo?.apkSize ?? 0;
+      final size = fileState.fileSize ?? fileState.apkInfo?.apkSize ?? 0;
       return size == 0 ? '—' : formatFileSize(size);
     }
 
@@ -799,13 +821,13 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
               value: t.file_info.computing_hash,
               mono: true,
             ),
-          if (fileState.filePath != null && apkInfo != null) ...[
+          if (fileState.filePath != null) ...[
             const SizedBox(height: 6),
             TextButton.icon(
               onPressed: () => _showRenameDialog(
                 filePath: fileState.filePath!,
-                displayName: apkInfo.label ?? '',
-                versionName: apkInfo.versionName ?? '',
+                displayName: displayName,
+                versionName: versionName,
               ),
               icon: Icon(Icons.drive_file_rename_outline,
                   size: 13, color: scheme.primary),
@@ -1693,6 +1715,22 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
   // ---------------------------------------------------------------------
   // 重命名 / 图标导出 / 报告导出
   // ---------------------------------------------------------------------
+
+  /// 页头「重命名」：APK / AAB / IPA 共用一个入口。
+  ///
+  /// 默认名来自各自的解析结果：APK 用 `label + versionName`，IPA 用 Info.plist
+  /// 的显示名 + 短版本号。解析还没完成时两者都为空，对话框会退回原文件名。
+  void _renameCurrent(FileState fileState) {
+    final path = fileState.filePath;
+    if (path == null) return;
+    final apk = fileState.apkInfo;
+    final ios = fileState.analysis?.ios;
+    _showRenameDialog(
+      filePath: path,
+      displayName: apk?.label ?? ios?.preferredName.value ?? '',
+      versionName: apk?.versionName ?? ios?.shortVersion.value ?? '',
+    );
+  }
 
   Future<void> _showRenameDialog({
     required String filePath,
