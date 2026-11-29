@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.0.0-rc.1 — 2026-11-29（V3 首个候选版）
+
+V3 功能层十项全部落地（F01–F10），报告 schema v16。这是**候选版**，不是正式版：
+Windows / Linux / iOS 真机验收仍未完成（见 `docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md`）。
+
 - CLI（`packages/app_analysis`）：
   - 新增 `--format cyclonedx` / `--format spdx`，与 GUI 共用 `analysis_model` 的
     `CycloneDxBuilder` / `SpdxBuilder`（序列号与字段完全一致）

@@ -227,3 +227,12 @@ CLI 三生态命中与「不传 --vuln 时无键」、reader 在 `apk_parser` �
   正确位置是 `properties.reportSchemaVersion.const`。
 - `packages/app_analysis/test/report_alignment_test.dart` 是误放进包里的 GUI 测试（引用 `apk_info_tool`），
   包内无法编译且长期让 `dart test` 变红，已删除（根测试已覆盖同一断言）。
+
+## 17. 候选版 3.0.0-rc.1（2026-11-29）
+
+- `pubspec.yaml` `2.11.0` → **`3.0.0-rc.1`**；tag `v3.0.0-rc.1` 指向候选版提交。
+- 候选范围：V3 功能层十项 + 报告 schema v16 + SBOM 带漏洞 + CLI 六种输出格式。
+- **仍是 NO-GO 转 GO 的条件**：§11 第 1–3 项（真实 iOS 样本进 CI、Windows 11 与
+  Ubuntu 24.04 实机验收、重跑全量确认 skip 只剩无法执行项）。
+- 打 tag 会触发真实样本门禁：CI 从 `test/samples/manifest.json` 拉两份公开 APK
+  （F-Droid 1.21.1、FFUpdater 81.0.0），iOS 无样本时发布正文自动带「iOS 未覆盖」警告。
