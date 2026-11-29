@@ -1,6 +1,6 @@
 # AppInfoTool V3.0 发布验收报告
 
-- 版本基线：`main @ fe74656`（V3 开发周期，38 个提交，领先 `v2.11.0`）
+- 版本基线：`main @ d9e8b3c`（V3 开发周期，领先 `v2.11.0`）
 - 报告日期：2026-11-28
 - 判定口径：**只有当场可复现的证据才算通过**；本机没有的设备/证书/在线数据一律
   记为「未验证」，不得折算成通过。
@@ -12,12 +12,12 @@
 | --- | --- | --- |
 | 格式 | `dart format --set-exit-if-changed lib test packages tool` | 591 文件，0 改动 |
 | 静态分析 | `flutter analyze` | No issues found |
-| 根测试 | `flutter test` | **2,091 passed / 20 skipped** |
-| analysis_model | `dart test`（包内） | 202 passed |
-| apk_parser | `dart test`（包内） | 316 passed / 1 skipped |
-| ipa_parser | `dart test`（包内） | 258 passed |
+| 根测试 | `flutter test` | **2,133 passed / 21 skipped** |
+| analysis_model | `dart test`（包内） | 205 passed |
+| apk_parser | `dart test`（包内） | 319 passed / 1 skipped |
+| ipa_parser | `dart test`（包内） | 263 passed |
 | archive_safety | `dart test`（包内） | 46 passed |
-| app_analysis（CLI） | `dart test`（包内） | 10 passed |
+| app_analysis（CLI） | `dart test`（包内） | 22 passed |
 | app_icon_extractor | `dart test`（包内） | 25 passed |
 | i18n | `flutter test test/i18n_coverage_test.dart` | 6 语言 × 1,838 键，逐键一致 |
 
@@ -30,12 +30,12 @@
 | F01 敏感信息 | ✅ | `secret_scanner` + 脱敏/显式查看/报告 v12；`test/secret_scan_panel_test.dart` | 正则启发式；仅文本条目与 DEX 字符串 |
 | F02 隐私与 SDK | ✅ | `privacy_inventory` + `PrivacySummaryCard`；`test/privacy_inventory_test.dart` | SDK↔权限关联留给阶段 5 之外，未做因果归因 |
 | F03 SBOM | ✅ | CycloneDX 1.5 + SPDX 2.3 导出；`test/sbom_builder_test.dart`、`spdx_builder_test.dart` | 无版本组件不写 version；许可证 NOASSERTION |
-| F04 文件浏览器 | ✅ | `PackageBrowserPanel` 树/搜索/文本/图片/Hex；`test/package_browser_panel_test.dart` | 行数上限 400；嵌套归档最多 2 层 |
+| F04 文件浏览器 | 🟡 | `PackageBrowserPanel` 树/搜索/文本/图片/Hex；`test/package_browser_panel_test.dart` | **条目导出未实现**；行数上限 400；嵌套归档最多 2 层 |
 | F05 深度差异 | ✅ | 快照级 `RunComparison` + SBOM 组件差异 + 历史对比 UI；`test/run_comparison_test.dart` | 许可证差异未做（组件只带 name/version） |
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
 | F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven 坐标区间匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart` | 只覆盖 Maven；不折算 CVSS 分数；不联网 |
-| F09 CLI | 🟡 | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + CI 示例；`test/pipeline_formats_test.dart`、`test/sarif_test.dart` | CLI 无敏感信息/调用图/SBOM；报告格式与 GUI 不统一 |
+| F09 CLI | 🟡 | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v15，与 GUI 对齐） | 无敏感信息/调用图/SBOM 输出 |
 | F10 Profile 与规则 | ✅ | Profile 存储 + 图形化规则编辑器 + 扫描器开关；`test/custom_rule_editor_test.dart`、`test/scan_profile_store_test.dart` | 规则只能手写匹配式，无预置模板库 |
 
 ## 3. 真实样本证据
@@ -146,3 +146,18 @@
 
 指标：根测试 2,091 / 包测试 857 / `flutter analyze` 0 issue / 592 文件格式干净。
 判定不变：**NO-GO**，理由仍是平台实机、签名信任、发布流程三项，与功能完成度无关。
+
+## 13. 本轮更新（2026-11-29，`HEAD d9e8b3c`）
+
+| 变更 | 判定影响 |
+| --- | --- |
+| 报告 schema 走到 **v15**（limitations 统一为 `{code, text}`）| 与 CLI 形状完全一致；破坏性：按字符串读 limitations 的脚本需改读 `.text` |
+| SBOM Tab 补识别方式/置信度列、行详情、直接导出 CycloneDX/SPDX | F03 证据增强 |
+| iOS 卸载（`-U`）与设备应用列表（`-l`）| 安装模块缺口收窄；真机仍未验证 |
+| 混淆资源名 APK 的图标解析修复 | 应用概览准确性 |
+
+复核指标：根测试 **2,133 passed / 21 skipped**；包测试 880（205 + 319 + 263 + 46 + 22 + 25，其中 apk_parser 1 skipped）；
+`flutter analyze` 0 issue；`dart format --set-exit-if-changed` 0 改动。
+
+判定不变：**NO-GO**。功能层面 9/10 可用（F04 因缺导出降为 🟡，F09 仍缺 SBOM/敏感信息/调用图），
+发布硬条件仍是平台实机、签名信任、发布流程三项。

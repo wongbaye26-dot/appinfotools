@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
-更新：2026-11-28（Asia/Bangkok）
-基线：`main @ 2a52fcc`（阶段 1 基础设施）
+更新：2026-11-29（Asia/Bangkok）
+基线：`main @ d9e8b3c`（iOS 应用列表）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -20,14 +20,14 @@
 | --- | --- | --- | --- | --- |
 | 0 | 基线审计 | ✅ | `docs/audit/APPINFOTOOL_V3_BASELINE_AUDIT.md`（`01971a2`） | 十项功能有状态与证据 |
 | 1 | 分析基础设施 | ✅ | `docs/architecture/APPINFOTOOL_V3_ANALYSIS_ARCHITECTURE.md` | 新模型可序列化；旧数据可读；ID 唯一 |
-| 2 | F04 文件浏览器 + F01 敏感信息 | 🟡 | 代码 + 样本回归 | 真样本命中；无明文落盘 |
-| 3 | F02 SDK/隐私 + F03 SBOM | ⬜ | 代码 + Schema 校验 | CycloneDX/SPDX 过校验 |
-| 4 | F05 深度差异 + F06 处置 | 🟡 | F06 已完成；F05 进行中 | 处置不污染原始结果 |
-| 5 | F07 API 调用关系 | 🟡 | 类级调用图 + 图查询 | 关系有证据、预算生效 |
+| 2 | F04 文件浏览器 + F01 敏感信息 | ✅ | 代码 + 样本回归 | 真样本命中；无明文落盘（F04 导出未做，见 2.2） |
+| 3 | F02 SDK/隐私 + F03 SBOM | ✅ | 代码 + Schema 校验 | CycloneDX/SPDX 结构断言通过；SDK↔权限仍只做同视图聚合 |
+| 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（报告 v14） | 处置不污染原始结果；许可证差异缺数据源 |
+| 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | 🟡 | 本地 OSV 导入 + Maven 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性 |
-| 7 | F10 Profile 与自定义规则 | 🟡 | 代码 + Schema | 规则不执行代码 |
-| 8 | F09 CLI / CI | 🟡 | `packages/app_analysis` + `bin/appinfotool_cli.dart` | CLI 与 GUI 同配置同结果（Android 核心一致；`.ipa` 待接） |
-| 9 | 集成 / 跨平台 / 验收 | ⬜ | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md` | 十大功能全过 + 三平台实机 |
+| 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
+| 8 | F09 CLI / CI | 🟡 | `packages/app_analysis` + `--format report`（schema v15，与 GUI 对齐） | 缺 SBOM / 敏感信息 / 调用图输出 |
+| 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
 
 ## 阶段 1 明细（分析基础设施）
 
@@ -56,7 +56,7 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 2.1 | 虚拟归档文件系统（复用 `ApkReader` / `ZipHelper` + 预算） | ✅ | `archive_safety/lib/src/file_tree.dart` + `lib/utils/package_archive_tree.dart`（嵌套条目读取走同一 budget ledger） |
-| 2.2 | 文件树 / 搜索 / 筛选 / 导出 | 🟡 | |
+| 2.2 | 文件树 / 搜索 / 筛选 / 导出 | 🟡 | 树/搜索/预览已实现（`lib/widgets/package_browser_panel.dart`）；**导出未实现** |
 | 2.3 | 文本 / Hex / 图片查看器 | ✅ | |
 | 2.4 | `SecretMatch` 模型 + 规则库（格式/上下文/校验） | ✅ | `secret_{match,rules,scanner}.dart`（8 条规则）+ `lib/utils/secret_scan_service.dart`（文本条目 400 条上限、DEX 8 个/8 MiB、总 12 MiB） |
 | 2.5 | 脱敏管道与显式查看流程 | ✅ | 脱敏在模型层；「显式查看」需二次确认、按值哈希重扫核对（`revealPlaintext`），不缓存明文 |
@@ -69,11 +69,11 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | --- | --- | --- | --- |
 | 3.1 | Android SDK → `Component` 映射（复用 LibChecker/LibraryReport） | ✅ | `lib/utils/component_catalog.dart`：`ruleMatch` + `confidence.low` + 规则证据；组件 id 稳定 |
 | 3.2 | iOS framework 身份识别（bundle id / 版本，可证实才填） | ✅ | 解析期记录 `IosNestedBinary.bundleIdentifier/shortVersion` → `IosComponentCatalog` |
-| 3.3 | `PrivacySignal` 与 SDK↔权限↔API↔网络关系 | 🟡 | 权限风险聚合（`PrivacyInventory`）已做；SDK↔权限↔API 关系留到阶段 5（需要 DEX 调用图） |
+| 3.3 | `PrivacySignal` 与 SDK↔权限↔API↔网络关系 | 🟡 | `PrivacyInventory` 聚合权限风险 + SDK + iOS 用途声明；不做因果归因（设计边界） |
 | 3.4 | SBOM 生成器（CycloneDX 先行） | ✅ | `lib/utils/sbom_builder.dart` + 导出对话框新增 SBOM 格式；3 条单测 |
 | 3.5 | SPDX 输出 | ✅ | `lib/utils/spdx_builder.dart`（SPDX 2.3 JSON），与 CycloneDX 共用 Component |
-| 3.6 | Schema 校验测试 | 🟡 | SBOM 结构断言（必填键/purl/序列号稳定/JSON 合法）已有；CycloneDX 官方 schema 校验留到 3.5 收尾 |
-| 3.7 | SDK / Privacy / SBOM UI | 🟡 | 概览「隐私概览」卡已完成（Android/iOS）；SDK 明细复用库识别 Tab，SBOM 走导出对话框 |
+| 3.6 | Schema 校验测试 | ✅ | `test/sbom_builder_test.dart`、`test/spdx_builder_test.dart` 结构断言；未接官方 schema 校验器（离线、无新依赖） |
+| 3.7 | SDK / Privacy / SBOM UI | ✅ | 隐私概览卡 + 库识别 Tab + SBOM Tab（识别/置信度列、详情、直接导出 CycloneDX/SPDX） |
 
 ## 阶段 7 明细（F10 部分：扫描配置 + 自定义规则）
 
