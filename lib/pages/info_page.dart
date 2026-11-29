@@ -1246,7 +1246,11 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     if (iosComponents.isNotEmpty) {
       cards.add(_SectionHeader(
           title: detailTabLabel(DetailTab.sbom, t), tab: DetailTab.sbom));
-      cards.add(SbomPanel(components: iosComponents));
+      cards.add(SbomPanel(
+        components: iosComponents,
+        onExportCycloneDx: () => _exportReport(format: ExportFormat.sbom),
+        onExportSpdx: () => _exportReport(format: ExportFormat.spdx),
+      ));
     }
 
     // ===== 签名与授权 =====
@@ -3075,6 +3079,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           packageName: apkInfo.packageName,
           components: apkInfo.components,
           structure: apkInfo.structure,
+          onExportCycloneDx: () => _exportReport(format: ExportFormat.sbom),
+          onExportSpdx: () => _exportReport(format: ExportFormat.spdx),
         ),
       ],
       if (apkInfo != null &&
@@ -3615,32 +3621,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         }
         break;
       case 'export_report':
-        final fileState = ref.read(currentFileStateProvider);
-        final analysis = fileState.analysis;
-        if (analysis != null && mounted) {
-          final result = await showDialog(
-            context: context,
-            builder: (_) => ExportReportDialog(
-              analysis: analysis,
-              archivePath: fileState.filePath,
-              extraComponents: IosComponentCatalog.fromNestedBinaries(
-                fileState.ipaAnalysis?.nestedBinaries,
-                artifactPath: fileState.filePath,
-              ),
-            ),
-          );
-          if (result == true && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(t.report.export_success)),
-            );
-          } else if (result != null && result != true && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(t.report.export_failed(error: '$result')),
-              ),
-            );
-          }
-        }
+        await _exportReport();
         break;
       case 'open_directory':
         final fileState = ref.read(currentFileStateProvider);
@@ -3659,6 +3640,36 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           );
         }
         break;
+    }
+  }
+
+  /// 打开导出对话框；SBOM 面板的两个按钮用它直达对应格式。
+  Future<void> _exportReport(
+      {ExportFormat format = ExportFormat.markdown}) async {
+    final fileState = ref.read(currentFileStateProvider);
+    final analysis = fileState.analysis;
+    if (analysis == null || !mounted) return;
+    final result = await showDialog(
+      context: context,
+      builder: (_) => ExportReportDialog(
+        analysis: analysis,
+        archivePath: fileState.filePath,
+        initialFormat: format,
+        extraComponents: IosComponentCatalog.fromNestedBinaries(
+          fileState.ipaAnalysis?.nestedBinaries,
+          artifactPath: fileState.filePath,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.report.export_success)),
+      );
+    } else if (result != null && result != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.report.export_failed(error: '$result'))),
+      );
     }
   }
 }

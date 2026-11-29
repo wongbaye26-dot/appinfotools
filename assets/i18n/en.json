@@ -2175,6 +2175,8 @@
     "confidence_high": "High",
     "confidence_medium": "Medium",
     "confidence_low": "Low",
-    "confidence_unknown": "Unknown"
+    "confidence_unknown": "Unknown",
+    "export_cyclonedx": "CycloneDX",
+    "export_spdx": "SPDX"
   }
 }

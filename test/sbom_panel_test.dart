@@ -25,7 +25,12 @@ Component _component(
 void main() {
   final t = AppLocale.en.buildSync();
 
-  Future<void> pump(WidgetTester tester, List<Component> components) async {
+  Future<void> pump(
+    WidgetTester tester,
+    List<Component> components, {
+    VoidCallback? onCycloneDx,
+    VoidCallback? onSpdx,
+  }) async {
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
@@ -33,7 +38,12 @@ void main() {
             body: SizedBox(
               width: 1000,
               child: SingleChildScrollView(
-                  child: SbomPanel(components: components)),
+                child: SbomPanel(
+                  components: components,
+                  onExportCycloneDx: onCycloneDx,
+                  onExportSpdx: onSpdx,
+                ),
+              ),
             ),
           ),
         ),
@@ -53,6 +63,8 @@ void main() {
     expect(find.text('4.16.0'), findsOneWidget);
     expect(find.textContaining('pkg:generic/Glide@4.16.0'), findsOneWidget);
     expect(find.text('OkHttp'), findsOneWidget);
+    // 没有注入导出回调时不画导出按钮（面板不能假装能导出）。
+    expect(find.text(t.sbom_ui.export_cyclonedx), findsNothing);
     // 没有识别数据时显示占位符，不臆造「规则匹配」。
     expect(find.text('— · ${t.sbom_ui.confidence_unknown}'), findsNWidgets(2));
   });
@@ -84,6 +96,23 @@ void main() {
     );
     // 来源路径放在 tooltip 里。
     expect(find.byTooltip('classes.dex'), findsOneWidget);
+  });
+
+  testWidgets('导出按钮只在注入回调时出现且可点击', (tester) async {
+    var cyclonedx = 0;
+    var spdx = 0;
+    await pump(
+      tester,
+      [_component('Glide')],
+      onCycloneDx: () => cyclonedx++,
+      onSpdx: () => spdx++,
+    );
+
+    expect(find.text(t.sbom_ui.export_cyclonedx), findsOneWidget);
+    await tester.tap(find.text(t.sbom_ui.export_cyclonedx));
+    await tester.tap(find.text(t.sbom_ui.export_spdx));
+    expect(cyclonedx, 1);
+    expect(spdx, 1);
   });
 
   testWidgets('过滤与空态', (tester) async {

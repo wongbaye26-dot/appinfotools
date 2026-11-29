@@ -2175,6 +2175,8 @@
     "confidence_high": "高",
     "confidence_medium": "中",
     "confidence_low": "低",
-    "confidence_unknown": "未知"
+    "confidence_unknown": "未知",
+    "export_cyclonedx": "匯出 CycloneDX",
+    "export_spdx": "匯出 SPDX"
   }
 }

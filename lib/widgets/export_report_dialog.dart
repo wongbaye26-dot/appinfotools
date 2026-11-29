@@ -34,11 +34,16 @@ class ExportReportDialog extends StatefulWidget {
   /// 没有就传空列表，SBOM 只含 Android 库识别结果。
   final List<Component> extraComponents;
 
+  /// 打开时预先选中的格式。SBOM 面板的「导出 CycloneDX / SPDX」直接落到
+  /// 对应格式，不用再让人在对话框里翻一次。
+  final ExportFormat initialFormat;
+
   const ExportReportDialog({
     super.key,
     required this.analysis,
     this.archivePath,
     this.extraComponents = const [],
+    this.initialFormat = ExportFormat.markdown,
   });
 
   @override
@@ -46,7 +51,7 @@ class ExportReportDialog extends StatefulWidget {
 }
 
 class _ExportReportDialogState extends State<ExportReportDialog> {
-  ExportFormat _format = ExportFormat.markdown;
+  late ExportFormat _format = widget.initialFormat;
   ExportScope _scope = ExportScope.full;
   bool _exporting = false;
 

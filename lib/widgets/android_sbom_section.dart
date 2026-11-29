@@ -26,12 +26,18 @@ class AndroidSbomSection extends StatefulWidget {
     required this.packageName,
     required this.components,
     required this.structure,
+    this.onExportCycloneDx,
+    this.onExportSpdx,
   });
 
   final String apkPath;
   final String? packageName;
   final List<AndroidComponent> components;
   final ContainerStructure structure;
+
+  /// 导出入口由页面注入（面板没有分析结果与安装包路径）。
+  final VoidCallback? onExportCycloneDx;
+  final VoidCallback? onExportSpdx;
 
   @override
   State<AndroidSbomSection> createState() => _AndroidSbomSectionState();
@@ -110,7 +116,11 @@ class _AndroidSbomSectionState extends State<AndroidSbomSection> {
           snapshot.data,
           artifactPath: widget.apkPath,
         );
-        return SbomPanel(components: components);
+        return SbomPanel(
+          components: components,
+          onExportCycloneDx: widget.onExportCycloneDx,
+          onExportSpdx: widget.onExportSpdx,
+        );
       },
     );
   }

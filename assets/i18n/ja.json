@@ -2175,6 +2175,8 @@
     "confidence_high": "高",
     "confidence_medium": "中",
     "confidence_low": "低",
-    "confidence_unknown": "不明"
+    "confidence_unknown": "不明",
+    "export_cyclonedx": "CycloneDX を書き出す",
+    "export_spdx": "SPDX を書き出す"
   }
 }

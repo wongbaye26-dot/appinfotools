@@ -2175,6 +2175,8 @@
     "confidence_high": "높음",
     "confidence_medium": "보통",
     "confidence_low": "낮음",
-    "confidence_unknown": "알 수 없음"
+    "confidence_unknown": "알 수 없음",
+    "export_cyclonedx": "CycloneDX 내보내기",
+    "export_spdx": "SPDX 내보내기"
   }
 }

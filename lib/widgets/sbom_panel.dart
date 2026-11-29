@@ -11,9 +11,19 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 /// 不是猜的；许可证字段目前没有任何目录会填，所以不做许可证列。
 /// 导出仍走「导出报告」对话框，避免两套导出逻辑。
 class SbomPanel extends StatefulWidget {
-  const SbomPanel({super.key, required this.components});
+  const SbomPanel({
+    super.key,
+    required this.components,
+    this.onExportCycloneDx,
+    this.onExportSpdx,
+  });
 
   final List<Component> components;
+
+  /// 「导出 CycloneDX / SPDX」的入口。为 null 时不画按钮 —— 面板自己不知道
+  /// 分析结果与安装包路径，导出必须由页面注入，不能在这里假装能导出。
+  final VoidCallback? onExportCycloneDx;
+  final VoidCallback? onExportSpdx;
 
   @override
   State<SbomPanel> createState() => _SbomPanelState();
@@ -66,6 +76,30 @@ class _SbomPanelState extends State<SbomPanel> {
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
+                if (widget.onExportCycloneDx != null) ...[
+                  const SizedBox(width: 10),
+                  TextButton.icon(
+                    onPressed: widget.onExportCycloneDx,
+                    icon: const Icon(Icons.file_download_outlined, size: 15),
+                    label: Text(t.sbom_ui.export_cyclonedx),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 30),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+                if (widget.onExportSpdx != null)
+                  TextButton.icon(
+                    onPressed: widget.onExportSpdx,
+                    icon: const Icon(Icons.file_download_outlined, size: 15),
+                    label: Text(t.sbom_ui.export_spdx),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 30),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
                 for (final entry in byEcosystem.entries)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
