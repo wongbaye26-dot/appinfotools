@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.0.0-rc.2 — 2026-11-29（候选版 2）
+
+在 rc.1 基础上修 CI 与真实样本暴露的问题，并补上实机验收脚本。仍是候选版：
+转正式版的前置条件（Windows/Linux 实机验收、iOS 真机安装、真实 `.ipa` 进 CI）
+没有变化，见 `docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md` §11。
+
+- **修复 CI 的 format 门禁误报**：`dart format` 的排版风格取决于包的语言版本，
+  CI 只跑根 `flutter pub get` 时 `packages/*/` 没有 `package_config.json`，
+  会把包内文件按最新语言版本排版并报告不一致。现在在 Check formatting 前
+  逐包 `dart pub get`。
+- **修复真实样本才有机会暴露的崩溃**：安全发现面板的严重度 chip 直接包
+  `InkWell`，页面缺少 Material 祖先时抛 `No Material widget found`，并让整页
+  后续卡片一起消失。改为 `Material(type: transparency)` 包裹。
+- 新增实机验收脚本 `tool/acceptance/`（自动项 + 人工确认 + `report.md`/`report.json`），
+  脚本自身的判定逻辑有 16 条单测并接入 CI。
+- 发布正文在无 `.ipa` 时自动声明「真实样本门禁本次只覆盖 Android」。
+
 ## 3.0.0-rc.1 — 2026-11-29（V3 首个候选版）
 
 - 新增实机验收脚本 `tool/acceptance/`：自动检查产物哈希 / 启动存活 / 文件关联 /

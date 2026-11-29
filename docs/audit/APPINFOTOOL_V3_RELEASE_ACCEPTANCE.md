@@ -250,3 +250,17 @@ CLI 三生态命中与「不传 --vuln 时无键」、reader 在 `apk_parser` �
 - 期间修掉两个真实缺陷：CI format 风格随包 language version 漂移
   （格式化前逐包 `dart pub get`）；`SecurityFindingsPanel` 的严重度 chip
   缺 Material 祖先会让整页后续卡片消失。
+
+## 18. 3.0.0-rc.2（候选版 2）
+
+`v3.0.0-rc.2` 相对 rc.1 的差异仅为工程质量修复，不新增分析能力：
+
+| 项 | 内容 |
+| --- | --- |
+| CI | Check formatting 前逐包 `dart pub get`，消除语言版本导致的误报 |
+| 崩溃 | 安全发现严重度 chip 补 Material 祖先，真实样本下整页卡片不再消失 |
+| 验收 | 新增 `tool/acceptance/`，自动项 + 人工确认 + 报告，16 条自测进 CI |
+| 发布说明 | 无 `.ipa` 时正文自动声明门禁只覆盖 Android |
+
+**判定：仍是候选版（prerelease）。** §11 的三项外部条件未满足前不打正式版：
+Windows/Linux 实机验收记录、iOS 真机安装验证、真实 `.ipa` 进入 CI 门禁。
