@@ -73,6 +73,21 @@ jobs:
       - name: Generate code
         run: dart run build_runner build --delete-conflicting-outputs
 
+      - name: Resolve package dependencies
+        # `dart format` 的排版风格取决于「文件所属包的 language version」。
+        # 只跑根 `flutter pub get` 时，packages/*/ 还没有 package_config.json，
+        # 格式化器会按最新语言版本（tall style）处理包内文件；而本地每个包都
+        # 跑过 `dart pub get`，按各自 pubspec 的语言版本（short style）排版。
+        # 结果就是同一份代码本地 0 changed、CI 516 changed —— 这一步先把每个
+        # 包的 package_config 生成好，让两边的格式化器看到同一个语言版本。
+        run: |
+          set -euo pipefail
+          for pkg in packages/*/; do
+            echo "::group::dart pub get $pkg"
+            (cd "$pkg" && dart pub get)
+            echo "::endgroup::"
+          done
+
       - name: Check formatting
         # 只检查项目**自己拥有**的文件。
         #
