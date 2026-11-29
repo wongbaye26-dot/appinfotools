@@ -8,7 +8,10 @@
   "required": [
     "reportSchemaVersion",
     "findings",
-    "security"
+    "security",
+    "inputArtifact",
+    "application",
+    "coverage"
   ],
   "properties": {
     "reportSchemaVersion": {

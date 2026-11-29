@@ -20,6 +20,7 @@ JSON 组装的辅助函数（都在 `analysis_report.dart` 里）：`_fieldStatu
 
 ## 分阶段
 
+0. **契约收紧（已完成）**：`required` 增至 6 个键，两端测试断言「键在、且除 `security` 外非 null」。
 1. **P0 共享常量（已完成）**：`ReportSchema.version` / `topLevelKeys` / `cliUnavailableSections`
    / `cliExtraKeys` 单点定义，GUI 与 CLI 都引用；测试断言 CLI 产出键 ⊆ 契约键 ∪ 额外键，
    且「产出」与「声明缺失」不相交。
@@ -36,9 +37,9 @@ JSON 组装的辅助函数（都在 `analysis_report.dart` 里）：`_fieldStatu
 
 ## 风险与约束
 
-- 契约文件 `analysis-report-v14.schema.json` 目前 `required` 只有 3 个键、`additionalProperties: true`，
-  校验强度很低；P3 之前应先收紧 `required`（至少 `inputArtifact`/`application`/`coverage`），
-  否则「符合契约」说明不了什么。
+- 契约文件已收紧 `required`（`reportSchemaVersion`/`findings`/`security`/`inputArtifact`/`application`/`coverage`），
+  并由 `test/report_contract_required_test.dart`（GUI）与 `report_alignment_test`（CLI）两端守门。
+  `additionalProperties` 仍为 true —— 收紧它需要先清点所有扩展键，留到 P3 之后。
 - 不建议为了共享而给 CLI 引入 Flutter 依赖；`analysis_model` 必须保持纯 Dart。
 - 任何一步都要保留 `unavailableSections` 语义：CLI 没做的部分不能变成空数组。
 

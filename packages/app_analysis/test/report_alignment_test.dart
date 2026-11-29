@@ -103,4 +103,22 @@ void main() {
     expect(codes, contains('aab.noSigningBlock'));
     expect(codes, contains('nativePacked'));
   });
+
+  test('CLI 报告满足契约的 required 键', () {
+    final report = buildGuiAlignedReport(_cli());
+    const required = [
+      'reportSchemaVersion',
+      'findings',
+      'security',
+      'inputArtifact',
+      'application',
+      'coverage',
+    ];
+    for (final key in required) {
+      expect(report.containsKey(key), isTrue, reason: '缺 required 键 $key');
+    }
+    for (final key in required.where((k) => k != 'security')) {
+      expect(report[key], isNotNull, reason: 'required 键 $key 为 null');
+    }
+  });
 }
