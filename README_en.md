@@ -270,6 +270,27 @@ The Android and iOS parsers do not depend on each other; they share only `analys
 - **Fixtures are real artifacts**, never hand-assembled bytes — a hand-built sample carries the same wrong assumptions as the parser, which makes the test self-confirming
 - **Real-sample gate**: run real APK/IPA E2E with `APPINFOTOOL_SAMPLES` pointing at a sample directory; a release tag is **blocked** when samples are missing and `APPINFOTOOL_ALLOW_NO_SAMPLES=1` is not explicitly set, so a skip is never treated as a pass
 
+## Command line (CLI)
+
+`packages/app_analysis` provides a headless entry point (no Flutter runtime) for CI and batch runs:
+
+```bash
+cd packages/app_analysis
+dart run bin/appinfotool_cli.dart <package path> [options]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--format <fmt>` | `json` (default, `appinfotool.cli.v1`), `report` (same schema v15 as the GUI), `sarif` (2.1.0), `markdown`, `cyclonedx` (1.5), `spdx` (2.3) |
+| `--out <path>` | Write to a file instead of stdout |
+| `--rules <path>` | LibChecker rules JSON; defaults to `assets/libchecker/libchecker_v5.json` |
+| `--secrets` | Also scan text entries for secrets (AWS keys, private keys, JWTs). Only redacted values are written |
+| `--compact` / `--quiet` | Compact JSON / no stderr summary |
+
+Supports APK / XAPK / APKM / APKS / AAB / IPA. SBOM formats need the rules file to contain
+components; `--secrets` is budgeted (200 entries, 512 KiB each, 8 MiB total) and reports
+`skippedByBudget` instead of truncating silently.
+
 ## Known limitations
 
 These are boundaries this project **has deliberately investigated and decided not to paper over**.

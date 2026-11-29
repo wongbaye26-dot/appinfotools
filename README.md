@@ -271,6 +271,28 @@ Android 与 iOS 解析器互不依赖，只共享 `analysis_model` 与 `archive_
 - **夹具用真实产物**，不手拼字节 —— 手拼样本会带着与解析器相同的错误假设，等于自证
 - **真实样本门禁**：用 `APPINFOTOOL_SAMPLES` 指向样本目录运行真实 APK/IPA E2E；发布 tag 的 CI 在未配置样本且未显式设置 `APPINFOTOOL_ALLOW_NO_SAMPLES=1` 时**阻断发布**，不会把「跳过」当成通过
 
+## 命令行（CLI）
+
+仓库内 `packages/app_analysis` 提供无头分析入口，不启动 Flutter，适合 CI 与批量扫描：
+
+```bash
+cd packages/app_analysis
+dart run bin/appinfotool_cli.dart <包路径> [选项]
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `--format <fmt>` | `json`（默认，`appinfotool.cli.v1`）、`report`（与 GUI 报告同一 schema v15）、`sarif`（2.1.0）、`markdown`、`cyclonedx`（1.5）、`spdx`（2.3） |
+| `--out <路径>` | 写入文件；缺省输出到 stdout |
+| `--rules <路径>` | LibChecker 规则 JSON；缺省按当前目录 / 可执行文件位置探测 `assets/libchecker/libchecker_v5.json` |
+| `--secrets` | 额外扫描文本条目里的敏感信息（AWS/私钥/JWT 等）。**只写脱敏值**，明文不进入结果 |
+| `--compact` | JSON 不缩进（仅 `json`） |
+| `--quiet` | 不打印 stderr 摘要 |
+
+支持 APK / XAPK / APKM / APKS / AAB / IPA。`cyclonedx` 与 `spdx` 需要规则文件才能得到组件
+（否则只输出应用自身）；`--secrets` 有预算（200 条文本、单条 512 KiB、合计 8 MiB），
+超出的条目计入 `skippedByBudget`，不会静默截断。
+
 ## 已知局限
 
 这些是本项目**明确查过、并且决定不模糊处理**的边界 —— 遇到时会如实报出来，

@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- CLI（`packages/app_analysis`）：
+  - 新增 `--format cyclonedx` / `--format spdx`，与 GUI 共用 `analysis_model` 的
+    `CycloneDxBuilder` / `SpdxBuilder`（序列号与字段完全一致）
+  - 新增 `--secrets`：扫描文本条目里的敏感信息，只输出脱敏值；预算 200 条 /
+    单条 512 KiB / 合计 8 MiB，超出计入 `skippedByBudget`
+  - README 补 CLI 章节（此前完全没写）
 
 ### 报告 schema v15：limitations 改为 `{code, text}`
 

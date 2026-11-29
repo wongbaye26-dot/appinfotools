@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:analysis_model/analysis_model.dart';
-import 'package:apk_info_tool/utils/spdx_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Component _component({String? version}) => Component.create(

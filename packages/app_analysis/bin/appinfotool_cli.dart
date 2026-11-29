@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_analysis/app_analysis.dart';
+import 'package:app_analysis/src/sbom_cli.dart';
 import 'package:path/path.dart' as p;
 
 const _usage = '''
@@ -13,12 +14,13 @@ AppInfoTool CLI — 无头分析 APK/XAPK
 选项:
   --rules <路径>    LibChecker 规则 JSON（默认自动探测 assets/libchecker/libchecker_v5.json）
   --out <路径>      写入文件；缺省输出到 stdout
-  --format <json|report|sarif|markdown>
+  --format <json|report|sarif|markdown|cyclonedx|spdx>
                     输出格式（默认 json）：report 为与 GUI 报告同一 schema
                     （v14，CLI 未产出的分节在 unavailableSections 列出）；
                     sarif 为 SARIF 2.1.0（可喂给 GitHub Code Scanning）；
                     markdown 为英文人读报告
   --compact         JSON 不缩进（仅 json 格式）
+  --secrets         额外扫描文本条目里的敏感信息（默认不扫）
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
 
@@ -30,6 +32,7 @@ Future<int> main(List<String> args) async {
   String? rules;
   String? out;
   var format = 'json';
+  var scanSecrets = false;
   var compact = false;
   var quiet = false;
 
@@ -40,6 +43,8 @@ Future<int> main(List<String> args) async {
       case '--help':
         stdout.write(_usage);
         return 0;
+      case '--secrets':
+        scanSecrets = true;
       case '--compact':
         compact = true;
       case '--quiet':
@@ -59,8 +64,13 @@ Future<int> main(List<String> args) async {
         if (format != 'json' &&
             format != 'report' &&
             format != 'sarif' &&
-            format != 'markdown') {
-          stderr.writeln('未知输出格式：$format（支持 json / report / sarif / markdown）');
+            format != 'markdown' &&
+            format != 'cyclonedx' &&
+            format != 'spdx') {
+          stderr.writeln(
+            '未知输出格式：$format（支持 json / report / sarif / markdown / '
+            'cyclonedx / spdx）',
+          );
           return 2;
         }
       case '--out':
@@ -89,13 +99,19 @@ Future<int> main(List<String> args) async {
 
   try {
     final started = DateTime.now();
-    final outcome = await HeadlessAnalyzer.analyze(path, rulesPath: rules);
+    final outcome = await HeadlessAnalyzer.analyze(
+      path,
+      rulesPath: rules,
+      scanSecrets: scanSecrets,
+    );
     if (outcome == null) {
       stderr.writeln('分析失败：没有产出结果');
       return 1;
     }
     final text = switch (format) {
       'report' => jsonEncode(buildGuiAlignedReport(outcome.json)),
+      'cyclonedx' => CliSbom.cyclonedx(outcome.json),
+      'spdx' => CliSbom.spdx(outcome.json),
       'sarif' => SarifBuilder.fromReport(outcome.json),
       'markdown' => ReportMarkdown.render(outcome.json),
       _ =>

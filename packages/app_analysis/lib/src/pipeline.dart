@@ -9,6 +9,8 @@ import 'package:crypto/crypto.dart';
 import 'package:ipa_parser/ipa_parser.dart';
 import 'package:path/path.dart' as p;
 
+import 'secret_cli.dart';
+
 /// 无头分析：不启动 Flutter，直接产出机器可读结果。
 ///
 /// 与 GUI 的关系：复用同一批解析包（`apk_parser` / `analysis_model`），
@@ -37,6 +39,7 @@ class HeadlessAnalyzer {
     String filePath, {
     String? rulesPath,
     DateTime? generatedAt,
+    bool scanSecrets = false,
   }) async {
     final file = File(filePath);
     if (!file.existsSync()) {
@@ -215,6 +218,9 @@ class HeadlessAnalyzer {
                 'compose': libraries.compose,
               },
       };
+      if (scanSecrets) {
+        json['secrets'] = SecretCli.scanArchive(archive);
+      }
       return AnalysisOutcome(json);
     } finally {
       reader.close();

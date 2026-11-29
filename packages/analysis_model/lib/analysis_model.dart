@@ -45,5 +45,7 @@ export 'src/v3/secret_rules.dart';
 export 'src/v3/secret_scanner.dart';
 
 export 'src/v3/custom_rule.dart';
+export 'src/v3/sbom.dart';
+export 'src/v3/spdx.dart';
 export 'src/report_schema.dart';
 export 'src/report_sections.dart';
