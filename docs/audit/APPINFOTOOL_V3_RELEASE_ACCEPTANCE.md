@@ -35,7 +35,7 @@
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
 | F08 离线漏洞 | ✅ | OSV 本地导入 + Maven（pom.properties）/ npm（package.json）/ PyPI（dist-info、egg-info）坐标匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart`、`test/npm_package_reader_test.dart`、`test/pypi_package_reader_test.dart` | 覆盖 Maven / npm / PyPI；**CocoaPods 明确不在范围**（IPA 无 `Podfile.lock`，framework 无 pod 版本字段，硬做就是猜）；不折算 CVSS；不联网；CLI 暂无漏洞匹配 |
-| F09 CLI | ✅ | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v15）+ `cyclonedx/spdx` + `--secrets` + `--call-graph` | 调用图只输出摘要；`--secrets` 只扫文本条目、有预算 |
+| F09 CLI | ✅ | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v16，含 `--vuln` 分节）+ `cyclonedx/spdx` + `--secrets` + `--call-graph` | 调用图只输出摘要；`--secrets` 只扫文本条目、有预算 |
 | F10 Profile 与规则 | ✅ | Profile 存储 + 图形化规则编辑器 + 扫描器开关；`test/custom_rule_editor_test.dart`、`test/scan_profile_store_test.dart` | 规则只能手写匹配式，无预置模板库 |
 
 ## 3. 真实样本证据
@@ -210,3 +210,20 @@ IPA 不携带 `Podfile.lock`，嵌套 framework 的 Info.plist 也没有 pod 名
 
 新增测试覆盖：匹配策略（严重度排序、未知版本跳过、同漏洞去重、已修复不报）、
 CLI 三生态命中与「不传 --vuln 时无键」、reader 在 `apk_parser` 内的 7 条。
+
+## 16. 报告 schema v16（2026-11-29 晚）
+
+| 变更 | 说明 |
+| --- | --- |
+| 新增顶层 `vulnerabilities` | `{database:{source,loaded,entries}, componentCount, hits[]}`；未执行时整键不出现 |
+| CLI `--vuln` 接入 `--format report` | 与 GUI 导出同一形状；契约 `docs/contracts/analysis-report-v16.schema.json` |
+| Markdown | 新增「离线漏洞匹配」小节；库未导入或零命中时都写明「不是结论」 |
+
+复核：根 **2,138 passed / 21 skipped**；`analysis_model` 207、`apk_parser` 326+1、`app_analysis` 27；
+`flutter analyze` 0 issue；golden 重新生成（v16，未导入库故不含 `vulnerabilities`）。
+
+顺手修掉的问题：
+- 契约 v16 最初在**根**写了 `const: 16`（把整个报告约束成数字），校验器报「$: 应为常量 16」；
+  正确位置是 `properties.reportSchemaVersion.const`。
+- `packages/app_analysis/test/report_alignment_test.dart` 是误放进包里的 GUI 测试（引用 `apk_info_tool`），
+  包内无法编译且长期让 `dart test` 变红，已删除（根测试已覆盖同一断言）。

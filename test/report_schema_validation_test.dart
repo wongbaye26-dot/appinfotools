@@ -9,9 +9,9 @@ import 'package:analysis_model/schema_validation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('golden_gui.json 通过 v15 契约校验', () {
+  test('golden_gui.json 通过 v16 契约校验', () {
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v15.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v16.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final report = jsonDecode(
       File('test/fixtures/report/golden_gui.json').readAsStringSync(),
@@ -23,7 +23,7 @@ void main() {
 
   test('校验器不是摆设：多一个未知键必须报错', () {
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v15.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v16.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final report = (jsonDecode(
             File('test/fixtures/report/golden_gui.json').readAsStringSync())

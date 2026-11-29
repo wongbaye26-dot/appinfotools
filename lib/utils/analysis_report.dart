@@ -12,6 +12,7 @@ import 'package:apk_info_tool/utils/format.dart';
 import 'package:apk_info_tool/utils/html_report.dart';
 import 'package:apk_info_tool/utils/detail_renderer.dart';
 import 'package:apk_info_tool/utils/report_extras.dart';
+import 'package:apk_info_tool/utils/vulnerability_scanner.dart';
 import 'package:apk_info_tool/utils/field_value_text.dart';
 import 'package:apk_parser/apk_parser.dart'
     show LibraryGroup, LibraryHit, LibraryReport, NativeLibraryEntry;
@@ -71,6 +72,7 @@ class AnalysisReport {
         _librariesSection(sb, t, extras?.libraries);
       }
       _sbomSection(sb, t, extras?.components);
+      _vulnerabilitySection(sb, t, extras?.vulnerabilities);
       // 敏感信息：任何平台都可能有（iOS 的配置 plist / 打包进去的脚本）。
       _secretsSection(sb, t, extras?.secrets);
       _dispositionsSection(sb, t, extras?.dispositions);
@@ -1100,6 +1102,47 @@ class AnalysisReport {
   ///（比对了几个、有几个不一致、有没有没查到的）。
   /// 敏感信息小节。**只写脱敏值与指纹**：报告会被导出、归档、发给别人，
   /// 明文一旦写进来就再也收不回去。
+  /// 离线漏洞匹配。
+  ///
+  /// 只写「查过」的结论：`null` 时整节不出现（调用方不传就是不查）。
+  /// 库条数为 0 时也要说清楚是「库里没有」而不是「包是干净的」。
+  static void _vulnerabilitySection(
+    StringBuffer sb,
+    Translations t,
+    VulnerabilityScanReport? report,
+  ) {
+    if (report == null) return;
+    sb
+      ..writeln()
+      ..writeln('## ${t.vuln.title}')
+      ..writeln()
+      ..writeln(
+        t.vuln.checked_components(
+          checked: report.componentCount,
+          database: report.vulnerabilityCount,
+        ),
+      );
+    if (report.hits.isEmpty) {
+      sb
+        ..writeln()
+        ..writeln(t.vuln.none_found)
+        ..writeln()
+        ..writeln('> ${t.vuln.none_found_hint}');
+      return;
+    }
+    sb
+      ..writeln()
+      ..writeln('| ID | ${t.vuln.title} | severity | coordinate |')
+      ..writeln('| --- | --- | --- | --- |');
+    for (final hit in report.hits) {
+      final summary =
+          (hit.match.vulnerability.summary ?? '—').replaceAll('|', r'\|');
+      sb.writeln(
+        '| ${hit.match.vulnerability.id} | $summary | ${hit.severity} | `${hit.coordinate}` |',
+      );
+    }
+  }
+
   static void _secretsSection(
     StringBuffer sb,
     Translations t,
@@ -3210,6 +3253,32 @@ class AnalysisReport {
                   'purl': component.purl,
                   if (component.licenses.isNotEmpty)
                     'licenses': component.licenses,
+                },
+            ],
+          },
+
+      if (!securityOnly)
+        if (extras?.vulnerabilities case final vulns?)
+          'vulnerabilities': {
+            'database': {
+              'source': 'osv',
+              'loaded': vulns.databaseLoaded,
+              'entries': vulns.vulnerabilityCount,
+            },
+            'componentCount': vulns.componentCount,
+            'hits': [
+              for (final hit in vulns.hits)
+                {
+                  'id': hit.match.vulnerability.id,
+                  'aliases': hit.match.vulnerability.aliases,
+                  'summary': hit.match.vulnerability.summary,
+                  'severity': hit.severity,
+                  'cvssVector': hit.match.vulnerability.cvssVector,
+                  'cvssType': hit.match.vulnerability.cvssType,
+                  'purl': hit.match.purl,
+                  'version': hit.match.version,
+                  'coordinate': hit.coordinate,
+                  'ecosystem': hit.ecosystem,
                 },
             ],
           },

@@ -36,7 +36,7 @@ void main() {
       extras: extras,
     );
     final map = jsonDecode(json) as Map<String, dynamic>;
-    expect(map['reportSchemaVersion'], 15);
+    expect(map['reportSchemaVersion'], 16);
     expect(map['dispositions'], {
       'v1:abc': 'false_positive',
       'v1:def': 'accepted',

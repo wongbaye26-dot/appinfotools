@@ -14,7 +14,7 @@ void main() {
     final schema =
         jsonDecode(
               File(
-                '../../docs/contracts/analysis-report-v15.schema.json',
+                '../../docs/contracts/analysis-report-v16.schema.json',
               ).readAsStringSync(),
             )
             as Map<String, dynamic>;

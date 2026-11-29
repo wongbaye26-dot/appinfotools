@@ -126,7 +126,7 @@ it is not implemented.
   On Windows the app writes the registry itself (`HKCU`, no admin rights needed); on macOS it explains
   how to set it in Finder's *Get Info → Open with*, because macOS has no such settings pane and this
   project does not pretend otherwise
-- **Export** — analysis report (Markdown / JSON / HTML, schema v15 with permission grades, library identification, in-package certificate fields and `{code, text}` limitations), app icons (PNG / SVG / original file)
+- **Export** — analysis report (Markdown / JSON / HTML, schema v16 with permission grades, library identification, in-package certificate fields, `{code, text}` limitations and offline vulnerability matches), app icons (PNG / SVG / original file)
 - **Rename** — rename by app name, or name + version
 - **Light/dark themes** and a multilingual UI
 
@@ -281,7 +281,7 @@ dart run bin/appinfotool_cli.dart <package path> [options]
 
 | Option | Meaning |
 | --- | --- |
-| `--format <fmt>` | `json` (default, `appinfotool.cli.v1`), `report` (same schema v15 as the GUI), `sarif` (2.1.0), `markdown`, `cyclonedx` (1.5), `spdx` (2.3) |
+| `--format <fmt>` | `json` (default, `appinfotool.cli.v1`), `report` (same schema v16 as the GUI), `sarif` (2.1.0), `markdown`, `cyclonedx` (1.5), `spdx` (2.3) |
 | `--out <path>` | Write to a file instead of stdout |
 | `--rules <path>` | LibChecker rules JSON; defaults to `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | Also scan text entries for secrets (AWS keys, private keys, JWTs). Only redacted values are written |

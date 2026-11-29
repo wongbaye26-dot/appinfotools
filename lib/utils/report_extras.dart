@@ -6,6 +6,7 @@ import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/component_catalog.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
 import 'package:apk_info_tool/utils/secret_scan_service.dart';
+import 'package:apk_info_tool/utils/vulnerability_scanner.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 
 /// 报告里「界面能看到、JSON 里没有」的那部分事实。
@@ -24,6 +25,7 @@ class ReportExtras {
     this.components,
     this.certificates,
     this.dispositions,
+    this.vulnerabilities,
   });
 
   /// 误报处置：发现指纹 → 结论（accepted / false_positive / wont_fix）。
@@ -49,11 +51,18 @@ class ReportExtras {
   /// 空数组表示**读了、一个证书都没有** —— 这两种情况在报告里必须分开。
   final List<CertificateFact>? certificates;
 
+  /// 离线漏洞匹配结果。`null` 表示**没做**（未导入库或调用方没要求），
+  /// 报告里整键不出现；空 hits + databaseLoaded 表示「查了，没有命中」。
+  ///
+  /// 这两种情况必须分开：把「没查」写成空数组，读者会当成「确认没有漏洞」。
+  final VulnerabilityScanReport? vulnerabilities;
+
   bool get isEmpty =>
       permissions == null &&
       libraries == null &&
       components == null &&
-      certificates == null;
+      certificates == null &&
+      vulnerabilities == null;
 
   /// 采集报告需要的异步数据。
   ///
@@ -66,6 +75,7 @@ class ReportExtras {
     bool includeLibraries = true,
     bool includeSecrets = true,
     Map<String, String>? dispositions,
+    bool includeVulnerabilities = true,
   }) async {
     final android = result.android;
 
@@ -129,6 +139,18 @@ class ReportExtras {
       }
     }
 
+    VulnerabilityScanReport? vulnerabilities;
+    if (includeVulnerabilities && archivePath != null) {
+      try {
+        final report = await VulnerabilityScanner.scanPackage(archivePath);
+        // 库没导入时 scanPackage 也会返回 databaseLoaded=false 的报告；
+        // 这种情况不写进报告，避免空 hits 被读成「确认无漏洞」。
+        if (report.databaseLoaded) vulnerabilities = report;
+      } catch (e) {
+        log.warning('report extras: vulnerability scan failed: $e');
+      }
+    }
+
     return ReportExtras(
       permissions: permissions,
       libraries: libraries,
@@ -136,6 +158,7 @@ class ReportExtras {
       certificates: _certificatesOf(result),
       secrets: secrets,
       dispositions: dispositions,
+      vulnerabilities: vulnerabilities,
     );
   }
 

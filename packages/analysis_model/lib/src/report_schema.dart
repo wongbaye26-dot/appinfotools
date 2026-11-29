@@ -7,8 +7,8 @@
 /// 仍由各自的引擎负责。
 abstract final class ReportSchema {
   /// 当前报告 schema 版本。改字段语义时必须同时更新契约文件
-  /// `docs/contracts/analysis-report-v15.schema.json`。
-  static const int version = 15;
+  /// `docs/contracts/analysis-report-v16.schema.json`。
+  static const int version = 16;
 
   /// 契约里声明过的顶层键（GUI 全量；CLI 只产出其中一部分）。
   static const Set<String> topLevelKeys = {
@@ -35,6 +35,7 @@ abstract final class ReportSchema {
     'secrets',
     'dispositions',
     'sbom',
+    'vulnerabilities',
   };
 
   /// CLI 额外追加的顶层键（GUI 把这两项放在 `application` 里）。

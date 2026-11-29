@@ -1,4 +1,4 @@
-// schema v15：报告写入 SBOM 组件（可跨次比较的归一化身份）。
+// schema v16：报告写入 SBOM 组件与离线漏洞（可跨次比较的归一化身份）。
 
 import 'dart:convert';
 
@@ -46,7 +46,7 @@ void main() {
       generatedAt: DateTime.utc(2026, 11, 28),
     );
     final map = jsonDecode(json) as Map<String, dynamic>;
-    expect(map['reportSchemaVersion'], 15);
+    expect(map['reportSchemaVersion'], 16);
     final sbom = map['sbom'] as Map<String, dynamic>;
     expect(sbom['componentCount'], 2);
     final components = sbom['components'] as List;

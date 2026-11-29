@@ -48,6 +48,10 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
 
   return {
     'reportSchemaVersion': guiReportSchemaVersion,
+    // 离线漏洞匹配：CLI 只有传了 --vuln 才有这块；没有就不写，
+    // 契约里它是可选的整块键。
+    if (cli['vulnerabilities'] case final vulnerabilities?)
+      'vulnerabilities': vulnerabilities,
     'generatedAt': cli['generatedAt'],
     // 与 GUI 同名同义：`fileName`/`sizeBytes`/`sha256`。此前这里叫
     // `size`/没有文件名，消费方按 GUI 文档读会拿到 null —— 形状对照测试发现的。

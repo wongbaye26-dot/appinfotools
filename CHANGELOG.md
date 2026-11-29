@@ -25,6 +25,14 @@
   - 预览对话框新增「导出条目」，整条读取后写盘（预览仍只读前 256 KiB）；失败提示
     「条目不可读或超出预算」，不猜具体原因
 
+### 报告 schema v16：收录离线漏洞匹配结果（破坏性）
+
+- `vulnerabilities` 顶层键：`{database: {source, loaded, entries}, componentCount, hits[]}`。
+  未导入漏洞库或未执行匹配时**整键不出现**（不是空数组），避免被读成「确认无漏洞」。
+- CLI `--vuln <file>` 的结果会原样进入 `--format report`；GUI 导出时若已有离线库也会带上。
+- Markdown 新增「离线漏洞匹配」小节；库未导入时写明「不是结论」。
+- 匹配策略下沉到 `analysis_model`（`matchVulnerabilityCoordinates`），npm/PyPI 读取下沉到 `apk_parser`。
+
 ### 报告 schema v15：limitations 改为 `{code, text}`
 
 - `limitations` 从字符串数组改为对象数组，两端（GUI / CLI）从此同形：消费方可以按

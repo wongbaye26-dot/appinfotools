@@ -6,17 +6,17 @@ import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('v15 报告契约与常量版本一致（含 SBOM 组件）', () {
-    expect(AnalysisReport.reportSchemaVersion, 15);
+  test('v16 报告契约与常量版本一致（含 SBOM 组件）', () {
+    expect(AnalysisReport.reportSchemaVersion, 16);
     // GUI、CLI 与共享常量必须是同一个版本号。
-    expect(ReportSchema.version, 15);
+    expect(ReportSchema.version, 16);
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v15.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v16.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final props = schema['properties'] as Map<String, dynamic>;
     expect(
       (props['reportSchemaVersion'] as Map<String, dynamic>)['const'],
-      15,
+      16,
     );
     expect(props.containsKey('analysisRun'), isTrue);
     expect(props.containsKey('findings'), isTrue);
@@ -43,7 +43,7 @@ void main() {
 
   test('契约里声明的顶层键都在 ReportSchema 的清单里', () {
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v15.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v16.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final declared = (schema['properties'] as Map<String, dynamic>).keys;
     expect(ReportSchema.contractKeys, containsAll(declared));
