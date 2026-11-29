@@ -85,7 +85,18 @@ jobs:
         #
         # 用 `-co` 而不是只有 `-c`：新增但还没 `git add` 的文件同样要被检查。
         # 只用 `-c` 时新文件会被漏掉，本地跑门禁会通过、CI 才报错。
-        run: dart format --output=none --set-exit-if-changed $(git ls-files -co --exclude-standard '*.dart')
+        run: |
+          set +e
+          output=$(dart format --output=none --set-exit-if-changed $(git ls-files -co --exclude-standard '*.dart') 2>&1)
+          status=$?
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ]; then
+            # job 日志对匿名读者是 403，只有 annotation 可读：把「哪些文件需要
+            # dart format」写进 annotation，否则失败只剩一句 exit code 1。
+            changed=$(printf '%s' "$output" | grep '^Changed ' | sed 's/^Changed //' | head -n 20 | tr '\n' ' ')
+            echo "::error::format check failed (dart format needed): $changed"
+            exit "$status"
+          fi
 
       - name: Analyze
         run: flutter analyze --fatal-infos --fatal-warnings
