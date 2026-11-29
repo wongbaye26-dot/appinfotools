@@ -26,6 +26,65 @@ class SbomComponent {
   });
 }
 
+/// SBOM 里的一条漏洞（CycloneDX `vulnerabilities[]` 的输入）。
+///
+/// 只带**清单能表达**的字段：严重度、描述、CVSS、受影响的组件引用。
+/// 没有 CVSS 分数就不写 `ratings.score` —— 用严重度字符串猜分数会让
+/// 消费方把它当成真实评分。
+class SbomVulnerability {
+  const SbomVulnerability({
+    required this.id,
+    required this.purl,
+    this.version,
+    this.summary,
+    this.severity,
+    this.cvssVector,
+    this.aliases = const [],
+  });
+
+  final String id;
+  final String purl;
+  final String? version;
+  final String? summary;
+  final String? severity;
+  final String? cvssVector;
+  final List<String> aliases;
+
+  /// CycloneDX 用 `affects[].ref` 指向 component 的 `bom-ref`。
+  String get ref => version == null ? purl : '$purl@$version';
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'source': {'name': 'AppInfoTool offline OSV'},
+        if (summary != null) 'description': summary,
+        if (severity != null)
+          'ratings': [
+            {
+              'severity': _severity(severity!),
+              if (cvssVector != null) 'vector': cvssVector,
+              'method': 'other',
+            },
+          ],
+        if (aliases.isNotEmpty)
+          'properties': [
+            for (final alias in aliases)
+              {'name': 'appinfotool:alias', 'value': alias},
+          ],
+        'affects': [
+          {'ref': ref},
+        ],
+      };
+
+  /// CycloneDX 的严重度枚举不接受 `moderate`；映射到 `medium`。
+  static String _severity(String raw) => switch (raw.toLowerCase()) {
+        'critical' => 'critical',
+        'high' => 'high',
+        'moderate' || 'medium' => 'medium',
+        'low' => 'low',
+        _ => 'unknown',
+      };
+}
+
 class CycloneDxBuilder {
   static const String specVersion = '1.5';
 
@@ -39,6 +98,7 @@ class CycloneDxBuilder {
     String? toolVersion,
     DateTime? timestamp,
     String? serialNumber,
+    List<SbomVulnerability> vulnerabilities = const [],
   }) {
     final at = (timestamp ?? DateTime.now()).toUtc();
     final appRef = packageName == null
@@ -75,6 +135,10 @@ class CycloneDxBuilder {
             {'name': 'appinfotool:packageSha256', 'value': packageSha256},
         ],
       },
+      if (vulnerabilities.isNotEmpty)
+        'vulnerabilities': [
+          for (final vulnerability in vulnerabilities) vulnerability.toJson(),
+        ],
       'components': [
         for (final component in components)
           () {

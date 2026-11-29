@@ -15,6 +15,35 @@ class CliSbom {
 
   static const String toolVersion = '0.1.0';
 
+  /// 把 CLI 结果里的 `vulnerabilities.hits` 转成 CycloneDX 漏洞条目。
+  ///
+  /// 只在 `--vuln` 真的跑过时才有内容；`database.loaded == false` 时
+  /// 上层不会写出这个键，这里也就拿到 null。
+  static List<SbomVulnerability> vulnerabilitiesFrom(
+    Map<String, dynamic> json,
+  ) {
+    final block = json['vulnerabilities'];
+    if (block is! Map) return const [];
+    final hits = block['hits'];
+    if (hits is! List) return const [];
+    return [
+      for (final hit in hits)
+        if (hit is Map)
+          SbomVulnerability(
+            id: hit['id']?.toString() ?? 'unknown',
+            purl: hit['purl']?.toString() ?? '',
+            version: hit['version']?.toString(),
+            summary: hit['summary']?.toString(),
+            severity: hit['severity']?.toString(),
+            cvssVector: hit['cvssVector']?.toString(),
+            aliases: [
+              for (final alias in (hit['aliases'] as List?) ?? const [])
+                alias.toString(),
+            ],
+          ),
+    ];
+  }
+
   /// 从 CLI 结果里的库识别分组提炼组件。
   static List<SbomComponent> componentsFrom(Map<String, dynamic> json) {
     final libraries = json['libraries'];
@@ -59,6 +88,7 @@ class CliSbom {
       packageName: info.packageName,
       packageSha256: info.sha256,
       components: componentsFrom(json),
+      vulnerabilities: vulnerabilitiesFrom(json),
       toolVersion: toolVersion,
       timestamp: _timestamp(json),
     );

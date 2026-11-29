@@ -49,4 +49,39 @@ void main() {
     final bom = jsonDecode(CliSbom.cyclonedx(empty)) as Map;
     expect(bom['components'], isEmpty);
   });
+
+  test('有漏洞命中时 CycloneDX 带上 vulnerabilities', () {
+    final json = <String, dynamic>{
+      'application': {
+        'appName': 'demo',
+        'version': '1.0',
+        'packageId': 'com.example.demo',
+      },
+      'libraries': {'native': [], 'components': [], 'dex': []},
+      'vulnerabilities': {
+        'database': {'source': 'osv', 'entries': 1},
+        'componentCount': 1,
+        'hits': [
+          {
+            'id': 'GHSA-1',
+            'summary': 'proto pollution',
+            'severity': 'high',
+            'cvssVector': 'CVSS:3.1/AV:N',
+            'purl': 'pkg:npm/lodash',
+            'version': '4.17.20',
+            'coordinate': 'lodash@4.17.20',
+            'ecosystem': 'npm',
+            'aliases': ['CVE-2020-8203'],
+          },
+        ],
+      },
+    };
+    final bom = jsonDecode(CliSbom.cyclonedx(json)) as Map<String, dynamic>;
+    final vulns = bom['vulnerabilities'] as List;
+    expect((vulns.single as Map)['id'], 'GHSA-1');
+    expect(
+      ((vulns.single as Map)['affects'] as List).single['ref'],
+      'pkg:npm/lodash@4.17.20',
+    );
+  });
 }

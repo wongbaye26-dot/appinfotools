@@ -5,10 +5,11 @@
 // 那部分依赖 `apk_parser`，不适合放进平台中立的 model 包。
 
 import 'package:analysis_model/analysis_model.dart'
-    show Component, CycloneDxBuilder, SbomComponent;
+    show Component, CycloneDxBuilder, SbomComponent, SbomVulnerability;
 import 'package:apk_parser/apk_parser.dart';
 
-export 'package:analysis_model/analysis_model.dart' show SbomComponent;
+export 'package:analysis_model/analysis_model.dart'
+    show SbomComponent, SbomVulnerability;
 
 class SbomBuilder {
   static const String specVersion = CycloneDxBuilder.specVersion;
@@ -65,12 +66,14 @@ class SbomBuilder {
     String? packageName,
     String? packageSha256,
     String? toolVersion,
+    List<SbomVulnerability> vulnerabilities = const [],
     DateTime? timestamp,
     String? serialNumber,
   }) =>
       CycloneDxBuilder.buildCycloneDx(
         appName: appName,
         components: components,
+        vulnerabilities: vulnerabilities,
         appVersion: appVersion,
         packageName: packageName,
         packageSha256: packageSha256,

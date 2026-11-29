@@ -1,5 +1,6 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
-import 'package:analysis_model/analysis_model.dart' show Component;
+import 'package:analysis_model/analysis_model.dart'
+    show Component, SbomVulnerability;
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:apk_info_tool/utils/report_exporter.dart';
@@ -151,6 +152,21 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
             packageName: widget.analysis.packageId.value,
             packageSha256: widget.analysis.sha256.value,
             components: SbomBuilder.fromComponents(components),
+            // 漏洞只在真的跑过匹配时才有；空列表就不写 CycloneDX 的
+            // `vulnerabilities` 键，避免被读成「已检查且无漏洞」。
+            vulnerabilities: [
+              for (final hit in extras?.vulnerabilities?.hits ?? const [])
+                if (hit.match.purl.isNotEmpty)
+                  SbomVulnerability(
+                    id: hit.match.vulnerability.id,
+                    purl: hit.match.purl,
+                    version: hit.match.version,
+                    summary: hit.match.vulnerability.summary,
+                    severity: hit.severity,
+                    cvssVector: hit.match.vulnerability.cvssVector,
+                    aliases: hit.match.vulnerability.aliases,
+                  ),
+            ],
             timestamp: now,
           ),
         ),

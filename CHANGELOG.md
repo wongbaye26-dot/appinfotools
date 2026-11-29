@@ -25,6 +25,12 @@
   - 预览对话框新增「导出条目」，整条读取后写盘（预览仍只读前 256 KiB）；失败提示
     「条目不可读或超出预算」，不猜具体原因
 
+### SBOM 收录漏洞（CycloneDX 1.5）
+
+- `CycloneDxBuilder.buildCycloneDx` 新增可选 `vulnerabilities`；`affects[].ref` 指向组件 `bom-ref`（`purl@version`）。
+- CLI `--format cyclonedx` 在 `--vuln` 跑了匹配时写入 `vulnerabilities[]`；SPDX 2.3 没有漏洞模型，不伪造。
+- GUI 的「导出 SBOM」同样带入当前离线库的命中；未执行匹配时不写该键。
+
 ### 报告 schema v16：收录离线漏洞匹配结果（破坏性）
 
 - `vulnerabilities` 顶层键：`{database: {source, loaded, entries}, componentCount, hits[]}`。

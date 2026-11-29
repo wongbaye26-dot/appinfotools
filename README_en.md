@@ -281,7 +281,7 @@ dart run bin/appinfotool_cli.dart <package path> [options]
 
 | Option | Meaning |
 | --- | --- |
-| `--format <fmt>` | `json` (default, `appinfotool.cli.v1`), `report` (same schema v16 as the GUI), `sarif` (2.1.0), `markdown`, `cyclonedx` (1.5), `spdx` (2.3) |
+| `--format <fmt>` | `json` (default, `appinfotool.cli.v1`), `report` (same schema v16 as the GUI), `sarif` (2.1.0), `markdown`, `cyclonedx` (1.5, `--vuln` hits become `vulnerabilities[]`), `spdx` (2.3, no vulnerability section) |
 | `--out <path>` | Write to a file instead of stdout |
 | `--rules <path>` | LibChecker rules JSON; defaults to `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | Also scan text entries for secrets (AWS keys, private keys, JWTs). Only redacted values are written |

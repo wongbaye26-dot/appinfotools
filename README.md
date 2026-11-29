@@ -282,7 +282,7 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 
 | 选项 | 说明 |
 | --- | --- |
-| `--format <fmt>` | `json`（默认，`appinfotool.cli.v1`）、`report`（与 GUI 报告同一 schema v16）、`sarif`（2.1.0）、`markdown`、`cyclonedx`（1.5）、`spdx`（2.3） |
+| `--format <fmt>` | `json`（默认，`appinfotool.cli.v1`）、`report`（与 GUI 报告同一 schema v16）、`sarif`（2.1.0）、`markdown`、`cyclonedx`（1.5，`--vuln` 结果写入 `vulnerabilities[]`）、`spdx`（2.3，不含漏洞） |
 | `--out <路径>` | 写入文件；缺省输出到 stdout |
 | `--rules <路径>` | LibChecker 规则 JSON；缺省按当前目录 / 可执行文件位置探测 `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | 额外扫描文本条目里的敏感信息（AWS/私钥/JWT 等）。**只写脱敏值**，明文不进入结果 |
