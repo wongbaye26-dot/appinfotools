@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.0-rc.3 — 2026-11-29（候选版 3）
+
+修 rc.2 发布页缺少「门禁覆盖范围」声明的问题：那个警告段读的是
+`APPINFOTOOL_SAMPLES`，而 create-release job 根本不下载样本，条件永远为假，
+于是 rc.1/rc.2 的正文里都没有这句话（rc.2 正文只有 CHANGELOG 里提到）。现在由
+external-samples job 通过 step output 传出实际覆盖平台，发布正文按 `android` /
+`android,ios` / `none` 三种情况分别声明。
+
+- CI：external-samples 的 gate 步骤输出 `platforms`，create-release 用它写发布正文；
+  三种分支已用 shell 模拟验证（android 出「只覆盖 Android」、none 出「未执行门禁」、
+  android,ios 不出警告）。
+
 ## 3.0.0-rc.2 — 2026-11-29（候选版 2）
 
 在 rc.1 基础上修 CI 与真实样本暴露的问题，并补上实机验收脚本。仍是候选版：

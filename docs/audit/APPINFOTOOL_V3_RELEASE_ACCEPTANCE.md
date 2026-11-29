@@ -264,3 +264,10 @@ CLI 三生态命中与「不传 --vuln 时无键」、reader 在 `apk_parser` �
 
 **判定：仍是候选版（prerelease）。** §11 的三项外部条件未满足前不打正式版：
 Windows/Linux 实机验收记录、iOS 真机安装验证、真实 `.ipa` 进入 CI 门禁。
+
+## 19. 3.0.0-rc.3（候选版 3）
+
+仅修发布说明的覆盖范围声明：rc.1/rc.2 的正文里没有「门禁只覆盖 Android」，
+因为警告段读的 `APPINFOTOOL_SAMPLES` 在 create-release job 里为空。现在由
+external-samples 的 step output 传递实际平台，发布正文按 `android`、`android,ios`、
+`none` 三种情况分别声明。分析能力与 rc.2 相同，判定仍为**候选版**。

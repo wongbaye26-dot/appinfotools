@@ -184,6 +184,10 @@ jobs:
     name: External samples (needs APPINFOTOOL_SAMPLES)
     needs: quality
     runs-on: ubuntu-latest
+    # 把「本次门禁覆盖哪些平台」传给 create-release：发布正文要据此写清
+    # 覆盖范围，而 release job 里既没有样本目录、也不该为了写一句话再下一次样本。
+    outputs:
+      sample_platforms: ${{ steps.gate.outputs.platforms }}
     env:
       APPINFOTOOL_SAMPLES: ${{ vars.APPINFOTOOL_SAMPLES }}
       APPINFOTOOL_SAMPLES_ARCHIVE_URL: ${{ secrets.APPINFOTOOL_SAMPLES_ARCHIVE_URL }}
@@ -276,8 +280,10 @@ jobs:
           PY
 
       - name: Require samples or explicit exemption
+        id: gate
         # 没有样本时不能静默绿。普通分支显式警告后跳过；tag 直接阻断，
         # 除非仓库变量 APPINFOTOOL_ALLOW_NO_SAMPLES=1 明确豁免。
+        # 输出 `platforms` 给 create-release 写进发布正文（见 job 级 outputs）。
         run: |
           set -euo pipefail
           if [ -n "${APPINFOTOOL_SAMPLES:-}" ]; then
@@ -292,9 +298,11 @@ jobs:
             # iOS；否则显式写清"本次不覆盖 iOS"，让门禁范围可见。
             if compgen -G "${APPINFOTOOL_SAMPLES}/*.ipa" >/dev/null 2>&1; then
               echo "APPINFOTOOL_REQUIRED_SAMPLE_PLATFORMS=android,ios" >> "$GITHUB_ENV"
+              echo "platforms=android,ios" >> "$GITHUB_OUTPUT"
               echo "::notice::真实样本已配置（Android + iOS）：${APPINFOTOOL_SAMPLES}"
             else
               echo "APPINFOTOOL_REQUIRED_SAMPLE_PLATFORMS=android" >> "$GITHUB_ENV"
+              echo "platforms=android" >> "$GITHUB_OUTPUT"
               echo "::warning title=本次门禁不含 iOS 样本::\
           样本目录里没有 .ipa，真实样本门禁只覆盖 Android；\
           iOS 端到端安装/解析仍未在 CI 验证。"
@@ -1077,6 +1085,11 @@ jobs:
 
       - name: Build changelog from git log
         id: changelog
+        env:
+          # 由 external-samples 的 gate 步骤传出：android / android,ios / none / unknown。
+          # 不直接读 APPINFOTOOL_SAMPLES —— 这个 job 不下载样本，读到的永远是空，
+          # 于是 rc.1 的警告段一次都没打印出来过。
+          SAMPLE_PLATFORMS: ${{ needs.external-samples.outputs.sample_platforms }}
         # 用 `git log` 自己拼，不用外部的 changelog-builder action —— 实测那个在
         # **首个 release（此前没有任何 tag）**时输出是空的，发布页上只剩一段空白。
         # 自己拼还有一个好处：规则看得见、可改，不用去翻第三方文档。
@@ -1124,12 +1137,20 @@ jobs:
           }
 
           {
-            # 样本门禁只覆盖 Android 时，发布正文必须说清楚 —— 门禁的
-            # ::warning 只出现在 annotations 里，下载 release 的人看不到。
-            if [ -n "${APPINFOTOOL_SAMPLES:-}" ] \
-               && ! find "$APPINFOTOOL_SAMPLES" -type f -name '*.ipa' | grep -q .; then
-              printf '> **真实样本门禁本次只覆盖 Android**：样本目录里没有 .ipa，iOS 端到端（解析 / 安装 / 签名）未在 CI 验证。\n\n'
-            fi
+            # 样本门禁的覆盖范围必须写进正文 —— 门禁的 ::warning 只出现在
+            # annotations 里，下载 release 的人看不到。
+            case "${SAMPLE_PLATFORMS:-unknown}" in
+              android,ios) : ;;
+              android)
+                printf '> **真实样本门禁本次只覆盖 Android**：样本目录里没有 .ipa，iOS 端到端（解析 / 安装 / 签名）未在 CI 验证。\n\n'
+                ;;
+              none)
+                printf '> **本次发布未执行真实样本门禁**：没有配置样本，门禁按豁免跳过（见构建日志）。\n\n'
+                ;;
+              *)
+                printf '> **本次发布未执行真实样本门禁**：没有配置样本，门禁按豁免跳过（见构建日志）。\n\n'
+                ;;
+            esac
             printf '## 更新内容\n\n'
             emit_typed '新功能' 'feat'
             emit_typed '修复' 'fix'
