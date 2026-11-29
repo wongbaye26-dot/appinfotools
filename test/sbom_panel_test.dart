@@ -4,12 +4,21 @@ import 'package:apk_info_tool/widgets/sbom_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Component _component(String name, {String? version}) {
+Component _component(
+  String name, {
+  String? version,
+  ComponentIdentificationMethod? identification,
+  ComponentConfidence confidence = ComponentConfidence.unknown,
+  List<String> sources = const [],
+}) {
   return Component.create(
     name: name,
     ecosystem: ComponentEcosystem.generic,
     platform: ComponentPlatform.android,
     version: version,
+    identification: identification,
+    confidence: confidence,
+    sourceArtifacts: sources,
   );
 }
 
@@ -44,6 +53,37 @@ void main() {
     expect(find.text('4.16.0'), findsOneWidget);
     expect(find.textContaining('pkg:generic/Glide@4.16.0'), findsOneWidget);
     expect(find.text('OkHttp'), findsOneWidget);
+    // 没有识别数据时显示占位符，不臆造「规则匹配」。
+    expect(find.text('— · ${t.sbom_ui.confidence_unknown}'), findsNWidgets(2));
+  });
+
+  testWidgets('识别方式与置信度来自模型字段', (tester) async {
+    await pump(tester, [
+      _component(
+        'Glide',
+        version: '4.16.0',
+        identification: ComponentIdentificationMethod.ruleMatch,
+        confidence: ComponentConfidence.low,
+        sources: ['classes.dex'],
+      ),
+      _component(
+        'Firebase',
+        identification: ComponentIdentificationMethod.frameworkBundle,
+        confidence: ComponentConfidence.high,
+      ),
+    ]);
+
+    expect(
+      find.text('${t.sbom_ui.method_rule_match} · ${t.sbom_ui.confidence_low}'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('${t.sbom_ui.method_framework_bundle} · '
+          '${t.sbom_ui.confidence_high}'),
+      findsOneWidget,
+    );
+    // 来源路径放在 tooltip 里。
+    expect(find.byTooltip('classes.dex'), findsOneWidget);
   });
 
   testWidgets('过滤与空态', (tester) async {

@@ -6,7 +6,9 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 /// SBOM 组件清单（GUI 侧）。
 ///
 /// 之前只有 CLI 能导出 CycloneDX / SPDX，界面里看不到组件是什么、版本从哪
-/// 来的。这里把同一份 `Component` 列表画出来：名称、版本、purl、识别方式，
+/// 来的。这里把同一份 `Component` 列表画出来：名称、版本、识别方式与置信度、
+/// purl。识别方式是**已有数据**（`identification`/`confidence`/`sourceArtifacts`），
+/// 不是猜的；许可证字段目前没有任何目录会填，所以不做许可证列。
 /// 导出仍走「导出报告」对话框，避免两套导出逻辑。
 class SbomPanel extends StatefulWidget {
   const SbomPanel({super.key, required this.components});
@@ -136,6 +138,10 @@ class _SbomPanelState extends State<SbomPanel> {
                     child: Text(t.sbom_ui.column_version,
                         style: _headerStyle(theme))),
                 Expanded(
+                    flex: 3,
+                    child: Text(t.sbom_ui.column_source,
+                        style: _headerStyle(theme))),
+                Expanded(
                     flex: 6,
                     child: Text(t.sbom_ui.column_purl,
                         style: _headerStyle(theme))),
@@ -178,6 +184,10 @@ class _SbomPanelState extends State<SbomPanel> {
                       ),
                     ),
                     Expanded(
+                      flex: 3,
+                      child: _SourceCell(component: component, t: t),
+                    ),
+                    Expanded(
                       flex: 6,
                       child: SelectableText(
                         component.purl ?? '—',
@@ -206,9 +216,95 @@ class _SbomPanelState extends State<SbomPanel> {
     );
   }
 
+  static String methodLabel(
+      Translations t, ComponentIdentificationMethod method) {
+    switch (method) {
+      case ComponentIdentificationMethod.ruleMatch:
+        return t.sbom_ui.method_rule_match;
+      case ComponentIdentificationMethod.frameworkBundle:
+        return t.sbom_ui.method_framework_bundle;
+      case ComponentIdentificationMethod.manifestName:
+        return t.sbom_ui.method_manifest_name;
+      case ComponentIdentificationMethod.mavenPom:
+        return t.sbom_ui.method_maven_pom;
+      case ComponentIdentificationMethod.dexPackage:
+        return t.sbom_ui.method_dex_package;
+      case ComponentIdentificationMethod.nativeLibrary:
+        return t.sbom_ui.method_native_library;
+      case ComponentIdentificationMethod.componentClass:
+        return t.sbom_ui.method_component_class;
+      case ComponentIdentificationMethod.userImport:
+        return t.sbom_ui.method_user_import;
+    }
+  }
+
+  static String confidenceLabel(
+      Translations t, ComponentConfidence confidence) {
+    switch (confidence) {
+      case ComponentConfidence.high:
+        return t.sbom_ui.confidence_high;
+      case ComponentConfidence.medium:
+        return t.sbom_ui.confidence_medium;
+      case ComponentConfidence.low:
+        return t.sbom_ui.confidence_low;
+      case ComponentConfidence.unknown:
+        return t.sbom_ui.confidence_unknown;
+    }
+  }
+
   TextStyle _headerStyle(ThemeData theme) =>
       theme.textTheme.labelSmall!.copyWith(
         letterSpacing: 0.6,
         color: theme.colorScheme.onSurfaceVariant,
       );
+}
+
+/// 识别方式 + 置信度。来源路径作为 tooltip，避免再把第四列塞满。
+class _SourceCell extends StatelessWidget {
+  const _SourceCell({required this.component, required this.t});
+
+  final Component component;
+  final Translations t;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final method = component.identification;
+    final label = method == null ? '—' : _SbomPanelState.methodLabel(t, method);
+    final confidence = component.confidence;
+    final color = switch (confidence) {
+      ComponentConfidence.high => theme.colorScheme.primary,
+      ComponentConfidence.medium => theme.colorScheme.tertiary,
+      ComponentConfidence.low => theme.colorScheme.onSurfaceVariant,
+      ComponentConfidence.unknown => theme.colorScheme.outline,
+    };
+
+    final cell = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            '$label · ${_SbomPanelState.confidenceLabel(t, confidence)}',
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (component.sourceArtifacts.isEmpty) return cell;
+    return Tooltip(
+      message: component.sourceArtifacts.join('\n'),
+      child: cell,
+    );
+  }
 }

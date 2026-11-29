@@ -2162,6 +2162,19 @@
     "column_version": "版本",
     "column_purl": "purl",
     "no_match": "沒有符合條件的元件。",
-    "truncated": "僅顯示前 300 筆，共 {count} 筆。"
+    "truncated": "僅顯示前 300 筆，共 {count} 筆。",
+    "column_source": "識別方式",
+    "method_rule_match": "規則比對",
+    "method_framework_bundle": "框架 Bundle",
+    "method_manifest_name": "清單名稱",
+    "method_maven_pom": "Maven POM",
+    "method_dex_package": "DEX 套件",
+    "method_native_library": "原生程式庫",
+    "method_component_class": "元件類別",
+    "method_user_import": "使用者匯入",
+    "confidence_high": "高",
+    "confidence_medium": "中",
+    "confidence_low": "低",
+    "confidence_unknown": "未知"
   }
 }

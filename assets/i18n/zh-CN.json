@@ -2162,6 +2162,19 @@
     "column_version": "版本",
     "column_purl": "purl",
     "no_match": "没有匹配的组件。",
-    "truncated": "仅显示前 300 条，共 {count} 条。"
+    "truncated": "仅显示前 300 条，共 {count} 条。",
+    "column_source": "识别方式",
+    "method_rule_match": "规则匹配",
+    "method_framework_bundle": "框架 Bundle",
+    "method_manifest_name": "清单名称",
+    "method_maven_pom": "Maven POM",
+    "method_dex_package": "DEX 包",
+    "method_native_library": "原生库",
+    "method_component_class": "组件类",
+    "method_user_import": "用户导入",
+    "confidence_high": "高",
+    "confidence_medium": "中",
+    "confidence_low": "低",
+    "confidence_unknown": "未知"
   }
 }

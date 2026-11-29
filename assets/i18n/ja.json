@@ -2162,6 +2162,19 @@
     "column_version": "バージョン",
     "column_purl": "purl（パッケージ URL）",
     "no_match": "条件に一致するコンポーネントはありません。",
-    "truncated": "先頭 300 件のみ表示（全 {count} 件）。"
+    "truncated": "先頭 300 件のみ表示（全 {count} 件）。",
+    "column_source": "識別方法",
+    "method_rule_match": "ルール一致",
+    "method_framework_bundle": "フレームワーク Bundle",
+    "method_manifest_name": "マニフェスト名",
+    "method_maven_pom": "Maven POM",
+    "method_dex_package": "DEX パッケージ",
+    "method_native_library": "ネイティブライブラリ",
+    "method_component_class": "コンポーネントクラス",
+    "method_user_import": "ユーザー読み込み",
+    "confidence_high": "高",
+    "confidence_medium": "中",
+    "confidence_low": "低",
+    "confidence_unknown": "不明"
   }
 }

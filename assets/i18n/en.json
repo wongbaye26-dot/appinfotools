@@ -2162,6 +2162,19 @@
     "column_version": "Version",
     "column_purl": "purl",
     "no_match": "No component matches the filter.",
-    "truncated": "Showing the first 300 of {count}."
+    "truncated": "Showing the first 300 of {count}.",
+    "column_source": "Identified by",
+    "method_rule_match": "Rule match",
+    "method_framework_bundle": "Framework bundle",
+    "method_manifest_name": "Manifest name",
+    "method_maven_pom": "Maven POM",
+    "method_dex_package": "DEX package",
+    "method_native_library": "Native library",
+    "method_component_class": "Component class",
+    "method_user_import": "User import",
+    "confidence_high": "High",
+    "confidence_medium": "Medium",
+    "confidence_low": "Low",
+    "confidence_unknown": "Unknown"
   }
 }
