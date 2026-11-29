@@ -1448,7 +1448,8 @@
     "security": "Security",
     "libraries": "Libraries",
     "secrets": "Secrets",
-    "call_graph": "Call graph"
+    "call_graph": "Call graph",
+    "sbom": "SBOM"
   },
   "coverage": {
     "title": "Analysis coverage",
@@ -2144,5 +2145,15 @@
     "kind_nested_app": "Nested app",
     "kind_framework": "Framework",
     "kind_dylib": "Dylib"
+  },
+  "sbom_ui": {
+    "summary": "{count} components",
+    "filter_hint": "Filter by name or purl…",
+    "hint": "Components come from rule matching; versions are inferred, not exact.",
+    "column_name": "Name",
+    "column_version": "Version",
+    "column_purl": "purl",
+    "no_match": "No component matches the filter.",
+    "truncated": "Showing the first 300 of {count}."
   }
 }

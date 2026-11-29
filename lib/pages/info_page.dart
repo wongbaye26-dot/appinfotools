@@ -62,6 +62,7 @@ import 'package:apk_info_tool/widgets/android_components_panel.dart';
 import 'package:apk_info_tool/widgets/android_libraries_panel.dart';
 import 'package:apk_info_tool/widgets/android_manifest_extras.dart';
 import 'package:apk_info_tool/widgets/android_permissions_panel.dart';
+import 'package:apk_info_tool/widgets/android_sbom_section.dart';
 import 'package:apk_info_tool/widgets/android_signature_panel.dart';
 import 'package:apk_info_tool/widgets/vulnerability_panel.dart';
 import 'package:apk_info_tool/widgets/copy_icon_button.dart';
@@ -76,6 +77,7 @@ import 'package:apk_info_tool/widgets/ios_frameworks_panel.dart';
 import 'package:apk_info_tool/widgets/ios_permissions_panel.dart';
 import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:apk_info_tool/widgets/rename_file_dialog.dart';
+import 'package:apk_info_tool/widgets/sbom_panel.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';
 import 'package:apk_info_tool/widgets/security_findings_panel.dart';
 import 'package:apk_info_tool/widgets/crypto_theft_card.dart';
@@ -1234,6 +1236,17 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         macho: ios.executable,
         bytes: machoBytes,
       ));
+    }
+
+    // SBOM 组件：来自嵌套 bundle 的真实身份（Info.plist），不是规则猜的。
+    final iosComponents = IosComponentCatalog.fromNestedBinaries(
+      ios.nestedBinaries,
+      artifactPath: fileState.filePath,
+    );
+    if (iosComponents.isNotEmpty) {
+      cards.add(_SectionHeader(
+          title: detailTabLabel(DetailTab.sbom, t), tab: DetailTab.sbom));
+      cards.add(SbomPanel(components: iosComponents));
     }
 
     // ===== 签名与授权 =====
@@ -2584,6 +2597,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         DetailTab.permissions,
         DetailTab.frameworks,
         DetailTab.libraries,
+        DetailTab.sbom,
         DetailTab.callGraph,
         DetailTab.signature,
         DetailTab.security,
@@ -2597,6 +2611,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       DetailTab.components,
       DetailTab.permissions,
       DetailTab.libraries,
+      DetailTab.sbom,
       DetailTab.security,
       DetailTab.secrets,
       DetailTab.signature,
@@ -3043,6 +3058,19 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
             title: detailTabLabel(DetailTab.libraries, t),
             tab: DetailTab.libraries),
         AndroidLibrariesSection(
+          apkPath: apkInfo.apkPath,
+          packageName: apkInfo.packageName,
+          components: apkInfo.components,
+          structure: apkInfo.structure,
+        ),
+      ],
+      if (apkInfo != null &&
+          !apkInfo.isXapk &&
+          apkInfo.archiveType != 'AAB' &&
+          ScanProfileStore.instance.isStageEnabled(ScanStage.sdk)) ...[
+        _SectionHeader(
+            title: detailTabLabel(DetailTab.sbom, t), tab: DetailTab.sbom),
+        AndroidSbomSection(
           apkPath: apkInfo.apkPath,
           packageName: apkInfo.packageName,
           components: apkInfo.components,

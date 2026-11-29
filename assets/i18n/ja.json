@@ -1336,7 +1336,8 @@
     "security": "セキュリティ",
     "libraries": "ライブラリ",
     "secrets": "機密情報",
-    "call_graph": "呼び出し関係"
+    "call_graph": "呼び出し関係",
+    "sbom": "SBOM（構成部品表）"
   },
   "coverage": {
     "all_covered": "該当するすべての項目が完全にカバーされています",
@@ -2144,5 +2145,15 @@
     "kind_nested_app": "ネストアプリ",
     "kind_framework": "フレームワーク",
     "kind_dylib": "ダイナミックライブラリ"
+  },
+  "sbom_ui": {
+    "summary": "コンポーネント {count} 件",
+    "filter_hint": "名前または purl で絞り込み…",
+    "hint": "コンポーネントはルール一致による識別で、バージョンは推定値です。",
+    "column_name": "名前",
+    "column_version": "バージョン",
+    "column_purl": "purl（パッケージ URL）",
+    "no_match": "条件に一致するコンポーネントはありません。",
+    "truncated": "先頭 300 件のみ表示（全 {count} 件）。"
   }
 }

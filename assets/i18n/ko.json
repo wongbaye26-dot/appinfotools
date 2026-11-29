@@ -1336,7 +1336,8 @@
     "security": "보안",
     "libraries": "라이브러리",
     "secrets": "민감 정보",
-    "call_graph": "호출 관계"
+    "call_graph": "호출 관계",
+    "sbom": "SBOM(구성 요소 목록)"
   },
   "coverage": {
     "all_covered": "해당되는 모든 항목이 완전히 커버되었습니다",
@@ -2144,5 +2145,15 @@
     "kind_nested_app": "중첩 앱",
     "kind_framework": "프레임워크",
     "kind_dylib": "동적 라이브러리"
+  },
+  "sbom_ui": {
+    "summary": "컴포넌트 {count}개",
+    "filter_hint": "이름 또는 purl로 필터…",
+    "hint": "컴포넌트는 규칙 매칭으로 식별되며 버전은 추정값입니다.",
+    "column_name": "이름",
+    "column_version": "버전",
+    "column_purl": "purl(패키지 URL)",
+    "no_match": "조건에 맞는 컴포넌트가 없습니다.",
+    "truncated": "앞 300개만 표시(전체 {count}개)."
   }
 }

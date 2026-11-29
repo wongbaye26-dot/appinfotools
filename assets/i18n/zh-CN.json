@@ -1448,7 +1448,8 @@
     "security": "安全",
     "libraries": "库识别",
     "secrets": "敏感信息",
-    "call_graph": "调用关系"
+    "call_graph": "调用关系",
+    "sbom": "SBOM"
   },
   "coverage": {
     "title": "分析覆盖",
@@ -2144,5 +2145,15 @@
     "kind_nested_app": "嵌套应用",
     "kind_framework": "框架",
     "kind_dylib": "动态库"
+  },
+  "sbom_ui": {
+    "summary": "共 {count} 个组件",
+    "filter_hint": "按名称或 purl 过滤…",
+    "hint": "组件来自规则识别，版本是推断值，不保证精确。",
+    "column_name": "名称",
+    "column_version": "版本",
+    "column_purl": "purl",
+    "no_match": "没有匹配的组件。",
+    "truncated": "仅显示前 300 条，共 {count} 条。"
   }
 }

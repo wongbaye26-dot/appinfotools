@@ -1448,7 +1448,8 @@
     "security": "安全",
     "libraries": "庫識別",
     "secrets": "敏感資訊",
-    "call_graph": "呼叫關係"
+    "call_graph": "呼叫關係",
+    "sbom": "SBOM"
   },
   "coverage": {
     "title": "分析覆蓋",
@@ -2144,5 +2145,15 @@
     "kind_nested_app": "嵌套应用",
     "kind_framework": "框架",
     "kind_dylib": "動態庫"
+  },
+  "sbom_ui": {
+    "summary": "共 {count} 個組件",
+    "filter_hint": "按名稱或 purl 過濾…",
+    "hint": "組件來自規則識別，版本是推斷值，不保證精確。",
+    "column_name": "名稱",
+    "column_version": "版本",
+    "column_purl": "purl",
+    "no_match": "沒有符合的組件。",
+    "truncated": "僅顯示前 300 條，共 {count} 條。"
   }
 }
