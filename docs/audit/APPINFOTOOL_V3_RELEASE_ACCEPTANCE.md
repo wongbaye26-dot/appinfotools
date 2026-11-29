@@ -236,3 +236,17 @@ CLI 三生态命中与「不传 --vuln 时无键」、reader 在 `apk_parser` �
   Ubuntu 24.04 实机验收、重跑全量确认 skip 只剩无法执行项）。
 - 打 tag 会触发真实样本门禁：CI 从 `test/samples/manifest.json` 拉两份公开 APK
   （F-Droid 1.21.1、FFUpdater 81.0.0），iOS 无样本时发布正文自动带「iOS 未覆盖」警告。
+
+### 17.1 rc.1 发布记录（2026-11-29）
+
+- tag `v3.0.0-rc.1` → `caa0a96`；Release 标记为 prerelease，5 个产物：
+  Linux AppImage 13.6 MB、macOS DMG 37.9 MB、Windows Setup 16.7 MB、
+  Windows ZIP 19.2 MB、Windows 缩略图自检包 3.2 MB。
+- CI：Quality、External samples、三平台构建、create-release 全绿
+  （运行 `46255150219`）。
+- 真实样本门禁只覆盖 Android（公开样本是两份 F-Droid APK）。
+  **rc.1 的发布正文没有写明这一点**（当时只在 annotations 里警告）；
+  已在工作流中补上「无 .ipa 时正文前置说明」，下一个 tag 生效。
+- 期间修掉两个真实缺陷：CI format 风格随包 language version 漂移
+  （格式化前逐包 `dart pub get`）；`SecurityFindingsPanel` 的严重度 chip
+  缺 Material 祖先会让整页后续卡片消失。

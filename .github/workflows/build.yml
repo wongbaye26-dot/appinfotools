@@ -1119,6 +1119,12 @@ jobs:
           }
 
           {
+            # 样本门禁只覆盖 Android 时，发布正文必须说清楚 —— 门禁的
+            # ::warning 只出现在 annotations 里，下载 release 的人看不到。
+            if [ -n "${APPINFOTOOL_SAMPLES:-}" ] \
+               && ! find "$APPINFOTOOL_SAMPLES" -type f -name '*.ipa' | grep -q .; then
+              printf '> **真实样本门禁本次只覆盖 Android**：样本目录里没有 .ipa，iOS 端到端（解析 / 安装 / 签名）未在 CI 验证。\n\n'
+            fi
             printf '## 更新内容\n\n'
             emit_typed '新功能' 'feat'
             emit_typed '修复' 'fix'
