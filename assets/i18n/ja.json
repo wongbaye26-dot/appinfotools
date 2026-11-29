@@ -705,7 +705,13 @@
     "ios_uninstall_confirm": "「{device}」から {bundle} を削除しますか？端末上のアプリデータも削除されます。",
     "ios_uninstall_confirm_action": "削除",
     "ios_uninstalled": "削除しました",
-    "ios_uninstall_no_bundle": "Bundle ID が不明のため削除できません"
+    "ios_uninstall_no_bundle": "Bundle ID が不明のため削除できません",
+    "ios_apps_list": "インストール済みアプリを一覧",
+    "ios_apps_count": "端末上のアプリ {count} 件",
+    "ios_apps_search": "Bundle ID で絞り込み",
+    "ios_apps_empty": "端末からアプリが報告されませんでした",
+    "ios_apps_error": "アプリを一覧できません: {error}",
+    "ios_apps_uninstall": "{bundle} を削除"
   },
   "about": {
     "features": {

@@ -16,6 +16,7 @@ Future<void> _pump(
   WidgetTester tester, {
   IosToolchain toolchain = const IosToolchain(),
   Future<List<IosDevice>> Function(IosToolchain)? iosDevices,
+  Future<IosAppsResult> Function(IosToolchain, String)? iosApps,
 }) async {
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
@@ -32,6 +33,7 @@ Future<void> _pump(
             // 这里全部注入空实现，只验证 iOS 分支的渲染。
             deviceLoader: () async => const [],
             iosDeviceLoader: iosDevices,
+            iosAppsLoader: iosApps,
             apkInfoLoader: (_) async => null,
             ipaMetaLoader: (_) async => const IpaInstallMetadata(
               displayName: 'Demo App',
@@ -118,6 +120,39 @@ void main() {
       // 标题与确认按钮同词，预期两处。
       findsNWidgets(2),
     );
+  });
+
+  testWidgets('列出设备应用并可逐个卸载', (tester) async {
+    await _pump(
+      tester,
+      toolchain: const IosToolchain(
+        ideviceId: '/fake/idevice_id',
+        ideviceInfo: '/fake/ideviceinfo',
+        ideviceinstaller: '/fake/ideviceinstaller',
+      ),
+      iosDevices: (_) async => const [
+        IosDevice(udid: '00008110-000A', name: 'Test iPhone', version: '17.2'),
+      ],
+      iosApps: (_, __) async => const IosAppsResult(apps: [
+        IosInstalledApp(bundleId: 'com.example.demo', version: '1.2.3'),
+        IosInstalledApp(bundleId: 'com.example.other'),
+      ]),
+    );
+    await _dropIpa(tester, '/tmp/samples/Demo.ipa');
+    await tester.pump();
+
+    await tester.tap(find.text(t.install.ios_apps_list));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.install.ios_apps_count(count: '2')), findsOneWidget);
+    expect(find.text('com.example.other'), findsOneWidget);
+    expect(find.text('com.example.demo  1.2.3'), findsOneWidget);
+
+    // 过滤：列表只剩 other（demo 仍出现在文件条，所以按完整行文本断言）。
+    await tester.enterText(find.byType(TextField).last, 'other');
+    await tester.pumpAndSettle();
+    expect(find.text('com.example.other'), findsOneWidget);
+    expect(find.text('com.example.demo  1.2.3'), findsNothing);
   });
 
   testWidgets('文件条显示 IPA 的应用名、版本与 Bundle ID', (tester) async {

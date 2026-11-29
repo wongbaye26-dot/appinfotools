@@ -98,6 +98,52 @@ IosDevice parseIosDeviceInfo(String udid, String output) {
   );
 }
 
+/// 设备上已安装的一个应用（`ideviceinstaller -l` 的一行）。
+class IosInstalledApp {
+  final String bundleId;
+
+  /// 版本取不到时为 `null` —— 不写空串冒充「已知为空」。
+  final String? version;
+
+  const IosInstalledApp({required this.bundleId, this.version});
+
+  @override
+  String toString() => version == null ? bundleId : '$bundleId $version';
+}
+
+/// `ideviceinstaller -l` 的输出 → 已安装应用。
+///
+/// 不同版本的输出分隔符不一样（逗号或 ` - `），表头也不同（`Total: N apps`、
+/// `CFBundleIdentifier, CFBundleVersion`）。这里只认「首个 token 像 bundle id」
+/// 的行，其余一律跳过 —— 把表头当应用比漏掉一条更糟。
+List<IosInstalledApp> parseInstalledApps(String output) {
+  final bundleAtStart = RegExp(r'^([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)');
+  final versionLike = RegExp(r'\d+(?:\.\d+)*');
+  final result = <IosInstalledApp>[];
+  for (final raw in const LineSplitter().convert(output)) {
+    final line = raw.trim();
+    if (line.isEmpty) continue;
+    final match = bundleAtStart.firstMatch(line);
+    if (match == null) continue;
+    final bundle = match.group(1)!;
+    final rest = line.substring(match.end).trim();
+    // 版本只在「像版本」时采用（数字开头的 token），否则宁可 null。
+    final version = versionLike.firstMatch(rest)?.group(0);
+    if (result.any((a) => a.bundleId == bundle)) continue;
+    result.add(IosInstalledApp(bundleId: bundle, version: version));
+  }
+  result.sort((a, b) => a.bundleId.compareTo(b.bundleId));
+  return result;
+}
+
+/// [IosInstallService.listApps] 的结果：应用列表 + 失败原因（成功时为 null）。
+class IosAppsResult {
+  final List<IosInstalledApp> apps;
+  final String? error;
+
+  const IosAppsResult({required this.apps, this.error});
+}
+
 /// 通过 libimobiledevice 安装 .ipa。
 ///
 /// 与 adb 一样是「把包送到设备」，不启动应用。失败原因保留工具原始输出，
@@ -156,6 +202,30 @@ class IosInstallService {
         ],
         onLine: onLine,
       );
+
+  /// 列出设备上已安装的应用。
+  ///
+  /// 失败与「设备上确实没装应用」必须区分：前者带 `error`，后者是空列表 +
+  /// `error == null`。混在一起会让人以为设备是干净的。
+  Future<IosAppsResult> listApps(String udid) async {
+    final tool = toolchain.ideviceinstaller;
+    if (tool == null) {
+      return const IosAppsResult(apps: [], error: 'ideviceinstaller not found');
+    }
+    try {
+      final result = await Process.run(tool, ['-l', '-u', udid])
+          .timeout(const Duration(seconds: 20));
+      if (result.exitCode != 0) {
+        return IosAppsResult(
+          apps: const [],
+          error: 'exit code ${result.exitCode}',
+        );
+      }
+      return IosAppsResult(apps: parseInstalledApps('${result.stdout}'));
+    } catch (e) {
+      return IosAppsResult(apps: const [], error: '$e');
+    }
+  }
 
   /// 卸载，按 bundle id。
   ///

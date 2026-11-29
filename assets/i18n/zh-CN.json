@@ -705,7 +705,13 @@
     "ios_uninstall_confirm": "从「{device}」卸载 {bundle}？设备上的应用数据会一并删除。",
     "ios_uninstall_confirm_action": "卸载",
     "ios_uninstalled": "已卸载",
-    "ios_uninstall_no_bundle": "未知 Bundle ID，无法卸载"
+    "ios_uninstall_no_bundle": "未知 Bundle ID，无法卸载",
+    "ios_apps_list": "列出已安装应用",
+    "ios_apps_count": "设备上有 {count} 个应用",
+    "ios_apps_search": "按 Bundle ID 过滤",
+    "ios_apps_empty": "设备没有报告任何应用",
+    "ios_apps_error": "无法列出应用：{error}",
+    "ios_apps_uninstall": "卸载 {bundle}"
   },
   "ios_info": {
     "architectures": "架构",

@@ -57,6 +57,7 @@ class InstallPage extends StatefulWidget {
     this.iosToolchain,
     this.ipaMetaLoader,
     this.iosDeviceLoader,
+    this.iosAppsLoader,
   });
 
   /// 设备枚举实现。
@@ -88,6 +89,10 @@ class InstallPage extends StatefulWidget {
   /// fake-async 区起真实子进程（会挂住）。
   final Future<List<IosDevice>> Function(IosToolchain toolchain)?
       iosDeviceLoader;
+
+  /// 列出设备已安装应用。默认真跑 `ideviceinstaller -l`；测试注入固定结果。
+  final Future<IosAppsResult> Function(IosToolchain toolchain, String udid)?
+      iosAppsLoader;
 
   @override
   State<InstallPage> createState() => _InstallPageState();
@@ -128,6 +133,13 @@ class _InstallPageState extends State<InstallPage> {
   IosToolchain? _iosToolchain;
   List<IosDevice> _iosDevices = const [];
   bool _iosLoading = false;
+
+  /// 已安装应用列表：只为「当前这次查询」的那台设备保留结果，避免把 A 机的
+  /// 列表显示在 B 机下面。
+  IosAppsResult? _iosApps;
+  String? _iosAppsDevice;
+  bool _iosAppsLoading = false;
+  final TextEditingController _iosAppsFilter = TextEditingController();
 
   // ---- 选项 ----
   bool _allowDowngrade = false;
@@ -188,6 +200,7 @@ class _InstallPageState extends State<InstallPage> {
 
   @override
   void dispose() {
+    _iosAppsFilter.dispose();
     _cancelled = true;
     _currentProcess?.kill();
     _currentInstaller?.cancel();
@@ -1326,8 +1339,10 @@ class _InstallPageState extends State<InstallPage> {
               else if (_iosDevices.isEmpty)
                 _iosNoDeviceBlock(theme)
               else
-                for (final device in _iosDevices)
+                for (final device in _iosDevices) ...[
                   _buildIosDeviceRow(theme, device),
+                  _buildIosAppsBlock(theme, device),
+                ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -1339,6 +1354,15 @@ class _InstallPageState extends State<InstallPage> {
                     busy: _iosLoading,
                     onPressed: _iosLoading || _installing ? null : _refreshIos,
                   ),
+                  if (_iosDevices.isNotEmpty)
+                    _smallButton(
+                      icon: Icons.apps,
+                      label: t.install.ios_apps_list,
+                      busy: _iosAppsLoading,
+                      onPressed: _iosAppsLoading || _installing
+                          ? null
+                          : () => _loadIosApps(_iosDevices.first),
+                    ),
                 ],
               ),
             ],
@@ -1467,13 +1491,17 @@ class _InstallPageState extends State<InstallPage> {
   }
 
   Future<void> _uninstallIos(IosDevice device) async {
-    final toolchain = _iosToolchain;
     final bundle = _ipaMeta?.bundleIdentifier;
-    if (toolchain == null || !toolchain.available) return;
     if (bundle == null) {
       _snack(t.install.ios_uninstall_no_bundle);
       return;
     }
+    await _uninstallBundle(device, bundle);
+  }
+
+  Future<void> _uninstallBundle(IosDevice device, String bundle) async {
+    final toolchain = _iosToolchain;
+    if (toolchain == null || !toolchain.available) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1550,6 +1578,125 @@ class _InstallPageState extends State<InstallPage> {
     if (!mounted) return;
     setState(() => _recent = records);
     _snack(t.install.ios_installed);
+  }
+
+  /// 拉取某台设备的已安装应用。结果绑定到设备，切设备即清空。
+  Future<void> _loadIosApps(IosDevice device) async {
+    final toolchain = _iosToolchain;
+    if (toolchain == null || !toolchain.available) return;
+    setState(() {
+      _iosAppsLoading = true;
+      _iosApps = null;
+      _iosAppsDevice = device.udid;
+    });
+    final loader = widget.iosAppsLoader;
+    final result = loader != null
+        ? await loader(toolchain, device.udid)
+        : await IosInstallService(toolchain: toolchain).listApps(device.udid);
+    if (!mounted) return;
+    setState(() {
+      _iosApps = result;
+      _iosAppsLoading = false;
+    });
+  }
+
+  Widget _buildIosAppsBlock(ThemeData theme, IosDevice device) {
+    final result = _iosApps;
+    if (result == null || _iosAppsDevice != device.udid) {
+      return const SizedBox.shrink();
+    }
+    if (result.error != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(
+          t.install.ios_apps_error(error: result.error!),
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: 11.5,
+            color: V4Colors.amber,
+          ),
+        ),
+      );
+    }
+    final query = _iosAppsFilter.text.trim().toLowerCase();
+    final shown = query.isEmpty
+        ? result.apps
+        : result.apps
+            .where((a) => a.bundleId.toLowerCase().contains(query))
+            .toList(growable: false);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t.install.ios_apps_count(count: '${result.apps.length}'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 220,
+                height: 30,
+                child: TextField(
+                  controller: _iosAppsFilter,
+                  onChanged: (_) => setState(() {}),
+                  style: theme.textTheme.bodySmall,
+                  decoration: InputDecoration(
+                    hintText: t.install.ios_apps_search,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (result.apps.isEmpty)
+            Text(t.install.ios_apps_empty, style: theme.textTheme.bodySmall)
+          else
+            for (final app in shown.take(100))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        app.version == null
+                            ? app.bundleId
+                            : '${app.bundleId}  ${app.version}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _installing
+                          ? null
+                          : () => _uninstallBundle(device, app.bundleId),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 26),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        foregroundColor: V4Colors.danger,
+                      ),
+                      child: Text(
+                        t.install.ios_uninstall,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
   }
 
   Widget _buildDeviceCard(ThemeData theme) {

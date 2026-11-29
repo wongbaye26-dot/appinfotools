@@ -705,7 +705,13 @@
     "ios_uninstall_confirm": "Uninstall {bundle} from {device}? App data on the device will be removed.",
     "ios_uninstall_confirm_action": "Uninstall",
     "ios_uninstalled": "Uninstalled",
-    "ios_uninstall_no_bundle": "Bundle ID unknown — cannot uninstall"
+    "ios_uninstall_no_bundle": "Bundle ID unknown — cannot uninstall",
+    "ios_apps_list": "List installed apps",
+    "ios_apps_count": "{count} apps on device",
+    "ios_apps_search": "Filter by bundle ID",
+    "ios_apps_empty": "No apps reported by the device",
+    "ios_apps_error": "Could not list apps: {error}",
+    "ios_apps_uninstall": "Uninstall {bundle}"
   },
   "ios_info": {
     "architectures": "Architectures",
