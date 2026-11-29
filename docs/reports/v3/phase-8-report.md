@@ -74,6 +74,8 @@ F09 整体仍为 🟡：`.ipa`、报告格式统一、Windows/Linux 验证未完
 ## 附：CLI 输出格式（2026-11-28 补）
 
 - `--format json`（默认）：`appinfotool.cli.v1` 契约。
+- `--format report`：与 GUI 报告同一 schema（v14）的结构；CLI 未产出的分节在
+  `unavailableSections` 显式列出，映射表见 `docs/contracts/cli-report-alignment.md`。
 - `--format sarif`：SARIF 2.1.0；`artifactLocation` 只指向包文件，包内位置进
   `properties.location`，不编造源码行号。
 - `--format markdown`：六节人读报告（签名 / 权限 / 发现 / 覆盖 / 库识别 / 限制），
