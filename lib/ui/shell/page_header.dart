@@ -121,12 +121,18 @@ class PageHeader extends StatelessWidget {
           const SizedBox(width: 16),
           // 用 Wrap 而不是 Row：窗口一窄，操作按钮要能换行，
           // 而不是被挤成一团或者溢出（概览页 Hero 原来就吃过这个亏）。
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.end,
-            children: actions,
+          //
+          // Wrap 必须包一层 Flexible：`Row` 里的非弹性子项按**固有宽度**
+          // 参与布局，按钮一多就会把整行撑破 —— 概览页加到第五个动作
+          // （重命名）时，1280 宽窗口右侧溢出 17px。
+          Flexible(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.end,
+              children: actions,
+            ),
           ),
         ],
       ],

@@ -25,7 +25,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.0.0--rc.3-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-2%2C138%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-2%2C140%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -165,7 +165,7 @@ macOS one-shot build + signature check + DMG: `tool/build_macos.sh`.
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,138 passed / 21 skipped
+flutter test                       # 2,140 passed / 21 skipped
 (cd packages/apk_parser && dart test)
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```
@@ -200,7 +200,13 @@ docs/                    Audits, contracts, architecture notes, design reference
 
 Issues and PRs are welcome. For parser or security-rule changes, include a reproducible sample and how the expected value was obtained (which tool, which version). Please make sure `flutter analyze`, `dart format`, and the relevant tests pass before submitting.
 
-## Credits and license
+## Acknowledgements
+
+- Upstream project: [huanfeng/ApkInfoTool](https://github.com/huanfeng/ApkInfoTool) (MIT)
+- Library rules: [LibChecker-Rules](https://github.com/LibChecker/LibChecker-Rules) (Apache-2.0), bundled with icons
+- This project: [wongbaye26-dot/appinfotools](https://github.com/wongbaye26-dot/appinfotools)
+
+## License
 
 - Upstream project: [huanfeng/ApkInfoTool](https://github.com/huanfeng/ApkInfoTool) (MIT)
 - Library rules: [LibChecker-Rules](https://github.com/LibChecker/LibChecker-Rules) (Apache-2.0), bundled with icons

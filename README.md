@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.0.0--rc.3-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-2%2C138%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-2%2C140%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -164,7 +164,7 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,138 passed / 21 skipped
+flutter test                       # 2,140 passed / 21 skipped
 (cd packages/apk_parser && dart test)
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```
@@ -199,7 +199,13 @@ docs/                    审计、契约、架构说明与设计稿
 
 欢迎 issue 与 PR。解析器或安全规则相关的改动，请附可复现的样本与验证方式（哪个工具、哪个版本、期望值是什么）。提交前请确保 `flutter analyze`、`dart format` 与相关测试通过。
 
-## 致谢与许可
+## 致谢
+
+- 原始项目：[huanfeng/ApkInfoTool](https://github.com/huanfeng/ApkInfoTool)（MIT）
+- 库识别规则：[LibChecker-Rules](https://github.com/LibChecker/LibChecker-Rules)（Apache-2.0），规则与图标随包内置
+- 本项目：[wongbaye26-dot/appinfotools](https://github.com/wongbaye26-dot/appinfotools)
+
+## 开源协议
 
 - 原始项目：[huanfeng/ApkInfoTool](https://github.com/huanfeng/ApkInfoTool)（MIT）
 - 库识别规则：[LibChecker-Rules](https://github.com/LibChecker/LibChecker-Rules)（Apache-2.0），规则与图标随包内置
