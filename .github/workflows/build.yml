@@ -126,6 +126,11 @@ jobs:
         # `external-samples` job 单独呈现，不让「跳过」淹没在这里的 900 多项里。
         run: flutter test
 
+      - name: Acceptance script self-test
+        # 验收脚本自己判错会把不合格的构建标成 GO，比没有脚本更糟。
+        # 只跑纯逻辑单测（哈希/产物识别/报告契约/结论规则），不需要 GUI。
+        run: python3 -m unittest tool/acceptance/test_run_acceptance.py -v
+
       - name: Compile the whole app (no platform toolchain needed)
         # `flutter test` 只编译测试**引用到**的代码，而 `main.dart` 可达的代码
         # 可能更多 —— 一个从未被测试实例化的页面组件，在测试里完全不会被编译。

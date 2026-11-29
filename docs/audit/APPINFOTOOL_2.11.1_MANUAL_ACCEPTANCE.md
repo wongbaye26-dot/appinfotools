@@ -12,6 +12,7 @@
 | 构建来源 | 同一个 commit 的 CI 产物（`v2.11.1` 候选 tag 的 run，或本地 `flutter build`），在「环境记录」里写清 |
 | 测试包 | 至少 2 个真实 APK（1 个普通、1 个加固/大包）+ 1 个 XAPK + 1 个 IPA；记录文件名与 SHA-256 |
 | 记录方式 | 每条检查项记 `通过 / 失败 / 未执行`，失败必须附截图或日志，不允许只写「看起来正常」 |
+| 自动项 | 用 `tool/acceptance/run_acceptance.sh`（Windows 用 `run_acceptance.py`）跑产物哈希、启动存活、文件关联、导出 JSON 契约，并生成 `report.md`；用法见 `tool/acceptance/README.md` |
 | 失败即停 | 出现 P0 级失败（打不开、崩溃、导出文件损坏）先停止，把日志带回，不要继续刷其余项 |
 
 ### 环境记录（每个平台一份）

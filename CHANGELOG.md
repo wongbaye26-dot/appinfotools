@@ -2,6 +2,10 @@
 
 ## 3.0.0-rc.1 — 2026-11-29（V3 首个候选版）
 
+- 新增实机验收脚本 `tool/acceptance/`：自动检查产物哈希 / 启动存活 / 文件关联 /
+  导出 JSON 契约，人工项强制记录通过与否，输出 `report.md` + `report.json`；
+  CI 跑脚本自身的单元测试，防止「脚本把不合格构建判成 GO」。
+
 V3 功能层十项全部落地（F01–F10），报告 schema v16。这是**候选版**，不是正式版：
 Windows / Linux / iOS 真机验收仍未完成（见 `docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md`）。
 
