@@ -700,7 +700,12 @@
     "ios_toolchain_hint": "ideviceinstaller が見つかりません。.ipa のインストールには libimobiledevice が必要です：",
     "ios_no_devices": "iOS デバイスが見つかりません。USB で接続し、デバイスで「このコンピュータを信頼」してください。",
     "ios_install": "インストール",
-    "ios_installed": "デバイスにインストールしました"
+    "ios_installed": "デバイスにインストールしました",
+    "ios_uninstall": "アンインストール",
+    "ios_uninstall_confirm": "「{device}」から {bundle} を削除しますか？端末上のアプリデータも削除されます。",
+    "ios_uninstall_confirm_action": "削除",
+    "ios_uninstalled": "削除しました",
+    "ios_uninstall_no_bundle": "Bundle ID が不明のため削除できません"
   },
   "about": {
     "features": {

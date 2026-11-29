@@ -12,7 +12,11 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  IosToolchain toolchain = const IosToolchain(),
+  Future<List<IosDevice>> Function(IosToolchain)? iosDevices,
+}) async {
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -23,10 +27,11 @@ Future<void> _pump(WidgetTester tester) async {
             buildV4Theme(seed: V4Colors.violet, brightness: Brightness.light),
         home: Scaffold(
           body: InstallPage(
-            iosToolchain: const IosToolchain(),
+            iosToolchain: toolchain,
             // 真实 adb/aapt2 会在 fake-async 区留下 pending Timer，
             // 这里全部注入空实现，只验证 iOS 分支的渲染。
             deviceLoader: () async => const [],
+            iosDeviceLoader: iosDevices,
             apkInfoLoader: (_) async => null,
             ipaMetaLoader: (_) async => const IpaInstallMetadata(
               displayName: 'Demo App',
@@ -75,6 +80,44 @@ void main() {
     await _dropIpa(tester, '/tmp/samples/Demo.apk');
 
     expect(find.text(t.install.ios_section), findsNothing);
+  });
+
+  testWidgets('有设备且已知 Bundle ID 时显示卸载入口', (tester) async {
+    await _pump(
+      tester,
+      toolchain: const IosToolchain(
+        ideviceId: '/fake/idevice_id',
+        ideviceInfo: '/fake/ideviceinfo',
+        ideviceinstaller: '/fake/ideviceinstaller',
+      ),
+      iosDevices: (_) async => const [
+        IosDevice(udid: '00008110-000A', name: 'Test iPhone', version: '17.2'),
+      ],
+    );
+    await _dropIpa(tester, '/tmp/samples/Demo.ipa');
+    await tester.pump();
+
+    expect(find.text('Test iPhone'), findsOneWidget);
+    // 页面标题也叫 Install，按钮只按「行内最后一个」定位。
+    expect(find.text(t.install.ios_install), findsWidgets);
+    expect(find.text(t.install.ios_uninstall), findsOneWidget);
+
+    await tester.tap(find.text(t.install.ios_uninstall));
+    await tester.pumpAndSettle();
+    // 确认对话框把 bundle id 与设备名都写清楚，避免卸错。
+    expect(
+      find.textContaining('com.example.demo'),
+      findsWidgets,
+    );
+    // 「卸载」在按钮、对话框标题与确认按钮上都是同一个词，限定在对话框内。
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(t.install.ios_uninstall_confirm_action),
+      ),
+      // 标题与确认按钮同词，预期两处。
+      findsNWidgets(2),
+    );
   });
 
   testWidgets('文件条显示 IPA 的应用名、版本与 Bundle ID', (tester) async {

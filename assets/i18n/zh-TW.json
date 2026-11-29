@@ -700,7 +700,12 @@
     "ios_toolchain_hint": "未找到 ideviceinstaller，無法安裝 .ipa。需要 libimobiledevice：",
     "ios_no_devices": "未發現 iOS 裝置。用 USB 連接並在裝置上「信任此電腦」。",
     "ios_install": "安裝",
-    "ios_installed": "已安裝到裝置"
+    "ios_installed": "已安裝到裝置",
+    "ios_uninstall": "解除安裝",
+    "ios_uninstall_confirm": "從「{device}」解除安裝 {bundle}？裝置上的應用資料會一併刪除。",
+    "ios_uninstall_confirm_action": "解除安裝",
+    "ios_uninstalled": "已解除安裝",
+    "ios_uninstall_no_bundle": "未知 Bundle ID，無法解除安裝"
   },
   "ios_info": {
     "architectures": "架構",

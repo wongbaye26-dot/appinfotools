@@ -147,14 +147,40 @@ class IosInstallService {
     String ipaPath, {
     String? udid,
     void Function(String line)? onLine,
+  }) =>
+      _run(
+        [
+          '-i',
+          ipaPath,
+          if (udid != null) ...['-u', udid]
+        ],
+        onLine: onLine,
+      );
+
+  /// 卸载，按 bundle id。
+  ///
+  /// 用 `-U`（uninstall）。这里不传 IPA 路径 —— 卸载针对**设备上已装的**应用，
+  /// 与手头这个包是否同版本无关；调用方负责确认 bundle id 来自用户看到的包。
+  Future<bool> uninstall(
+    String bundleId, {
+    String? udid,
+    void Function(String line)? onLine,
+  }) =>
+      _run(
+        [
+          '-U',
+          bundleId,
+          if (udid != null) ...['-u', udid]
+        ],
+        onLine: onLine,
+      );
+
+  Future<bool> _run(
+    List<String> args, {
+    void Function(String line)? onLine,
   }) async {
     final tool = toolchain.ideviceinstaller;
     if (tool == null) return false;
-    final args = [
-      '-i',
-      ipaPath,
-      if (udid != null) ...['-u', udid]
-    ];
     onLine?.call('$tool ${args.join(' ')}');
     final process = await Process.start(tool, args);
     final outSub = process.stdout

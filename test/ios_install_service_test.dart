@@ -110,6 +110,14 @@ void main() {
       expect(ok, isFalse);
       expect(lines, isEmpty);
     });
+
+    test('uninstall 未执行时返回 false，且不打印命令行', () async {
+      const service = IosInstallService(toolchain: IosToolchain());
+      final lines = <String>[];
+      final ok = await service.uninstall('com.example.demo', onLine: lines.add);
+      expect(ok, isFalse);
+      expect(lines, isEmpty);
+    });
   });
 
   group('IosToolchain 默认探测本机', () {

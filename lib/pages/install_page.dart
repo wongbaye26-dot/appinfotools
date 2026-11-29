@@ -56,6 +56,7 @@ class InstallPage extends StatefulWidget {
     this.apkInfoLoader,
     this.iosToolchain,
     this.ipaMetaLoader,
+    this.iosDeviceLoader,
   });
 
   /// 设备枚举实现。
@@ -82,6 +83,11 @@ class InstallPage extends StatefulWidget {
   /// 默认真实读 Info.plist；测试注入固定值，避免在 fake-async 区里做真实
   /// 文件 IO（实测会互相等待、把测试挂住）。
   final Future<IpaInstallMetadata> Function(String path)? ipaMetaLoader;
+
+  /// 枚举 iOS 设备。默认用注入的工具链真跑；测试注入固定列表，避免在
+  /// fake-async 区起真实子进程（会挂住）。
+  final Future<List<IosDevice>> Function(IosToolchain toolchain)?
+      iosDeviceLoader;
 
   @override
   State<InstallPage> createState() => _InstallPageState();
@@ -1276,7 +1282,10 @@ class _InstallPageState extends State<InstallPage> {
     final toolchain = widget.iosToolchain ?? IosToolchain.detect();
     var devices = const <IosDevice>[];
     if (toolchain.available) {
-      devices = await IosInstallService(toolchain: toolchain).listDevices();
+      final loader = widget.iosDeviceLoader;
+      devices = loader != null
+          ? await loader(toolchain)
+          : await IosInstallService(toolchain: toolchain).listDevices();
     }
     if (!mounted) return;
     setState(() {
@@ -1438,9 +1447,73 @@ class _InstallPageState extends State<InstallPage> {
             ),
             child: Text(t.install.ios_install),
           ),
+          const SizedBox(width: 6),
+          // 卸载针对设备上已装的应用，bundle id 来自手头这个包的元数据；
+          // 拿不到时不画按钮（不去猜「可能是同一个包」）。
+          if (_ipaMeta?.bundleIdentifier != null)
+            OutlinedButton(
+              onPressed: _installing ? null : () => _uninstallIos(device),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle:
+                    const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+              ),
+              child: Text(t.install.ios_uninstall),
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _uninstallIos(IosDevice device) async {
+    final toolchain = _iosToolchain;
+    final bundle = _ipaMeta?.bundleIdentifier;
+    if (toolchain == null || !toolchain.available) return;
+    if (bundle == null) {
+      _snack(t.install.ios_uninstall_no_bundle);
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.install.ios_uninstall),
+        content: Text(t.install.ios_uninstall_confirm(
+          bundle: bundle,
+          device: device.name,
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.base.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.install.ios_uninstall_confirm_action),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _installing = true;
+      _logs.clear();
+    });
+    _appendLog(t.install.log_install_started(device: device.name));
+    bool ok = false;
+    try {
+      ok = await IosInstallService(toolchain: toolchain).uninstall(
+        bundle,
+        udid: device.udid,
+        onLine: _appendLog,
+      );
+    } catch (e) {
+      _appendLog('$e');
+    } finally {
+      if (mounted) setState(() => _installing = false);
+    }
+    if (!mounted || !ok) return;
+    _snack(t.install.ios_uninstalled);
   }
 
   Future<void> _installIos(IosDevice device) async {

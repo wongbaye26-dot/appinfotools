@@ -700,7 +700,12 @@
     "ios_toolchain_hint": "ideviceinstaller not found — libimobiledevice is required to install .ipa files:",
     "ios_no_devices": "No iOS device found. Connect over USB and trust this computer.",
     "ios_install": "Install",
-    "ios_installed": "Installed on device"
+    "ios_installed": "Installed on device",
+    "ios_uninstall": "Uninstall",
+    "ios_uninstall_confirm": "Uninstall {bundle} from {device}? App data on the device will be removed.",
+    "ios_uninstall_confirm_action": "Uninstall",
+    "ios_uninstalled": "Uninstalled",
+    "ios_uninstall_no_bundle": "Bundle ID unknown — cannot uninstall"
   },
   "ios_info": {
     "architectures": "Architectures",
