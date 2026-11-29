@@ -46,6 +46,6 @@ void main() {
       File('docs/contracts/analysis-report-v14.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final declared = (schema['properties'] as Map<String, dynamic>).keys;
-    expect(ReportSchema.topLevelKeys, containsAll(declared));
+    expect(ReportSchema.contractKeys, containsAll(declared));
   });
 }

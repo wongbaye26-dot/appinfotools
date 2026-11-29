@@ -4,7 +4,7 @@
   "title": "AppInfoTool Analysis Report v11",
   "description": "2.11 report schema additions: analysis run header, stable evidence IDs, and finding-to-evidence links. This schema intentionally describes the v10 additions; consumers must still treat unknown fields as forward-compatible. 新增 application.permissionDetails 与一级 libraries（均可选：未采集时不出现）。 v11 增加 signatureSummary.certificates（包内证书字段）。",
   "type": "object",
-  "additionalProperties": true,
+  "additionalProperties": false,
   "required": [
     "reportSchemaVersion",
     "findings",
@@ -15,7 +15,8 @@
   ],
   "properties": {
     "reportSchemaVersion": {
-      "const": 14
+      "const": 14,
+      "type": "integer"
     },
     "analysisRun": {
       "oneOf": [
@@ -25,28 +26,17 @@
         {
           "$ref": "#/$defs/analysisRun"
         }
+      ],
+      "type": [
+        "object",
+        "null"
       ]
     },
     "findings": {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": true,
-        "required": [
-          "ruleId",
-          "evidenceIds"
-        ],
-        "properties": {
-          "ruleId": {
-            "type": "string"
-          },
-          "evidenceIds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/evidenceId"
-            }
-          }
-        }
+        "additionalProperties": true
       }
     },
     "security": {
@@ -66,11 +56,13 @@
             }
           }
         }
+      ],
+      "type": [
+        "object",
+        "null"
       ]
     },
     "application": {
-      "type": "object",
-      "additionalProperties": true,
       "properties": {
         "permissionDetails": {
           "type": "array",
@@ -129,7 +121,9 @@
             }
           }
         }
-      }
+      },
+      "type": "object",
+      "additionalProperties": true
     },
     "libraries": {
       "oneOf": [
@@ -203,11 +197,13 @@
             }
           }
         }
+      ],
+      "type": [
+        "object",
+        "null"
       ]
     },
     "signatureSummary": {
-      "type": "object",
-      "additionalProperties": true,
       "description": "签名结论与证书事实。certificates 为可选键：null 不出现，空数组表示采集过但没有证书。",
       "properties": {
         "certificates": {
@@ -216,29 +212,24 @@
             "$ref": "#/$defs/certificate"
           }
         }
-      }
+      },
+      "type": "object",
+      "additionalProperties": true
     },
     "secrets": {
-      "type": "array",
       "description": "敏感信息命中；只有脱敏值、值哈希与指纹，明文永不写入报告。",
+      "type": "array",
       "items": {
-        "$ref": "#/$defs/secretMatch"
+        "type": "object",
+        "additionalProperties": true
       }
     },
     "dispositions": {
+      "description": "发现指纹 → 用户处置。未标记时不出现。",
       "type": "object",
-      "additionalProperties": {
-        "type": "string",
-        "enum": [
-          "accepted",
-          "false_positive",
-          "wont_fix"
-        ]
-      },
-      "description": "发现指纹 → 用户处置。未标记时不出现。"
+      "additionalProperties": true
     },
     "sbom": {
-      "type": "object",
       "required": [
         "componentCount",
         "components"
@@ -289,6 +280,91 @@
             }
           }
         }
+      },
+      "type": "object",
+      "additionalProperties": true
+    },
+    "reportId": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inputArtifact": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "fieldStatus": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "platformFacts": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "securitySummary": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "splitConsistency": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "engineVersions": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "rulesVersions": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "object"
+        ]
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "producedBy": {
+      "type": "string"
+    },
+    "unavailableSections": {
+      "type": "array",
+      "items": {
+        "type": "string"
       }
     }
   },

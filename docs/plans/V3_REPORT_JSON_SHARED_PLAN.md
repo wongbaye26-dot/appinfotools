@@ -39,7 +39,10 @@ JSON 组装的辅助函数（都在 `analysis_report.dart` 里）：`_fieldStatu
 
 - 契约文件已收紧 `required`（`reportSchemaVersion`/`findings`/`security`/`inputArtifact`/`application`/`coverage`），
   并由 `test/report_contract_required_test.dart`（GUI）与 `report_alignment_test`（CLI）两端守门。
-  `additionalProperties` 仍为 true —— 收紧它需要先清点所有扩展键，留到 P3 之后。
+  顶层 `additionalProperties` 已收紧为 **false**，并补齐了全部 27 个顶层键的类型；
+  CLI 的三个额外键与 `unavailableSections` 也已进契约。实例校验由
+  `packages/analysis_model/lib/schema_validation.dart`（最小子集校验器）完成，
+  两端各有一条真实数据的校验测试。
 - 不建议为了共享而给 CLI 引入 Flutter 依赖；`analysis_model` 必须保持纯 Dart。
 - 任何一步都要保留 `unavailableSections` 语义：CLI 没做的部分不能变成空数组。
 

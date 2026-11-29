@@ -41,6 +41,9 @@ CLI 没有「分析运行记录 / 字段三态 / 网络线索」这些概念，�
 - **已知形状分歧（待 v15 统一）**：GUI 的 `limitations` 是字符串数组，CLI 是
   `{code, detail}` 数组。脚本需要按 code 分支，所以 CLI 保留对象；形状对照测试把
   这两条路径列为允许差异。
+- 契约校验：`test/report_schema_validation_test.dart`（GUI 黄金样本）与
+  `packages/app_analysis/test/report_schema_validation_test.dart`（真实夹具的 CLI 报告）
+  用最小校验器逐层校验，`additionalProperties` 已收紧为 false。
 - 形状对照：`packages/app_analysis/test/report_shape_parity_test.dart` 用
   `test/fixtures/report/golden_gui.json`（fixture APK 生成的 GUI 报告）比对共享分节的键路径。
   它已抓出并修掉两处真实漂移：`inputArtifact` 用 `size` 而非 `sizeBytes`、没有文件名；

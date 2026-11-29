@@ -47,6 +47,13 @@ abstract final class ReportSchema {
     'producedBy',
   };
 
+  /// 契约文件里 `properties` 声明的全部键（GUI 全量 + CLI 额外 + 元信息）。
+  static Set<String> get contractKeys => {
+        ...topLevelKeys,
+        ...cliExtraKeys,
+        'unavailableSections',
+      };
+
   /// CLI 在共享分节里额外带的**嵌套**键路径。
   ///
   /// 其中 `limitations[].code/detail` 是**已知的形状分歧**：GUI 的
