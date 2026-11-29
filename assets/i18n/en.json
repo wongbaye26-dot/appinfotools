@@ -1914,7 +1914,10 @@
     "truncated": "Entry limit reached: {codes}",
     "more_rows": "{count} more entries not shown",
     "copy_path": "Copy path",
-    "unreadable": "Cannot read entry"
+    "unreadable": "Cannot read entry",
+    "export": "Save entry…",
+    "exported": "Saved {name}",
+    "export_failed": "Could not save: entry unreadable or over budget"
   },
   "secrets": {
     "title": "Secrets",

@@ -30,7 +30,7 @@
 | F01 敏感信息 | ✅ | `secret_scanner` + 脱敏/显式查看/报告 v12；`test/secret_scan_panel_test.dart` | 正则启发式；仅文本条目与 DEX 字符串 |
 | F02 隐私与 SDK | ✅ | `privacy_inventory` + `PrivacySummaryCard`；`test/privacy_inventory_test.dart` | SDK↔权限关联留给阶段 5 之外，未做因果归因 |
 | F03 SBOM | ✅ | CycloneDX 1.5 + SPDX 2.3 导出；`test/sbom_builder_test.dart`、`spdx_builder_test.dart` | 无版本组件不写 version；许可证 NOASSERTION |
-| F04 文件浏览器 | 🟡 | `PackageBrowserPanel` 树/搜索/文本/图片/Hex；`test/package_browser_panel_test.dart` | **条目导出未实现**；行数上限 400；嵌套归档最多 2 层 |
+| F04 文件浏览器 | ✅ | `PackageBrowserPanel` 树/搜索/文本/图片/Hex + 预览内导出整条；`test/package_browser_panel_test.dart` | 行数上限 400；嵌套归档最多 2 层；导出受会话总预算约束 |
 | F05 深度差异 | ✅ | 快照级 `RunComparison` + SBOM 组件差异 + 历史对比 UI；`test/run_comparison_test.dart` | 许可证差异未做（组件只带 name/version） |
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
@@ -155,6 +155,8 @@
 | SBOM Tab 补识别方式/置信度列、行详情、直接导出 CycloneDX/SPDX | F03 证据增强 |
 | iOS 卸载（`-U`）与设备应用列表（`-l`）| 安装模块缺口收窄；真机仍未验证 |
 | 混淆资源名 APK 的图标解析修复 | 应用概览准确性 |
+| 文件浏览器补「导出条目」（F04）| F04 🟡 → ✅ |
+| CLI 补 `cyclonedx` / `spdx` / `--secrets` / `--call-graph` | F09 🟡 → ✅（仅缺全量边表导出）|
 
 复核指标：根测试 **2,133 passed / 21 skipped**；包测试 880（205 + 319 + 263 + 46 + 22 + 25，其中 apk_parser 1 skipped）；
 `flutter analyze` 0 issue；`dart format --set-exit-if-changed` 0 改动。

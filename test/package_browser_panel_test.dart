@@ -64,6 +64,13 @@ void main() {
       );
       expect(find.byType(Image), findsWidgets);
       expect(find.text(t.browser.title), findsWidgets);
+      // 预览对话框提供整条导出入口（点击会拉起系统保存对话框，测试里不点）。
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is IconButton && w.tooltip == t.browser.export,
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

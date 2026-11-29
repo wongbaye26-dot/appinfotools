@@ -5,8 +5,10 @@
 // 的 assets 条目把内存打满。
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive_safety/archive_safety.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -389,6 +391,11 @@ class _PreviewDialogState extends State<_PreviewDialog> {
                     },
                   ),
                   IconButton(
+                    tooltip: t.browser.export,
+                    icon: const Icon(Icons.save_alt_outlined, size: 18),
+                    onPressed: _export,
+                  ),
+                  IconButton(
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -416,6 +423,30 @@ class _PreviewDialogState extends State<_PreviewDialog> {
           ),
         ),
       ),
+    );
+  }
+
+  /// 导出整条内容（预览只读前 256 KiB，导出必须整条）。
+  ///
+  /// 失败不猜原因：`readAll` 返回 null 既可能是条目缺失，也可能是超出预算，
+  /// 统一提示「不可读或超出预算」，并把条目名留在消息里。
+  Future<void> _export() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: t.browser.export,
+      fileName: widget.node.name.split('/').last,
+    );
+    if (path == null) return;
+    final bytes = widget.tree.readAll(widget.node.path);
+    if (bytes == null) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(t.browser.export_failed)),
+      );
+      return;
+    }
+    File(path).writeAsBytesSync(bytes);
+    messenger?.showSnackBar(
+      SnackBar(content: Text(t.browser.exported(name: path))),
     );
   }
 

@@ -1914,7 +1914,10 @@
     "truncated": "上限に達しました: {codes}",
     "more_rows": "残り {count} 件は非表示",
     "copy_path": "パスをコピー",
-    "unreadable": "エントリを読み取れません"
+    "unreadable": "エントリを読み取れません",
+    "export": "エントリを保存…",
+    "exported": "{name} を保存しました",
+    "export_failed": "保存できません: エントリが読めないか予算超過です"
   },
   "secrets": {
     "title": "機密情報",

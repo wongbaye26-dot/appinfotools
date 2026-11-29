@@ -1914,7 +1914,10 @@
     "truncated": "항목 한도 도달: {codes}",
     "more_rows": "{count}개 항목 더 있음",
     "copy_path": "경로 복사",
-    "unreadable": "항목을 읽을 수 없습니다"
+    "unreadable": "항목을 읽을 수 없습니다",
+    "export": "항목 저장…",
+    "exported": "{name} 저장됨",
+    "export_failed": "저장할 수 없습니다: 항목을 읽을 수 없거나 예산 초과"
   },
   "secrets": {
     "title": "민감 정보",

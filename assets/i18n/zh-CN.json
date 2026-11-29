@@ -1914,7 +1914,10 @@
     "truncated": "达到条目上限：{codes}",
     "more_rows": "还有 {count} 个条目未显示",
     "copy_path": "复制路径",
-    "unreadable": "无法读取条目"
+    "unreadable": "无法读取条目",
+    "export": "导出条目…",
+    "exported": "已保存 {name}",
+    "export_failed": "无法保存：条目不可读或超出预算"
   },
   "secrets": {
     "title": "敏感信息",

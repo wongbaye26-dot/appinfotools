@@ -56,7 +56,7 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 2.1 | 虚拟归档文件系统（复用 `ApkReader` / `ZipHelper` + 预算） | ✅ | `archive_safety/lib/src/file_tree.dart` + `lib/utils/package_archive_tree.dart`（嵌套条目读取走同一 budget ledger） |
-| 2.2 | 文件树 / 搜索 / 筛选 / 导出 | 🟡 | 树/搜索/预览已实现（`lib/widgets/package_browser_panel.dart`）；**导出未实现** |
+| 2.2 | 文件树 / 搜索 / 筛选 / 导出 | ✅ | 树/搜索/预览 + 预览对话框内「导出条目」（`readAll` + FilePicker，整条写盘） |
 | 2.3 | 文本 / Hex / 图片查看器 | ✅ | |
 | 2.4 | `SecretMatch` 模型 + 规则库（格式/上下文/校验） | ✅ | `secret_{match,rules,scanner}.dart`（8 条规则）+ `lib/utils/secret_scan_service.dart`（文本条目 400 条上限、DEX 8 个/8 MiB、总 12 MiB） |
 | 2.5 | 脱敏管道与显式查看流程 | ✅ | 脱敏在模型层；「显式查看」需二次确认、按值哈希重扫核对（`revealPlaintext`），不缓存明文 |
