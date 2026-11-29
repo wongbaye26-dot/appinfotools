@@ -2177,6 +2177,19 @@
     "confidence_low": "低",
     "confidence_unknown": "未知",
     "export_cyclonedx": "匯出 CycloneDX",
-    "export_spdx": "匯出 SPDX"
+    "export_spdx": "匯出 SPDX",
+    "details_title": "元件詳情",
+    "details_identifier": "識別碼",
+    "details_ecosystem": "生態系",
+    "details_platform": "平台",
+    "details_supplier": "供應商",
+    "details_hashes": "雜湊",
+    "details_sources": "來源檔案",
+    "details_relations": "關係",
+    "details_none": "—",
+    "details_close": "關閉",
+    "relation_contains": "包含",
+    "relation_depends_on": "相依",
+    "relation_evidenced_by": "證據來自"
   }
 }

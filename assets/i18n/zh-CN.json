@@ -2177,6 +2177,19 @@
     "confidence_low": "低",
     "confidence_unknown": "未知",
     "export_cyclonedx": "导出 CycloneDX",
-    "export_spdx": "导出 SPDX"
+    "export_spdx": "导出 SPDX",
+    "details_title": "组件详情",
+    "details_identifier": "标识",
+    "details_ecosystem": "生态",
+    "details_platform": "平台",
+    "details_supplier": "供应商",
+    "details_hashes": "哈希",
+    "details_sources": "来源文件",
+    "details_relations": "关系",
+    "details_none": "—",
+    "details_close": "关闭",
+    "relation_contains": "包含",
+    "relation_depends_on": "依赖",
+    "relation_evidenced_by": "证据来自"
   }
 }

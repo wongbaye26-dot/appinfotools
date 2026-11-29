@@ -189,50 +189,56 @@ class _SbomPanelState extends State<SbomPanel> {
             )
           else
             for (final component in shown.take(300))
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        component.name,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+              InkWell(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => _ComponentDetailDialog(component: component),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          component.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        component.version ?? '—',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
-                          fontSize: 11.5,
-                          color: theme.colorScheme.onSurfaceVariant,
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          component.version ?? '—',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFamily: 'monospace',
+                            fontSize: 11.5,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: _SourceCell(component: component, t: t),
-                    ),
-                    Expanded(
-                      flex: 6,
-                      child: SelectableText(
-                        component.purl ?? '—',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
-                          fontSize: 11,
-                          color: theme.colorScheme.onSurfaceVariant,
+                      Expanded(
+                        flex: 3,
+                        child: _SourceCell(component: component, t: t),
+                      ),
+                      Expanded(
+                        flex: 6,
+                        child: SelectableText(
+                          component.purl ?? '—',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
           if (shown.length > 300)
@@ -340,5 +346,125 @@ class _SourceCell extends StatelessWidget {
       message: component.sourceArtifacts.join('\n'),
       child: cell,
     );
+  }
+}
+
+/// 组件详情弹窗：把 `Component` 上已证实的字段摊开。
+///
+/// 只显示模型里真有值的字段；没有的写 `—`，不推导「可能是什么」。
+class _ComponentDetailDialog extends StatelessWidget {
+  const _ComponentDetailDialog({required this.component});
+
+  final Component component;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = TranslationProvider.of(context).translations;
+    final theme = Theme.of(context);
+    final identification = component.identification;
+
+    return AlertDialog(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(component.name, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 2),
+          SelectableText(
+            component.purl ?? t.sbom_ui.details_none,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontFamily: 'monospace',
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _kv(theme, t.sbom_ui.details_identifier,
+                  '${component.ecosystem.purlType}: ${component.id}'),
+              _kv(theme, t.sbom_ui.column_version,
+                  component.version ?? t.sbom_ui.details_none),
+              _kv(
+                theme,
+                t.sbom_ui.column_source,
+                identification == null
+                    ? t.sbom_ui.details_none
+                    : '${_SbomPanelState.methodLabel(t, identification)} · '
+                        '${_SbomPanelState.confidenceLabel(t, component.confidence)}',
+              ),
+              _kv(theme, t.sbom_ui.details_supplier,
+                  component.supplier ?? t.sbom_ui.details_none),
+              if (component.hashes.isNotEmpty)
+                _kv(
+                  theme,
+                  t.sbom_ui.details_hashes,
+                  component.hashes.entries
+                      .map((e) => '${e.key}: ${e.value}')
+                      .join('\n'),
+                ),
+              if (component.sourceArtifacts.isNotEmpty)
+                _kv(theme, t.sbom_ui.details_sources,
+                    component.sourceArtifacts.join('\n')),
+              if (component.relations.isNotEmpty)
+                _kv(
+                  theme,
+                  t.sbom_ui.details_relations,
+                  component.relations.entries
+                      .map((e) =>
+                          '${_relationLabel(t, e.key)}: ${e.value.length}')
+                      .join(' · '),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.sbom_ui.details_close),
+        ),
+      ],
+    );
+  }
+
+  Widget _kv(ThemeData theme, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _relationLabel(Translations t, ComponentRelationType type) {
+    switch (type) {
+      case ComponentRelationType.contains:
+        return t.sbom_ui.relation_contains;
+      case ComponentRelationType.dependsOn:
+        return t.sbom_ui.relation_depends_on;
+      case ComponentRelationType.evidencedBy:
+        return t.sbom_ui.relation_evidenced_by;
+    }
   }
 }

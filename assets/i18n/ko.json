@@ -2177,6 +2177,19 @@
     "confidence_low": "낮음",
     "confidence_unknown": "알 수 없음",
     "export_cyclonedx": "CycloneDX 내보내기",
-    "export_spdx": "SPDX 내보내기"
+    "export_spdx": "SPDX 내보내기",
+    "details_title": "컴포넌트 상세",
+    "details_identifier": "식별자",
+    "details_ecosystem": "생태계",
+    "details_platform": "플랫폼",
+    "details_supplier": "공급자",
+    "details_hashes": "해시",
+    "details_sources": "원본 파일",
+    "details_relations": "관계",
+    "details_none": "—",
+    "details_close": "닫기",
+    "relation_contains": "포함",
+    "relation_depends_on": "의존",
+    "relation_evidenced_by": "근거"
   }
 }

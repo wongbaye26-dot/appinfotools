@@ -115,6 +115,30 @@ void main() {
     expect(spdx, 1);
   });
 
+  testWidgets('点击组件打开详情弹窗', (tester) async {
+    await pump(tester, [
+      _component('Glide',
+          version: '4.16.0',
+          identification: ComponentIdentificationMethod.ruleMatch,
+          confidence: ComponentConfidence.low,
+          sources: ['classes.dex']),
+    ]);
+
+    await tester.tap(find.text('Glide'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.sbom_ui.details_title), findsNothing); // 标题用组件名
+    expect(find.text(t.sbom_ui.details_sources), findsOneWidget);
+    expect(find.text('classes.dex'), findsOneWidget);
+    expect(find.text(t.sbom_ui.details_supplier), findsOneWidget);
+    // 弹窗里的标识行
+    expect(find.textContaining('generic: '), findsOneWidget);
+
+    await tester.tap(find.text(t.sbom_ui.details_close));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sbom_ui.details_sources), findsNothing);
+  });
+
   testWidgets('过滤与空态', (tester) async {
     await pump(tester, [
       _component('Glide'),

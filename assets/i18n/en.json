@@ -2177,6 +2177,19 @@
     "confidence_low": "Low",
     "confidence_unknown": "Unknown",
     "export_cyclonedx": "CycloneDX",
-    "export_spdx": "SPDX"
+    "export_spdx": "SPDX",
+    "details_title": "Component details",
+    "details_identifier": "Identifier",
+    "details_ecosystem": "Ecosystem",
+    "details_platform": "Platform",
+    "details_supplier": "Supplier",
+    "details_hashes": "Hashes",
+    "details_sources": "Source artifacts",
+    "details_relations": "Relations",
+    "details_none": "—",
+    "details_close": "Close",
+    "relation_contains": "Contains",
+    "relation_depends_on": "Depends on",
+    "relation_evidenced_by": "Evidenced by"
   }
 }
