@@ -27,8 +27,9 @@ JSON 组装的辅助函数（都在 `analysis_report.dart` 里）：`_fieldStatu
    `evidenceJson` / `cryptoTheftJson` / `baselineJson` / `artifactInventoryJson` /
    `loadGraphJson` / `sealJson` 六个函数，GUI 改为调用，`analysis_report.dart` 删掉对应私有实现
    （少了约 130 行重复）；`packages/analysis_model/test/report_sections_test.dart` 锁定键名。
-3. **P2 统一 findings 与 coverage**：把 `findings`/`coverage` 的组装也收进 P1 的模块，
-   `limitations` 仍留在 GUI（要翻译），CLI 继续用码值。
+3. **P2 统一 findings 与 coverage（已完成）**：`findingsJson` / `coverageJson` 进
+   `report_sections.dart`。`coverage.limitations` 用的是 `AnalysisLimitation.fallback`
+   （引擎给的英文回退），不是 UI 译文 —— 共享层因此仍与 Flutter 无关。
 4. **P3 黄金样本对照**：`test/fixtures/report/golden_*.json` 由 GUI 生成、CLI 复跑，
    逐键 diff（允许 CLI 缺席的 `unavailableSections`），把「两套代码」的不一致变成红灯。
 5. **P4（可选）** CLI 直接构造 `analysis_model` 的结构化输入，不再经 `cli.v1` 中转。

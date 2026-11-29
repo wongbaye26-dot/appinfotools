@@ -3004,32 +3004,7 @@ class AnalysisReport {
     ReportExtras? extras,
   }) {
     final security = result.security;
-    final findings = <Map<String, dynamic>>[
-      if (security != null)
-        for (final f in security.findings)
-          {
-            'ruleId': f.ruleId,
-            'platform': f.platform.name,
-            'category': f.category.name,
-            'severity': f.severity.name,
-            'confidence': f.confidence.name,
-            'finding': f.finding,
-            'evidenceIds': f.evidenceIds,
-            'evidence': [
-              for (final e in f.evidence) evidenceJson(e),
-            ],
-            'dataSource': f.dataSource,
-            'dataTransform': f.dataTransform,
-            'dataSink': f.dataSink,
-            'relationship': f.relationship,
-            'limitation': f.limitation,
-            'messageCode': f.messageCode,
-            'recommendationCode': f.recommendationCode,
-            'relationshipCode': f.relationshipCode,
-            'limitationCode': f.limitationCode,
-            'recommendation': f.recommendation,
-          },
-    ];
+    final findings = findingsJson(security);
 
     final counts = <String, int>{};
     if (security != null) {
@@ -3314,31 +3289,8 @@ class AnalysisReport {
       // `entries` 是**结构化**的逐维度状态（稳定 id + 可判定状态）；
       // `limitations` 是给人读的句子。两者都在：程序用前者，
       // 人读后者，且不必从文本里反推状态。
-      'coverage': {
-        // 与 `securitySummary.hasActualGaps` 同一个判据（结构化覆盖 + UNKNOWN）。
-        // `security == null` 表示**本次没做安全分析**，此时「有没有缺口」未知，
-        // 给 `true` 而不是 `false` —— 把「没查」说成「没缺口」是更危险的方向。
-        'hasGaps': security?.hasActualGaps ?? true,
-        'entries': [
-          for (final entry
-              in security?.coverage.entries ?? const <CoverageEntry>[])
-            {
-              'id': entry.id,
-              'status': entry.status.name,
-              'covered': entry.covered,
-              'limit': entry.limit,
-              // 程序读 code（稳定），人读 note（英文回退）。两者都在，
-              // 消费方不必从本地化文本里反推「这是哪一类缺口」。
-              'noteCode': entry.noteCode,
-              'noteArgs': entry.noteArgs,
-              'note': entry.note,
-            },
-        ],
-        // JSON 里仍是**一串给人读的句子**（英文回退），schema 不变 ——
-        // 机器可读的结构化覆盖在 `coverage` 里，那里有稳定 id。
-        'limitations': security?.limitations.map((l) => l.fallback).toList() ??
-            const <String>[],
-      },
+      // 结构化覆盖 + 人读限制句；语义见 coverageJson 的文档。
+      'coverage': coverageJson(security),
 
       if (!securityOnly)
         'diagnostics': [

@@ -5,6 +5,7 @@
 /// 只搬运字段，不做判定 —— 哪一项算"已提取"由引擎决定，这里不重算。
 library;
 
+import 'analysis_coverage.dart';
 import 'artifact_inventory.dart';
 import 'crypto_theft.dart';
 import 'load_graph.dart';
@@ -127,4 +128,62 @@ Map<String, dynamic> sealJson(SealCheck seal) => {
       ],
       'signatureVerified': seal.signatureVerified,
       'noteCodes': seal.noteCodes,
+    };
+
+/// 报告里的 `findings[]`。
+///
+/// 一条 finding 同时给「人读文本」（`finding`/`recommendation`，英文回退）与
+/// 「稳定 code」（`messageCode` 等）—— 消费方读 code 做判断，读文本做展示，
+/// 不必从翻译后的句子里反推规则。
+List<Map<String, dynamic>> findingsJson(SecurityAnalysisResult? security) => [
+      if (security != null)
+        for (final f in security.findings)
+          {
+            'ruleId': f.ruleId,
+            'platform': f.platform.name,
+            'category': f.category.name,
+            'severity': f.severity.name,
+            'confidence': f.confidence.name,
+            'finding': f.finding,
+            'evidenceIds': f.evidenceIds,
+            'evidence': [
+              for (final e in f.evidence) evidenceJson(e),
+            ],
+            'dataSource': f.dataSource,
+            'dataTransform': f.dataTransform,
+            'dataSink': f.dataSink,
+            'relationship': f.relationship,
+            'limitation': f.limitation,
+            'messageCode': f.messageCode,
+            'recommendationCode': f.recommendationCode,
+            'relationshipCode': f.relationshipCode,
+            'limitationCode': f.limitationCode,
+            'recommendation': f.recommendation,
+          },
+    ];
+
+/// 报告里的 `coverage`。
+///
+/// 三个键的语义必须分开：
+/// - `hasGaps`：`null` 的 security（本次没做分析）给 **true**，因为「没查」
+///   不等于「没缺口」；
+/// - `entries`：逐维度的结构化状态（稳定 id + 可判定 status）；
+/// - `limitations`：引擎给出的英文回退句子，仅供人读，程序请用 `entries`。
+Map<String, dynamic> coverageJson(SecurityAnalysisResult? security) => {
+      'hasGaps': security?.hasActualGaps ?? true,
+      'entries': [
+        for (final entry
+            in security?.coverage.entries ?? const <CoverageEntry>[])
+          {
+            'id': entry.id,
+            'status': entry.status.name,
+            'covered': entry.covered,
+            'limit': entry.limit,
+            'noteCode': entry.noteCode,
+            'noteArgs': entry.noteArgs,
+            'note': entry.note,
+          },
+      ],
+      'limitations': security?.limitations.map((l) => l.fallback).toList() ??
+          const <String>[],
     };

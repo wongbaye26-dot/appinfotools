@@ -56,4 +56,38 @@ void main() {
     );
     expect(baselineJson(baseline)['dbVersion'], '2026.11');
   });
+
+  test('findings 同时给文本与稳定 code', () {
+    final json = findingsJson(
+      SecurityAnalysisResult(
+        engineVersion: 'e1',
+        rulesVersion: 'r1',
+        findings: [
+          SecurityFinding(
+            ruleId: 'R1',
+            platform: SecurityPlatform.android,
+            category: SecurityCategory.configuration,
+            severity: SecuritySeverity.p1,
+            confidence: SecurityConfidence.confirmed,
+            finding: 'Sensitive permission',
+            evidence: const [],
+            recommendation: 'Drop it',
+            messageCode: 'perm.sensitive',
+          ),
+        ],
+      ),
+    );
+    expect(json, hasLength(1));
+    expect(json.single['ruleId'], 'R1');
+    expect(json.single['severity'], 'p1');
+    expect(json.single['finding'], 'Sensitive permission');
+    expect(json.single['messageCode'], 'perm.sensitive');
+    expect(json.single['evidence'], isEmpty);
+  });
+
+  test('没做分析时 hasGaps 为 true（「没查」不等于「没缺口」）', () {
+    final json = coverageJson(null);
+    expect(json['hasGaps'], isTrue);
+    expect(json['entries'], isEmpty);
+  });
 }
