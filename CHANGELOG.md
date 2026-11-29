@@ -14,6 +14,7 @@
     scoped 包同时尝试 `pkg:npm/%40scope/name` 与 `pkg:npm/@scope/name` 两种索引写法
   - 缺版本、坏 JSON、非法包名一律跳过；单条 256 KiB、最多 50 份清单
   - 面板文案「Maven 坐标」改为「组件坐标」
+  - F08 功能层收口：Maven / npm / PyPI 三生态；CocoaPods 明确不在范围
   - 新增 PyPI 坐标来源：读 dist-info/egg-info 的 METADATA / PKG-INFO 头部，
     名字按 PEP 503 规范化（`Zope.Interface` → `zope-interface`）；只读头部，
     遇到空行即停，不在描述正文里找字段

@@ -34,7 +34,7 @@
 | F05 深度差异 | ✅ | 快照级 `RunComparison` + SBOM 组件差异 + 历史对比 UI；`test/run_comparison_test.dart` | 许可证差异未做（组件只带 name/version） |
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
-| F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven（pom.properties）/ npm（package.json）/ PyPI（dist-info、egg-info）坐标匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart`、`test/npm_package_reader_test.dart`、`test/pypi_package_reader_test.dart` | 覆盖三种生态；CocoaPods 无坐标来源；不折算 CVSS；不联网 |
+| F08 离线漏洞 | ✅ | OSV 本地导入 + Maven（pom.properties）/ npm（package.json）/ PyPI（dist-info、egg-info）坐标匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart`、`test/npm_package_reader_test.dart`、`test/pypi_package_reader_test.dart` | 覆盖 Maven / npm / PyPI；**CocoaPods 明确不在范围**（IPA 无 `Podfile.lock`，framework 无 pod 版本字段，硬做就是猜）；不折算 CVSS；不联网；CLI 暂无漏洞匹配 |
 | F09 CLI | ✅ | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v15）+ `cyclonedx/spdx` + `--secrets` + `--call-graph` | 调用图只输出摘要；`--secrets` 只扫文本条目、有预算 |
 | F10 Profile 与规则 | ✅ | Profile 存储 + 图形化规则编辑器 + 扫描器开关；`test/custom_rule_editor_test.dart`、`test/scan_profile_store_test.dart` | 规则只能手写匹配式，无预置模板库 |
 
@@ -164,4 +164,35 @@
 `flutter analyze` 0 issue；`dart format --set-exit-if-changed` 0 改动。
 
 判定不变：**NO-GO**。功能层面 9/10 可用（F04 因缺导出降为 🟡，F09 仍缺 SBOM/敏感信息/调用图），
-发布硬条件仍是平台实机、签名信任、发布流程三项。
+发布硬条件仍是平台实机、签名信任、发布流程三项。上述 F04/F09 两项已在 §14 关闭。
+
+## 14. 本轮更新（2026-11-29 晚，`HEAD 8819268`）——功能层收口
+
+| 变更 | 判定影响 |
+| --- | --- |
+| 文件浏览器预览内「导出条目」（整条读取后写盘）| F04 🟡 → ✅ |
+| CLI `--call-graph`（类级摘要 + 出度 Top 30 + 敏感 API 命中与 1 跳上游）| F09 🟡 → ✅ |
+| F08 扩到 Maven / npm / PyPI 三生态 | F08 🟡 → **✅**（范围见下）|
+
+**F08 范围声明**：只做「包里真实存在结构化元数据」的生态——`META-INF/maven/**.pom.properties`、
+包内 `package.json`、`dist-info`/`egg-info` 的 `METADATA`/`PKG-INFO`。CocoaPods 不做：
+IPA 不携带 `Podfile.lock`，嵌套 framework 的 Info.plist 也没有 pod 名与版本，任何推断都会
+把「看起来像」变成假阳性。CLI 暂不提供漏洞匹配（引擎在应用层，搬动需要新的公共包）。
+
+复核指标：根测试 **2,142 passed / 21 skipped**；`flutter analyze` 0 issue；
+`dart format --set-exit-if-changed` 0 改动。
+
+**功能层结论：十项全部 ✅**（F08 按上述范围）。
+
+**发布硬条件复核（仍 NO-GO）**：
+
+| 条件 | 现状 | 证据 |
+| --- | --- | --- |
+| Windows/Linux 实机 | 未执行 | `docs/audit/APPINFOTOOL_2.11.1_MANUAL_ACCEPTANCE.md` 无回写结果 |
+| iOS 真机安装 | 未执行 | 本机无 `idevice_id`/`ideviceinstaller`、无设备 |
+| macOS 签名/公证 | 未满足 | `security find-identity -v -p codesigning` = 0 identities |
+| Windows 代码签名 | 未满足 | 工作流无 `signtool` 步骤 |
+| 真实样本矩阵含 IPA/XAPK/AAB | 部分 | `test/samples/manifest.json` 仅 2 个 APK；XAPK/AAB 由 `pipeline_formats_test.dart` 合成容器覆盖 |
+| 版本与 tag | 未发布 | main 未打 `v3.0.0` tag；`v2.11.0` 仍是对外版本 |
+
+转 GO 仍需 §11 的第 1–3 项；功能与质量门禁不再是阻塞项。

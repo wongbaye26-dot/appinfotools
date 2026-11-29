@@ -24,7 +24,7 @@
 | 3 | F02 SDK/隐私 + F03 SBOM | ✅ | 代码 + Schema 校验 | CycloneDX/SPDX 结构断言通过；SDK↔权限仍只做同视图聚合 |
 | 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（报告 v14） | 处置不污染原始结果；许可证差异缺数据源 |
 | 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 | 关系有证据、预算生效 |
-| 6 | F08 离线漏洞情报 | 🟡 | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 无坐标来源 |
+| 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
 | 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v15）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` | 调用图只输出摘要与 Top 30 |
 | 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
