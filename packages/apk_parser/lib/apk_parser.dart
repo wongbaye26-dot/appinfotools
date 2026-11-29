@@ -60,6 +60,8 @@ export 'src/security/native_symbol_scanner.dart';
 // 网络安全配置（`res/xml/network_security_config.xml`）：声明了它之后
 // `android:usesCleartextTraffic` 就被平台忽略，明文策略完全由它决定。
 export 'src/security/network_security_config.dart';
+export 'src/content/npm_manifest.dart';
+export 'src/content/pypi_metadata.dart';
 export 'src/security/permission_catalog.dart';
 // 第三方**服务类** SDK 目录（统计 / 推送 / 验证码 / 登录 / 地图 …）。
 // 与 `code_markers` 分开：那个回答「有什么能力」，这个回答「数据流向谁」。

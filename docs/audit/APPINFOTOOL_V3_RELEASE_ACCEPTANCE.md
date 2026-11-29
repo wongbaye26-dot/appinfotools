@@ -196,3 +196,17 @@ IPA 不携带 `Podfile.lock`，嵌套 framework 的 Info.plist 也没有 pod 名
 | 版本与 tag | 未发布 | main 未打 `v3.0.0` tag；`v2.11.0` 仍是对外版本 |
 
 转 GO 仍需 §11 的第 1–3 项；功能与质量门禁不再是阻塞项。
+
+## 15. 本轮更新（2026-11-29 深夜）——漏洞匹配下沉与 CLI `--vuln`
+
+| 变更 | 判定影响 |
+| --- | --- |
+| 匹配策略下沉 `analysis_model`（`matchVulnerabilityCoordinates`）| GUI 与 CLI 共用同一套排序/去重/无版本跳过策略 |
+| npm/PyPI 读取下沉 `apk_parser`（`src/content/`）| 读取只有一份实现，GUI 侧保留同名 export 兼容 |
+| CLI `--vuln <file>` 输出 `vulnerabilities` 分节 | F08 的 CLI 缺口关闭；不传该参数时整块不出现（不表示「无漏洞」）|
+
+复核指标：根 **2,135 passed / 21 skipped**（7 条 reader 测试迁到 `apk_parser`，故根少 7、包多 7）；
+`analysis_model` 207、`apk_parser` 326+1、`app_analysis` 32；`flutter analyze` 0 issue。
+
+新增测试覆盖：匹配策略（严重度排序、未知版本跳过、同漏洞去重、已修复不报）、
+CLI 三生态命中与「不传 --vuln 时无键」、reader 在 `apk_parser` 内的 7 条。

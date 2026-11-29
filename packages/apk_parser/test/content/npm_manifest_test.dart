@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:apk_info_tool/utils/npm_package_reader.dart';
+import 'package:apk_parser/apk_parser.dart';
 import 'package:archive/archive.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 Archive _zip(Map<String, String> files) {
   final archive = Archive();

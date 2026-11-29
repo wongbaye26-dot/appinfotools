@@ -287,6 +287,7 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 | `--rules <路径>` | LibChecker 规则 JSON；缺省按当前目录 / 可执行文件位置探测 `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | 额外扫描文本条目里的敏感信息（AWS/私钥/JWT 等）。**只写脱敏值**，明文不进入结果 |
 | `--call-graph` | 额外输出类级调用关系（类数/调用点/出度 Top 30/敏感 API 命中与 1 跳上游） |
+| `--vuln <file>` | 用本地 OSV 库（JSON / NDJSON）匹配包内 Maven / npm / PyPI 坐标；不传则结果里没有 `vulnerabilities` 键 |
 | `--compact` | JSON 不缩进（仅 `json`） |
 | `--quiet` | 不打印 stderr 摘要 |
 

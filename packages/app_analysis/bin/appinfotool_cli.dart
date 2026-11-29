@@ -22,6 +22,7 @@ AppInfoTool CLI — 无头分析 APK/XAPK
   --compact         JSON 不缩进（仅 json 格式）
   --secrets         额外扫描文本条目里的敏感信息（默认不扫）
   --call-graph      额外输出类级调用关系与敏感 API 命中（默认不扫）
+  --vuln <file>     用本地 OSV 库（JSON/NDJSON）匹配 Maven/npm/PyPI 坐标
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
 
@@ -35,6 +36,7 @@ Future<int> main(List<String> args) async {
   var format = 'json';
   var scanSecrets = false;
   var callGraph = false;
+  String? vulnerabilityDb;
   var compact = false;
   var quiet = false;
 
@@ -49,6 +51,12 @@ Future<int> main(List<String> args) async {
         scanSecrets = true;
       case '--call-graph':
         callGraph = true;
+      case '--vuln':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--vuln 需要一个文件路径（本地 OSV 库）');
+          return 2;
+        }
+        vulnerabilityDb = args[++index];
       case '--compact':
         compact = true;
       case '--quiet':
@@ -108,6 +116,7 @@ Future<int> main(List<String> args) async {
       rulesPath: rules,
       scanSecrets: scanSecrets,
       callGraph: callGraph,
+      vulnerabilityDbPath: vulnerabilityDb,
     );
     if (outcome == null) {
       stderr.writeln('分析失败：没有产出结果');

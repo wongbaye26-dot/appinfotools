@@ -286,6 +286,7 @@ dart run bin/appinfotool_cli.dart <package path> [options]
 | `--rules <path>` | LibChecker rules JSON; defaults to `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | Also scan text entries for secrets (AWS keys, private keys, JWTs). Only redacted values are written |
 | `--call-graph` | Also emit the class-level call graph (counts, top 30 by out-degree, sensitive API hits and 1-hop callers) |
+| `--vuln <file>` | Match Maven / npm / PyPI coordinates against a local OSV database (JSON or NDJSON); without it the result has no `vulnerabilities` key |
 | `--compact` / `--quiet` | Compact JSON / no stderr summary |
 
 Supports APK / XAPK / APKM / APKS / AAB / IPA. SBOM formats need the rules file to contain

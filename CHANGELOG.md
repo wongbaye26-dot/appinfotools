@@ -15,6 +15,9 @@
   - 缺版本、坏 JSON、非法包名一律跳过；单条 256 KiB、最多 50 份清单
   - 面板文案「Maven 坐标」改为「组件坐标」
   - F08 功能层收口：Maven / npm / PyPI 三生态；CocoaPods 明确不在范围
+  - 匹配策略下沉到 `analysis_model`（`matchVulnerabilityCoordinates`），GUI 与 CLI 共用；
+    npm/PyPI 读取下沉到 `apk_parser`（`src/content/`），消除两份实现
+  - CLI 新增 `--vuln <file>`，输出 `vulnerabilities` 分节（不传则整块不出现）
   - 新增 PyPI 坐标来源：读 dist-info/egg-info 的 METADATA / PKG-INFO 头部，
     名字按 PEP 503 规范化（`Zope.Interface` → `zope-interface`）；只读头部，
     遇到空行即停，不在描述正文里找字段

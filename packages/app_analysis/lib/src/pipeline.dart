@@ -42,6 +42,7 @@ class HeadlessAnalyzer {
     DateTime? generatedAt,
     bool scanSecrets = false,
     bool callGraph = false,
+    String? vulnerabilityDbPath,
   }) async {
     final file = File(filePath);
     if (!file.existsSync()) {
@@ -135,6 +136,60 @@ class HeadlessAnalyzer {
 
       final signature = _readSignature(filePath);
 
+      Map<String, dynamic>? vulnerabilities;
+      if (vulnerabilityDbPath != null) {
+        final dbFile = File(vulnerabilityDbPath);
+        if (!dbFile.existsSync()) {
+          throw SignalException('漏洞库文件不存在：$vulnerabilityDbPath');
+        }
+        final database = OfflineVulnerabilityDatabase.parse(
+          dbFile.readAsStringSync(),
+        );
+        final archive = reader.archive;
+        final coordinates = <VulnerabilityCoordinate>[
+          for (final artifact in meta.mavenArtifacts)
+            if ((artifact.version ?? '').trim().isNotEmpty)
+              VulnerabilityCoordinate(
+                purl:
+                    'pkg:maven/${artifact.groupId.toLowerCase()}/${artifact.artifactId.toLowerCase()}',
+                version: artifact.version!.trim(),
+                label: artifact.coordinate,
+                ecosystem: 'maven',
+              ),
+          if (archive != null)
+            for (final package in NpmPackageReader.read(archive))
+              for (final purl in package.puris)
+                VulnerabilityCoordinate(
+                  purl: purl,
+                  version: package.version,
+                  label: package.name,
+                  ecosystem: 'npm',
+                ),
+          if (archive != null)
+            for (final package in PypiPackageReader.read(archive))
+              VulnerabilityCoordinate(
+                purl: package.purl,
+                version: package.version,
+                label: package.name,
+                ecosystem: 'pypi',
+              ),
+        ];
+        vulnerabilities = {
+          'database': {
+            'source': OfflineVulnerabilityDatabase.sourceLabel,
+            'entries': database.vulnerabilities.length,
+          },
+          'componentCount': coordinates.length,
+          'hits': [
+            for (final hit in matchVulnerabilityCoordinates(
+              database,
+              coordinates,
+            ))
+              hit.toJson(),
+          ],
+        };
+      }
+
       final json = <String, dynamic>{
         'schema': schemaVersion,
         'generatedAt': (generatedAt ?? DateTime.now().toUtc())
@@ -171,6 +226,7 @@ class HeadlessAnalyzer {
           for (final (name, size) in nativeAll) {'path': name, 'size': size},
         ],
         'signature': signature,
+        if (vulnerabilities != null) 'vulnerabilities': vulnerabilities,
         'security': {
           'engineVersion': security.engineVersion,
           'rulesVersion': security.rulesVersion,
