@@ -3016,7 +3016,7 @@ class AnalysisReport {
             'finding': f.finding,
             'evidenceIds': f.evidenceIds,
             'evidence': [
-              for (final e in f.evidence) _evidenceJson(e),
+              for (final e in f.evidence) evidenceJson(e),
             ],
             'dataSource': f.dataSource,
             'dataTransform': f.dataTransform,
@@ -3262,17 +3262,17 @@ class AnalysisReport {
               ],
               'cryptoTheft': security.cryptoTheft == null
                   ? null
-                  : _cryptoTheftJson(security.cryptoTheft!),
+                  : cryptoTheftJson(security.cryptoTheft!),
               'artifacts': security.artifacts == null
                   ? null
-                  : _artifactInventoryJson(security.artifacts!),
+                  : artifactInventoryJson(security.artifacts!),
               'loadGraph': security.loadGraph == null
                   ? null
-                  : _loadGraphJson(security.loadGraph!),
-              'seal': security.seal == null ? null : _sealJson(security.seal!),
+                  : loadGraphJson(security.loadGraph!),
+              'seal': security.seal == null ? null : sealJson(security.seal!),
               'baseline': security.baseline == null
                   ? null
-                  : _baselineJson(security.baseline!),
+                  : baselineJson(security.baseline!),
             },
 
       // 网络端点：静态提取到的主机名与 IP。空表示本次没提取到（或没做），
@@ -3367,129 +3367,6 @@ class AnalysisReport {
     const encoder = JsonEncoder.withIndent('  ');
     return '${encoder.convert(map)}\n';
   }
-
-  static Map<String, dynamic> _evidenceJson(SecurityEvidence evidence) => {
-        'id': evidence.evidenceId,
-        'source': evidence.source.name,
-        'location': evidence.location,
-        'detail': evidence.detail,
-        'locationCode': evidence.locationCode,
-        'detailCode': evidence.detailCode,
-      };
-
-  static Map<String, dynamic> _cryptoTheftJson(
-    CryptoTheftAssessment assessment,
-  ) =>
-      {
-        'id': assessment.id,
-        'level': assessment.level.name,
-        'primaryTechnique': assessment.primaryTechnique?.name,
-        'chain': [
-          for (final entry in assessment.chain)
-            {
-              'technique': entry.technique.name,
-              'stage': entry.stage.code,
-              'signalId': entry.signalId,
-              'strength': entry.strength.name,
-              'supported': entry.supported,
-              'ruleIds': entry.ruleIds,
-              'evidence': [
-                for (final ev in entry.evidence) _evidenceJson(ev),
-              ],
-              'noteCodes': entry.noteCodes,
-            },
-        ],
-        'missing': [
-          for (final missing in assessment.missing)
-            {
-              'stage': missing.stage.code,
-              'whyCode': missing.whyCode,
-              'args': missing.args,
-            },
-        ],
-        'confidence': assessment.confidence.name,
-        'severity': assessment.severity.name,
-        'score': assessment.score,
-        'scoringVersion': assessment.scoringVersion,
-        'baselineEntryId': assessment.baselineEntryId,
-      };
-
-  static Map<String, dynamic> _baselineJson(BaselineMatch baseline) => {
-        'status': baseline.status.name,
-        'dbVersion': baseline.dbVersion,
-        'entryId': baseline.entryId,
-        'packageId': baseline.packageId,
-        'expectedFingerprintPrefixes': baseline.expectedFingerprintPrefixes,
-        'actualFingerprintPrefixes': baseline.actualFingerprintPrefixes,
-        'noteCodes': baseline.noteCodes,
-      };
-
-  static Map<String, dynamic> _artifactInventoryJson(
-    ArtifactInventory inventory,
-  ) =>
-      {
-        'entries': [
-          for (final entry in inventory.entries)
-            {
-              'path': entry.path,
-              'kind': entry.kind.name,
-              'origin': entry.origin.name,
-              'sizeBytes': entry.sizeBytes,
-              'arch': entry.arch,
-              'sha256': entry.sha256,
-              'contentScanned': entry.contentScanned,
-              'skipCode': entry.skipCode,
-              'suspicionCodes': entry.suspicionCodes,
-            },
-        ],
-        'totalEntries': inventory.totalEntries,
-        'inventoriedEntries': inventory.inventoriedEntries,
-        'entriesComplete': inventory.entriesComplete,
-        'skippedCodes': inventory.skippedCodes,
-      };
-
-  static Map<String, dynamic> _loadGraphJson(LoadGraph graph) => {
-        'nodes': [
-          for (final node in graph.nodes)
-            {
-              'id': node.id,
-              'kind': node.kind.name,
-              'resolvedPath': node.resolvedPath,
-              'presentInPackage': node.presentInPackage,
-            },
-        ],
-        'edges': [
-          for (final edge in graph.edges)
-            {
-              'fromId': edge.fromId,
-              'toId': edge.toId,
-              'kind': edge.kind.name,
-              'source': edge.source.name,
-              'location': edge.location,
-            },
-        ],
-        'danglingEdgeIds': graph.danglingEdgeIds,
-        'complete': graph.complete,
-      };
-
-  static Map<String, dynamic> _sealJson(SealCheck seal) => {
-        'scheme': seal.scheme,
-        'state': seal.state.name,
-        'entriesChecked': seal.entriesChecked,
-        'entriesTotal': seal.entriesTotal,
-        'checks': [
-          for (final check in seal.checks)
-            {
-              'path': check.path,
-              'state': check.state.name,
-              'algorithm': check.algorithm,
-              'expectedDigestPrefix': check.expectedDigestPrefix,
-              'actualDigestPrefix': check.actualDigestPrefix,
-            },
-        ],
-        'signatureVerified': seal.signatureVerified,
-        'noteCodes': seal.noteCodes,
-      };
 
   static String _reportId(PackageAnalysisResult result, DateTime at) {
     final sha = result.sha256.value ?? '';
