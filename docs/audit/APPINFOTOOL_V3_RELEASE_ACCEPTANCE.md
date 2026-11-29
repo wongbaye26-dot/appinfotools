@@ -271,3 +271,11 @@ Windows/Linux 实机验收记录、iOS 真机安装验证、真实 `.ipa` 进入
 因为警告段读的 `APPINFOTOOL_SAMPLES` 在 create-release job 里为空。现在由
 external-samples 的 step output 传递实际平台，发布正文按 `android`、`android,ios`、
 `none` 三种情况分别声明。分析能力与 rc.2 相同，判定仍为**候选版**。
+
+## 20. 3.0.0-rc.4（候选版 4）
+
+- 概览页重命名入口回到页头，覆盖 IPA（`apkInfo` 为空）与窄窗口两种此前缺失的情形；
+  新增两条 widget 测试（窄窗口 + IPA、宽松版式双入口）。
+- 页头动作区 `Wrap` 包 `Flexible`，修 1280 宽窗口的 17px 溢出。
+- README 中英文按当前能力重写，结构一致性校验（标题层级 / 代码块数 / 链接集合）通过。
+- 测试：根 2,140 passed / 21 skipped；`flutter analyze` 0 issue。判定仍为**候选版**。
