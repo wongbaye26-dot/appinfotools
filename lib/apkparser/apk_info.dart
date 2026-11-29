@@ -28,6 +28,31 @@ import 'xapk_info.dart';
 
 enum IconCandidateType { bitmap, xmlVector }
 
+/// 按文件头判断是否图片：混淆器会抹掉扩展名，唯一可靠的是 magic bytes。
+///
+/// 公开给测试，避免「PNG 但路径没有 .png」再次被当成非图片丢弃。
+bool looksLikeImageBytes(Uint8List data) {
+  if (data.length < 12) return false;
+  bool startsWith(List<int> magic) {
+    for (var i = 0; i < magic.length; i++) {
+      if (data[i] != magic[i]) return false;
+    }
+    return true;
+  }
+
+  if (startsWith(const [0x89, 0x50, 0x4E, 0x47])) return true;
+  if (startsWith(const [0xFF, 0xD8, 0xFF])) return true;
+  if (startsWith(const [0x47, 0x49, 0x46, 0x38])) return true;
+  if (startsWith(const [0x52, 0x49, 0x46, 0x46]) &&
+      data[8] == 0x57 &&
+      data[9] == 0x45 &&
+      data[10] == 0x42 &&
+      data[11] == 0x50) {
+    return true;
+  }
+  return false;
+}
+
 class IconCandidate {
   final String path;
   final IconCandidateType type;
@@ -2002,6 +2027,16 @@ class ApkInfo {
     return entries;
   }
 
+  /// 解析 `@res/0x7f100000` / `@0x7f100000` 这类资源 id 字符串。
+  int? _parseResourceId(String value) {
+    final match = RegExp(r'0x([0-9a-fA-F]{1,8})').firstMatch(value);
+    if (match == null) return null;
+    return int.tryParse(match.group(1)!, radix: 16);
+  }
+
+  /// 按文件头判断是否图片：混淆器会抹掉扩展名，唯一可靠的是 magic bytes。
+  bool _looksLikeImageBytes(Uint8List data) => looksLikeImageBytes(data);
+
   bool _isBitmapIcon(String path) {
     return path.endsWith('.webp') || path.endsWith('.png');
   }
@@ -2106,6 +2141,14 @@ class ApkInfo {
       final candidates = <String>[];
       if (mainIconPath != null && mainIconPath!.isNotEmpty) {
         candidates.add(mainIconPath!);
+        // 清单里写的是资源 id（`@res/0x7f100000`）时，真正的条目名只在
+        // 资源表里。图标路径解析失败（混淆器改了名）就得在这里补一次，
+        // 否则候选集只剩一个读不到的 id 字符串。
+        final resId = _parseResourceId(mainIconPath!);
+        final resolved = resId == null ? null : arscResources?[resId];
+        if (resolved != null) {
+          candidates.addAll(resolved.filePaths);
+        }
       }
       candidates.addAll(candidatesWithDpi.map((e) => e.value));
       final uniqueCandidates = <String>[];
@@ -2150,6 +2193,10 @@ class ApkInfo {
           if (allFileSet.contains(iconPath)) {
             validPaths.add(iconPath);
           }
+        } else if (allFileSet.contains(iconPath)) {
+          // 混淆后的资源条目没有扩展名（`.../7`），但是不是图片要看字节。
+          // 能打开到就先进候选，渲染阶段再按 magic 判断。
+          validPaths.add(iconPath);
         } else {
           // 资源引用或未知路径，尝试解析
           final resolvedPaths = _findUnknownCandidatePaths(allFiles, iconPath);
@@ -2260,6 +2307,20 @@ class ApkInfo {
           if (image != null) {
             candidate.renderedImage = image;
             log.fine('renderIcon: 渲染XML图标: $iconPath');
+            return image;
+          }
+        }
+      }
+
+      // 扩展名被抹掉的图片：按 magic bytes 判断，PNG/JPEG/WebP/GIF 直接解码。
+      // 放在 XML/资源引用分支之前，避免把 `.../7` 这种名字交给渲染器。
+      if (!_isXmlPath(iconPath)) {
+        final data = await zip.readFileContent(iconPath);
+        if (data != null && _looksLikeImageBytes(data)) {
+          final image = await _decodeImageData(data);
+          if (image != null) {
+            candidate.renderedImage = image;
+            log.fine('renderIcon: 按 magic bytes 渲染图标: \$iconPath');
             return image;
           }
         }

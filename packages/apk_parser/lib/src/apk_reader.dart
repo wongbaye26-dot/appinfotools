@@ -616,8 +616,18 @@ class ApkReader {
     if (resId == null) return;
 
     final paths = parser.getAllFilePaths(resId);
+    // 资源表里的字符串不保证真在归档里（混淆器改过名、字符串池共用等）。
+    // 只保留能打开到的条目 —— 下游 `loadIcon` 会直接按路径读取，留下不存在的
+    // 路径只会让候选全灭。
+    final existing = _archive?.files
+            .where((file) => file.isFile)
+            .map((file) => file.name)
+            .toSet() ??
+        const <String>{};
     for (final entry in paths) {
-      meta.iconPaths[entry.key] = entry.value;
+      if (existing.contains(entry.value)) {
+        meta.iconPaths[entry.key] = entry.value;
+      }
     }
   }
 

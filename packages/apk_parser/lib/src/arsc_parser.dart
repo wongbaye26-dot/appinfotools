@@ -340,8 +340,20 @@ class ArscParser {
   ///
   /// 混淆 APK 的资源表可能包含垃圾路径（如 `AndroidManifest.xml/uF.xml`、
   /// `classes.dex.png`），需要过滤掉。
+  /// 资源表里的字符串是否像一个归档条目路径。
+  ///
+  /// 公开给测试：图标解析失败最贵的一步就是「路径看着不像图片」被悄悄丢掉，
+  /// 这条判断必须能被单独钉住。
+  static bool isValidResourcePath(String path) => _isValidResourcePath(path);
+
   static bool _isValidResourcePath(String path) {
-    if (!path.startsWith('res/')) return false;
+    if (path.isEmpty || path.length > 512) return false;
+    // 绝对路径与父目录引用不是归档条目名，放行只会在渲染阶段失败。
+    if (path.startsWith('/') || path.contains('..')) return false;
+    // 查询串/片段、空白与控制字符都不是归档条目名的一部分，先排除再谈
+    // 扩展名 —— 否则 `res/foo bar.png` 会靠扩展名混过判定。
+    if (path.contains('?') || path.contains('#')) return false;
+    if (path.runes.any((r) => r <= 0x20 || r == 0x7F)) return false;
     final lower = path.toLowerCase();
     // 排除系统文件名
     if (lower.contains('classes.dex') ||
@@ -349,14 +361,22 @@ class ArscParser {
         lower.contains('resources.arsc')) {
       return false;
     }
-    // 必须以合法资源扩展名结尾
-    return lower.endsWith('.png') ||
+    if (lower.endsWith('.png') ||
         lower.endsWith('.9.png') ||
         lower.endsWith('.jpg') ||
         lower.endsWith('.jpeg') ||
         lower.endsWith('.webp') ||
         lower.endsWith('.gif') ||
-        lower.endsWith('.xml');
+        lower.endsWith('.xml')) {
+      return true;
+    }
+    // 资源混淆器（如 AndResGuard / apkprotect）会把 res/ 前缀与扩展名一起
+    // 去掉，条目名变成 `ۉڛڈ.../7` 这类纯符号串。只看扩展名会把整包图标
+    // 判成「没有」，实测 537de3nnv34-0725.apk 即如此。
+    //
+    // 这类名字的判断标准只能是「像不像归档条目名」：有 '.' 却不在白名单里，
+    // 多半是别的文本（版本号、文件名片段），不接受。
+    return !path.contains('.');
   }
 
   _Package? _findPackage(int id) {
