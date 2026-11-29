@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:ipa_parser/ipa_parser.dart';
 import 'package:path/path.dart' as p;
 
+import 'call_graph_cli.dart';
 import 'secret_cli.dart';
 
 /// 无头分析：不启动 Flutter，直接产出机器可读结果。
@@ -40,6 +41,7 @@ class HeadlessAnalyzer {
     String? rulesPath,
     DateTime? generatedAt,
     bool scanSecrets = false,
+    bool callGraph = false,
   }) async {
     final file = File(filePath);
     if (!file.existsSync()) {
@@ -220,6 +222,11 @@ class HeadlessAnalyzer {
       };
       if (scanSecrets) {
         json['secrets'] = SecretCli.scanArchive(archive);
+      }
+      if (callGraph) {
+        json['callGraph'] = CallGraphCli.build({
+          for (final dex in dexBytes) dex.name: dex.bytes,
+        });
       }
       return AnalysisOutcome(json);
     } finally {

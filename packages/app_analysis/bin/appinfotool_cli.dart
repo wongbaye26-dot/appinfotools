@@ -21,6 +21,7 @@ AppInfoTool CLI — 无头分析 APK/XAPK
                     markdown 为英文人读报告
   --compact         JSON 不缩进（仅 json 格式）
   --secrets         额外扫描文本条目里的敏感信息（默认不扫）
+  --call-graph      额外输出类级调用关系与敏感 API 命中（默认不扫）
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
 
@@ -33,6 +34,7 @@ Future<int> main(List<String> args) async {
   String? out;
   var format = 'json';
   var scanSecrets = false;
+  var callGraph = false;
   var compact = false;
   var quiet = false;
 
@@ -45,6 +47,8 @@ Future<int> main(List<String> args) async {
         return 0;
       case '--secrets':
         scanSecrets = true;
+      case '--call-graph':
+        callGraph = true;
       case '--compact':
         compact = true;
       case '--quiet':
@@ -103,6 +107,7 @@ Future<int> main(List<String> args) async {
       path,
       rulesPath: rules,
       scanSecrets: scanSecrets,
+      callGraph: callGraph,
     );
     if (outcome == null) {
       stderr.writeln('分析失败：没有产出结果');

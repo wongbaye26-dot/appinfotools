@@ -6,6 +6,8 @@
     `CycloneDxBuilder` / `SpdxBuilder`（序列号与字段完全一致）
   - 新增 `--secrets`：扫描文本条目里的敏感信息，只输出脱敏值；预算 200 条 /
     单条 512 KiB / 合计 8 MiB，超出计入 `skippedByBudget`
+  - 新增 `--call-graph`：类级调用图摘要（类数/调用点/出度 Top 30/敏感 API 命中与
+    1 跳上游），全量边表不输出
   - README 补 CLI 章节（此前完全没写）
 
 ### 报告 schema v15：limitations 改为 `{code, text}`

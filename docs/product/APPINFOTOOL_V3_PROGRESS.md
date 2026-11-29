@@ -26,7 +26,7 @@
 | 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | 🟡 | 本地 OSV 导入 + Maven 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性 |
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
-| 8 | F09 CLI / CI | 🟡 | `packages/app_analysis`：`report`（v15）/ `cyclonedx` / `spdx` / `--secrets` | 缺调用图输出 |
+| 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v15）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` | 调用图只输出摘要与 Top 30 |
 | 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
 
 ## 阶段 1 明细（分析基础设施）

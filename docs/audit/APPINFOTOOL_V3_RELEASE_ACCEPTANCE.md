@@ -35,7 +35,7 @@
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
 | F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven 坐标区间匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart` | 只覆盖 Maven；不折算 CVSS 分数；不联网 |
-| F09 CLI | 🟡 | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v15）+ `--format cyclonedx/spdx` + `--secrets` | 无调用图输出；`--secrets` 只扫文本条目、有预算 |
+| F09 CLI | ✅ | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v15）+ `cyclonedx/spdx` + `--secrets` + `--call-graph` | 调用图只输出摘要；`--secrets` 只扫文本条目、有预算 |
 | F10 Profile 与规则 | ✅ | Profile 存储 + 图形化规则编辑器 + 扫描器开关；`test/custom_rule_editor_test.dart`、`test/scan_profile_store_test.dart` | 规则只能手写匹配式，无预置模板库 |
 
 ## 3. 真实样本证据

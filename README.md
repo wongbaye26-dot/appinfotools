@@ -286,12 +286,14 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 | `--out <路径>` | 写入文件；缺省输出到 stdout |
 | `--rules <路径>` | LibChecker 规则 JSON；缺省按当前目录 / 可执行文件位置探测 `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | 额外扫描文本条目里的敏感信息（AWS/私钥/JWT 等）。**只写脱敏值**，明文不进入结果 |
+| `--call-graph` | 额外输出类级调用关系（类数/调用点/出度 Top 30/敏感 API 命中与 1 跳上游） |
 | `--compact` | JSON 不缩进（仅 `json`） |
 | `--quiet` | 不打印 stderr 摘要 |
 
 支持 APK / XAPK / APKM / APKS / AAB / IPA。`cyclonedx` 与 `spdx` 需要规则文件才能得到组件
 （否则只输出应用自身）；`--secrets` 有预算（200 条文本、单条 512 KiB、合计 8 MiB），
-超出的条目计入 `skippedByBudget`，不会静默截断。
+超出的条目计入 `skippedByBudget`，不会静默截断。`--call-graph` 只输出摘要与 Top 30，
+不给全量边表（几万类的全量图会让结果从证据变成转储）。
 
 ## 已知局限
 
