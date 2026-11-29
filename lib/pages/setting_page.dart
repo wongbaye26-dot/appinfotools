@@ -17,6 +17,7 @@ import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/vulnerability_store.dart';
 import 'package:analysis_model/analysis_model.dart'
     show CustomRule, CustomRuleException, ScanStage;
+import 'package:apk_info_tool/utils/custom_rules_file.dart';
 import 'package:apk_info_tool/widgets/custom_rule_editor.dart';
 import 'package:apk_info_tool/utils/file_association.dart';
 import 'package:apk_info_tool/utils/logger.dart';
@@ -1352,6 +1353,90 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     await _loadProfiles();
   }
 
+  Future<void> _importCustomRules() async {
+    final profile = await _editableProfile();
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null) return;
+      final import = parseCustomRules(File(path).readAsStringSync());
+      final before = {for (final rule in profile.rules) rule.id};
+      final merged = mergeCustomRules(profile.rules, import.rules);
+      await ScanProfileStore.instance.save(profile.copyWith(rules: merged));
+      await _loadProfiles();
+      if (!mounted) return;
+      var added = 0;
+      var updated = 0;
+      for (final rule in import.rules) {
+        if (before.contains(rule.id)) {
+          updated++;
+        } else {
+          added++;
+        }
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.rules.imported(added: '$added', updated: '$updated')),
+        ),
+      );
+      // 坏规则单独说明：整份文件只要有一条写坏，也照样导入合法的部分。
+      if (import.skipped.isNotEmpty) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(t.rules
+                .import_skipped_title(count: '${import.skipped.length}')),
+            content: SingleChildScrollView(
+              child: Text(import.skipped.join('\n')),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(t.base.ok),
+              ),
+            ],
+          ),
+        );
+      }
+    } on CustomRulesFormatException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.rules.import_failed(reason: '$e'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.rules.import_failed(reason: '$e'))),
+      );
+    }
+  }
+
+  Future<void> _exportCustomRules() async {
+    final profile = await _editableProfile();
+    try {
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: t.rules.export_file,
+        fileName: 'appinfotool_custom_rules.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      if (path == null) return;
+      File(path).writeAsStringSync(CustomRulesFile.encode(profile.rules));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.rules.exported(file: path))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.rules.import_failed(reason: '$e'))),
+      );
+    }
+  }
+
   Future<void> _addRule() async {
     final profile = await _editableProfile();
     if (!mounted) return;
@@ -1655,6 +1740,16 @@ class _SettingPageState extends ConsumerState<SettingPage> {
               ],
             ),
           ),
+        _V4SetRow(
+          title: t.rules.import_file,
+          desc: t.rules.import_file_desc,
+          control: _v4TextAction(t.rules.import_file, _importCustomRules),
+        ),
+        _V4SetRow(
+          title: t.rules.export_file,
+          desc: t.rules.export_file_desc,
+          control: _v4TextAction(t.rules.export_file, _exportCustomRules),
+        ),
         _V4SetRow(
           title: t.rules.add_rule,
           desc: t.settings.profile_builtin_hint,

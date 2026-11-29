@@ -2004,7 +2004,15 @@
     "add_rule": "Add rule",
     "delete_rule": "Delete",
     "delete_title": "Delete rule?",
-    "delete_confirm": "This removes the rule from the active profile."
+    "delete_confirm": "This removes the rule from the active profile.",
+    "import_file": "Import rules…",
+    "import_file_desc": "Merge a JSON file of custom rules into this profile. Rules with the same id are replaced.",
+    "export_file": "Export rules…",
+    "export_file_desc": "Write every rule in this profile to a JSON file you can share or commit.",
+    "imported": "Imported: {added} new, {updated} replaced",
+    "exported": "Wrote rules to {file}",
+    "import_failed": "Import failed: {reason}",
+    "import_skipped_title": "{count} rules skipped"
   },
   "sbom": {
     "title": "SBOM components",

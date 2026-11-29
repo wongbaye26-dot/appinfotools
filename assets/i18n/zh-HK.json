@@ -2004,7 +2004,15 @@
     "add_rule": "新增規則",
     "delete_rule": "刪除",
     "delete_title": "刪除這條規則？",
-    "delete_confirm": "這會把它從目前設定中移除。"
+    "delete_confirm": "這會把它從目前設定中移除。",
+    "import_file": "匯入規則…",
+    "import_file_desc": "把自訂規則 JSON 合併進目前設定；id 相同的規則會被取代。",
+    "export_file": "匯出規則…",
+    "export_file_desc": "把目前設定嘅全部規則寫成一個可分享、可提交嘅 JSON 檔案。",
+    "imported": "已匯入：新增 {added} 條、取代 {updated} 條",
+    "exported": "規則已寫入 {file}",
+    "import_failed": "匯入失敗：{reason}",
+    "import_skipped_title": "已略過 {count} 條規則"
   },
   "sbom": {
     "title": "SBOM 組件",

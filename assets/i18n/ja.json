@@ -2004,7 +2004,15 @@
     "add_rule": "ルールを追加",
     "delete_rule": "削除",
     "delete_title": "このルールを削除しますか？",
-    "delete_confirm": "有効な設定からこのルールを外します。"
+    "delete_confirm": "有効な設定からこのルールを外します。",
+    "import_file": "ルールを読み込む…",
+    "import_file_desc": "カスタムルールの JSON をこのプロファイルに統合します。同じ id のルールは置き換えます。",
+    "export_file": "ルールを書き出す…",
+    "export_file_desc": "このプロファイルの全ルールを共有可能な JSON に書き出します。",
+    "imported": "取り込み完了：新規 {added} 件、置換 {updated} 件",
+    "exported": "ルールを書き出しました：{file}",
+    "import_failed": "取り込みに失敗しました：{reason}",
+    "import_skipped_title": "{count} 件のルールをスキップしました"
   },
   "sbom": {
     "title": "SBOM コンポーネント",

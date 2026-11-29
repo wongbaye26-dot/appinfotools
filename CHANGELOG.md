@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+
+### 自定义规则文件导入 / 导出
+
+- 「自定义规则」卡片新增导入与导出：导出把当前配置写成 `appinfotool.custom-rules.v1`，
+  导入按 id 合并（同 id 替换、新 id 追加），可分享与提交。
+- 导入是**部分成功**：坏规则逐条跳过并在对话框里列出「第几项、为什么」；
+  未知 `kind` 直接跳过而不是猜成 glob。整份文件不是 JSON 才整体失败。
 - SBOM 组件级差异（V3 F05 收尾）：报告 schema v14 写入归一化组件（id/name/version/purl），历史对比新增「组件」分组，版本变化记为 modified；`docs/contracts/analysis-report-v14.schema.json`。
 - 规则编辑器（V3 F10）：设置页可图形化新增/编辑/删除自定义规则（保存前走同一套校验）；扫描器开关写进扫描配置并在分析时真实跳过，不只是隐藏卡片。
 - 离线漏洞情报（V3 F08 首版）：设置 → 安全与诊断可导入 OSV JSON（数组 / `{"vulns":[…]}` / NDJSON），

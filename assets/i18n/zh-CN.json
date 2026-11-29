@@ -2004,7 +2004,15 @@
     "add_rule": "新增规则",
     "delete_rule": "删除",
     "delete_title": "删除这条规则？",
-    "delete_confirm": "这会把它从当前配置里移除。"
+    "delete_confirm": "这会把它从当前配置里移除。",
+    "import_file": "导入规则…",
+    "import_file_desc": "把自定义规则 JSON 合并进当前配置；id 相同的规则会被替换。",
+    "export_file": "导出规则…",
+    "export_file_desc": "把当前配置的全部规则写成一个可分享、可提交的 JSON 文件。",
+    "imported": "已导入：新增 {added} 条、替换 {updated} 条",
+    "exported": "规则已写入 {file}",
+    "import_failed": "导入失败：{reason}",
+    "import_skipped_title": "已跳过 {count} 条规则"
   },
   "sbom": {
     "title": "SBOM 组件",
