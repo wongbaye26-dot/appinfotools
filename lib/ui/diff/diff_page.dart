@@ -1437,8 +1437,6 @@ class _SetRow extends StatelessWidget {
     final pal = _Pal.of(theme);
     final added = diff.added.take(DiffPage.maxMembersPerList).toList();
     final removed = diff.removed.take(DiffPage.maxMembersPerList).toList();
-    final truncated =
-        diff.added.length - added.length + diff.removed.length - removed.length;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
@@ -1494,42 +1492,119 @@ class _SetRow extends StatelessWidget {
           ),
           if (added.isNotEmpty || removed.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final m in added)
-                  _MemberChip(
-                    label: DiffLabels.member(
-                      diff.id,
-                      m,
-                      t,
-                      ruleTitles: ruleTitles,
-                    ),
-                    color: pal.mint,
-                  ),
-                for (final m in removed)
-                  _MemberChip(
-                    label: DiffLabels.member(
-                      diff.id,
-                      m,
-                      t,
-                      ruleTitles: ruleTitles,
-                    ),
-                    color: pal.danger,
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 520;
+                final addedList = _MemberList(
+                  title: t.diff.col_added,
+                  count: diff.added.length,
+                  labels: [
+                    for (final m in added)
+                      DiffLabels.member(diff.id, m, t, ruleTitles: ruleTitles),
+                  ],
+                  truncated: diff.added.length - added.length,
+                  color: pal.mint,
+                  t: t,
+                );
+                final removedList = _MemberList(
+                  title: t.diff.col_removed,
+                  count: diff.removed.length,
+                  labels: [
+                    for (final m in removed)
+                      DiffLabels.member(diff.id, m, t, ruleTitles: ruleTitles),
+                  ],
+                  truncated: diff.removed.length - removed.length,
+                  color: pal.danger,
+                  t: t,
+                );
+                if (stacked) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      addedList,
+                      if (added.isNotEmpty && removed.isNotEmpty)
+                        const SizedBox(height: 10),
+                      removedList,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: addedList),
+                    const SizedBox(width: 12),
+                    Expanded(child: removedList),
+                  ],
+                );
+              },
             ),
-            if (truncated > 0) ...[
-              const SizedBox(height: 6),
-              Text(
-                t.diff.truncated_members(count: truncated),
-                style: _mono(pal.ink3, size: 9, spacing: 0.2),
-              ),
-            ],
           ],
         ],
       ),
+    );
+  }
+}
+
+/// 单侧成员列表：标题带条数，下面是纵向排列的成员（等宽、可截断）。
+///
+/// 早先是「新增 + 移除混在一个 Wrap 里」，靠颜色区分；成员一多就分不清
+/// 哪条属于哪边，也数不出各侧几条。两列并排后，比较时视线只需要左右移动。
+class _MemberList extends StatelessWidget {
+  final String title;
+  final int count;
+  final List<String> labels;
+  final int truncated;
+  final Color color;
+  final Translations t;
+
+  const _MemberList({
+    required this.title,
+    required this.count,
+    required this.labels,
+    required this.truncated,
+    required this.color,
+    required this.t,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final pal = _Pal.of(theme);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$title $count',
+              style: _mono(color, size: 10, weight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (labels.isEmpty)
+          Text(
+            '—',
+            style: _mono(pal.ink3, size: 10, spacing: 0.2),
+          )
+        else
+          for (final label in labels)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: _MemberChip(label: label, color: color),
+            ),
+        if (truncated > 0)
+          Text(
+            t.diff.truncated_members(count: truncated),
+            style: _mono(pal.ink3, size: 9, spacing: 0.2),
+          ),
+      ],
     );
   }
 }

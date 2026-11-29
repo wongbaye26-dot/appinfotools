@@ -221,8 +221,9 @@ void main() {
 
       final text = visibleText(tester);
       expect(text, contains(t.diff.sets.android_permissions));
-      expect(text, contains(t.diff.added_count(count: 1)));
-      expect(text, contains(t.diff.removed_count(count: 1)));
+      // 两列各有表头与条数：成员多时靠颜色分不出属于哪边。
+      expect(text, contains('${t.diff.col_added} 1'));
+      expect(text, contains('${t.diff.col_removed} 1'));
       // 成员本身要列出来 —— 只说「删了 1 项」等于没说。
       expect(text, contains('C'));
       expect(text, contains('A'));
