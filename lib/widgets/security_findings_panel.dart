@@ -136,24 +136,31 @@ class _SeverityChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? tone.withValues(alpha: 0.14) : null,
-          border: Border.all(
-            color: selected ? tone.withValues(alpha: 0.5) : theme.dividerColor,
+    // 面板可能被放进没有 Material 祖先的容器（它在测试里就是这样渲染的，
+    // 真实页面靠外层 Card；一旦换布局就又可能丢）。用透明 Material 兜住，
+    // 保证 InkWell 在任何上下文都合法。
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected ? tone.withValues(alpha: 0.14) : null,
+            border: Border.all(
+              color:
+                  selected ? tone.withValues(alpha: 0.5) : theme.dividerColor,
+            ),
+            borderRadius: BorderRadius.circular(20),
           ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: 11,
-            color: selected ? tone : theme.colorScheme.onSurfaceVariant,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 11,
+              color: selected ? tone : theme.colorScheme.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
           ),
         ),
       ),
