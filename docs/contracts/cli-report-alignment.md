@@ -35,6 +35,8 @@ CLI 没有「分析运行记录 / 字段三态 / 网络线索」这些概念，�
 
 - 两边仍是两套代码：映射不是共享实现，改字段时要同时改
   `lib/utils/analysis_report.dart` 与 `packages/app_analysis/lib/src/report_v14.dart`。
-  `report_alignment_test` 钉住 schema 版本号一致，但不钉全部字段。
+  共享的是契约层（`analysis_model` 的 `ReportSchema`：版本号、顶层键、CLI 缺失/额外键），
+  `report_alignment_test` 断言「产出 ∪ 声明缺失」与契约键集自洽。
+  收口计划见 `docs/plans/V3_REPORT_JSON_SHARED_PLAN.md`。
 - CLI 的 `security.evidence` 恒为空数组：`HeadlessAnalyzer` 目前不采集证据中心。
 - HTML 报告只有 GUI 有；CLI 只有 JSON / report / SARIF / Markdown。

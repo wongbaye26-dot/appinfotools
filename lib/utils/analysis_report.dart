@@ -2960,7 +2960,7 @@ class AnalysisReport {
   /// 11：`signatureSummary.certificates` —— 包内证书的完整字段（序列号、
   ///     有效期、算法、密钥长度、SHA-256/SHA-1/MD5）。此前只有 apksigner
   ///     的签名者与 iOS 证书链的四个公开字段，界面能看到、导出拿不到。
-  static const int reportSchemaVersion = 14;
+  static const int reportSchemaVersion = ReportSchema.version;
 
   /// 一个字段的状态投影（JSON 用）。
   ///

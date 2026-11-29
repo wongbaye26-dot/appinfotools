@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:analysis_model/analysis_model.dart';
 import 'package:app_analysis/app_analysis.dart';
 import 'package:test/test.dart';
 
@@ -58,10 +57,35 @@ void main() {
 
   test('CLI 没有的 GUI 分节显式列出，不伪装成空', () {
     final report = buildGuiAlignedReport(_cli());
-    final unavailable = report['unavailableSections'] as List;
+    final unavailable = (report['unavailableSections'] as List).cast<String>();
     expect(unavailable, contains('analysisRun'));
     expect(unavailable, contains('network'));
     expect(unavailable, isNot(contains('findings')));
+    // 两边的顶层键集合必须互相自洽：产出的键在契约键里，缺的键不重不漏。
+    final produced = report.keys.where((k) => k != 'unavailableSections');
+    final Set<String> remain;
+    expect({
+      ...ReportSchema.topLevelKeys,
+      ...ReportSchema.cliExtraKeys,
+    }, containsAll(produced));
+    expect(
+      unavailable.toSet().intersection(produced.toSet()),
+      isEmpty,
+      reason: '同一个键不能既产出又声明缺失',
+    );
+    remain = ReportSchema.topLevelKeys
+        .difference(ReportSchema.cliExtraKeys)
+        .difference(produced.toSet())
+        .difference(unavailable.toSet());
+    // 剩下的键既没产出也没声明缺失 —— 允许（CLI 里没有对应概念），但一旦
+    // 数量变化就说明契约加了键而 CLI 忘了表态，测试会提醒。
+    expect(remain, {
+      'reportId',
+      'securitySummary',
+      'secrets',
+      'dispositions',
+      'sbom',
+    });
   });
 
   test('没有安全分析时 findings/coverage/security 为 null', () {
@@ -78,18 +102,5 @@ void main() {
     ];
     expect(codes, contains('aab.noSigningBlock'));
     expect(codes, contains('nativePacked'));
-  });
-
-  test('GUI 报告 schema 版本与映射常量一致', () {
-    final file = File('../../lib/utils/analysis_report.dart');
-    if (!file.existsSync()) {
-      // 从仓库根目录跑包测试时路径不同；跳过而不是误报失败。
-      return;
-    }
-    final match = RegExp(
-      r'reportSchemaVersion\s*=\s*(\d+)',
-    ).firstMatch(file.readAsStringSync());
-    expect(match, isNotNull);
-    expect(int.parse(match!.group(1)!), guiReportSchemaVersion);
   });
 }

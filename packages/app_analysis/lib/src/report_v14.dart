@@ -8,22 +8,13 @@
 /// `HeadlessAnalyzer` 与 `analysis_model` 里。
 library;
 
-/// GUI 报告的 schema 版本。与 `lib/utils/analysis_report.dart` 的
-/// `reportSchemaVersion` 必须一致；由 `report_alignment_test` 钉住。
-const int guiReportSchemaVersion = 14;
+import 'package:analysis_model/analysis_model.dart';
 
-/// CLI 不产出、但 GUI 报告里存在的分节。
-const List<String> cliUnavailableSections = [
-  'analysisRun',
-  'fieldStatus',
-  'platformFacts',
-  'signatureSummary',
-  'network',
-  'splitConsistency',
-  'diagnostics',
-  'engineVersions',
-  'rulesVersions',
-];
+/// GUI 报告的 schema 版本。两边共用 [ReportSchema.version]，不再各写一份。
+const int guiReportSchemaVersion = ReportSchema.version;
+
+/// CLI 不产出、但 GUI 报告里存在的分节（清单也共用）。
+final Set<String> cliUnavailableSections = ReportSchema.cliUnavailableSections;
 
 Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
   final file = (cli['file'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -100,7 +91,8 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
     'libraries': libraries,
     'limitations': limitations,
     // CLI 没有产出的分节：显式列出，消费方不必猜「空 = 没有」还是「空 = 没做」。
-    'unavailableSections': cliUnavailableSections,
+    // Set 不是 JSON 可编码类型，导出前转成排好序的列表，输出稳定。
+    'unavailableSections': cliUnavailableSections.toList()..sort(),
     'producedBy': 'appinfotool-cli',
   };
 }

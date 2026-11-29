@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('v14 报告契约与常量版本一致（含 SBOM 组件）', () {
     expect(AnalysisReport.reportSchemaVersion, 14);
+    // GUI、CLI 与共享常量必须是同一个版本号。
+    expect(ReportSchema.version, 14);
     final schema = jsonDecode(
       File('docs/contracts/analysis-report-v14.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
@@ -36,5 +39,13 @@ void main() {
     // v11 新增：包内证书事实（可选键，null 不出现）
     expect(props.containsKey('signatureSummary'), isTrue);
     expect(defs.containsKey('certificate'), isTrue);
+  });
+
+  test('契约里声明的顶层键都在 ReportSchema 的清单里', () {
+    final schema = jsonDecode(
+      File('docs/contracts/analysis-report-v14.schema.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final declared = (schema['properties'] as Map<String, dynamic>).keys;
+    expect(ReportSchema.topLevelKeys, containsAll(declared));
   });
 }
