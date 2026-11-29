@@ -1999,7 +1999,7 @@
     "no_database": "ローカル脆弱性データベースがありません",
     "no_database_hint": "「設定 → セキュリティと診断」で OSV JSON を読み込んでください。オンライン照会は行いません。",
     "found_count": "{count} 件の一致",
-    "checked_components": "{checked} 個の Maven 座標を {database} 件の記録と照合しました",
+    "checked_components": "{checked} 件のコンポーネント座標を照合しました（データベース {database} 件）",
     "none_found": "読み込んだデータベースに既知の脆弱性はありません",
     "none_found_hint": "これは判定ではありません。読み込んだデータのみを確認し、バージョン不明のコンポーネントは除外しています。",
     "truncated": "先頭の座標のみ照合しました（制限を参照）。"

@@ -1999,7 +1999,7 @@
     "no_database": "未匯入本機漏洞庫",
     "no_database_hint": "在「設定 → 安全與診斷」匯入 OSV JSON 檔案；應用程式不會連網查詢。",
     "found_count": "{count} 筆命中",
-    "checked_components": "已比對 {checked} 個 Maven 座標，庫內 {database} 筆記錄",
+    "checked_components": "已比對 {checked} 個元件座標，資料庫內 {database} 筆記錄",
     "none_found": "匯入的庫中沒有已知漏洞",
     "none_found_hint": "這不是結論：只檢查了已匯入的資料，且沒有版本號的元件會被略過。",
     "truncated": "只比對了前若干個座標（見限制說明）。"

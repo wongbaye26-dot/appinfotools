@@ -1999,7 +1999,7 @@
     "no_database": "No local vulnerability database",
     "no_database_hint": "Import an OSV JSON file in Settings → Security & diagnostics. Nothing is queried online.",
     "found_count": "{count} matches",
-    "checked_components": "Checked {checked} Maven coordinates against {database} entries",
+    "checked_components": "Checked {checked} component coordinates against {database} entries",
     "none_found": "No known vulnerabilities in the imported database",
     "none_found_hint": "This is not a verdict: only the imported data was checked, and unversioned components are skipped.",
     "truncated": "Only the first coordinates were checked (see limits)."

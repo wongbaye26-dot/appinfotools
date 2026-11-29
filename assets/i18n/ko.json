@@ -1999,7 +1999,7 @@
     "no_database": "로컬 취약점 데이터베이스가 없습니다",
     "no_database_hint": "설정 → 보안 및 진단에서 OSV JSON 파일을 가져오세요. 온라인 조회는 하지 않습니다.",
     "found_count": "{count}건 일치",
-    "checked_components": "Maven 좌표 {checked}개를 {database}건의 기록과 대조했습니다",
+    "checked_components": "구성 요소 좌표 {checked}개를 대조했습니다(데이터베이스 {database}건)",
     "none_found": "가져온 데이터베이스에 알려진 취약점이 없습니다",
     "none_found_hint": "이것은 판정이 아닙니다. 가져온 데이터만 확인했고 버전이 없는 구성 요소는 제외했습니다.",
     "truncated": "앞쪽 좌표만 대조했습니다(제한 참고)."

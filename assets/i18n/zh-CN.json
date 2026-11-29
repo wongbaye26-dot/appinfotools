@@ -1999,7 +1999,7 @@
     "no_database": "未导入本地漏洞库",
     "no_database_hint": "在「设置 → 安全与诊断」导入 OSV JSON 文件；应用不会联网查询。",
     "found_count": "{count} 条命中",
-    "checked_components": "已比对 {checked} 个 Maven 坐标，库内 {database} 条记录",
+    "checked_components": "已比对 {checked} 个组件坐标，库内 {database} 条记录",
     "none_found": "导入的库里没有已知漏洞",
     "none_found_hint": "这不是结论：只检查了已导入的数据，且没有版本号的组件会被跳过。",
     "truncated": "只比对了前若干个坐标（见限制说明）。"

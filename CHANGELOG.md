@@ -9,6 +9,11 @@
   - 新增 `--call-graph`：类级调用图摘要（类数/调用点/出度 Top 30/敏感 API 命中与
     1 跳上游），全量边表不输出
   - README 补 CLI 章节（此前完全没写）
+- 离线漏洞（F08）：
+  - 新增 npm 坐标来源：扫描包内 `package.json` 的 name/version（RN/Electron 类应用），
+    scoped 包同时尝试 `pkg:npm/%40scope/name` 与 `pkg:npm/@scope/name` 两种索引写法
+  - 缺版本、坏 JSON、非法包名一律跳过；单条 256 KiB、最多 50 份清单
+  - 面板文案「Maven 坐标」改为「组件坐标」
 - 文件浏览器（F04）：
   - 预览对话框新增「导出条目」，整条读取后写盘（预览仍只读前 256 KiB）；失败提示
     「条目不可读或超出预算」，不猜具体原因
