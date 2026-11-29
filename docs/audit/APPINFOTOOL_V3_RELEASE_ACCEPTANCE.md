@@ -34,7 +34,7 @@
 | F05 深度差异 | ✅ | 快照级 `RunComparison` + SBOM 组件差异 + 历史对比 UI；`test/run_comparison_test.dart` | 许可证差异未做（组件只带 name/version） |
 | F06 误报处置 | ✅ | `DispositionStore` + 报告 v13 `dispositions`；`test/disposition_store_test.dart` | 无变更流水；按指纹全局生效，不按包隔离 |
 | F07 DEX 调用关系 | ✅ | 类级图 + 敏感 API 方法级归属 + 1 跳上游；`test/dex_call_graph_test.dart` | 静态引用 ≠ 运行时路径；方法级只对命中方法 |
-| F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven（pom.properties）与 npm（包内 package.json）坐标匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart`、`test/npm_package_reader_test.dart` | 只覆盖 Maven 与 npm；PyPI/CocoaPods 无坐标来源；不折算 CVSS；不联网 |
+| F08 离线漏洞 | 🟡 | OSV 本地导入 + Maven（pom.properties）/ npm（package.json）/ PyPI（dist-info、egg-info）坐标匹配 + CVSS 向量展示；`test/vulnerability_scanner_test.dart`、`test/npm_package_reader_test.dart`、`test/pypi_package_reader_test.dart` | 覆盖三种生态；CocoaPods 无坐标来源；不折算 CVSS；不联网 |
 | F09 CLI | ✅ | `packages/app_analysis` + APK/XAPK/APKM/AAB/IPA + SARIF 2.1.0 + `--format report`（schema v15）+ `cyclonedx/spdx` + `--secrets` + `--call-graph` | 调用图只输出摘要；`--secrets` 只扫文本条目、有预算 |
 | F10 Profile 与规则 | ✅ | Profile 存储 + 图形化规则编辑器 + 扫描器开关；`test/custom_rule_editor_test.dart`、`test/scan_profile_store_test.dart` | 规则只能手写匹配式，无预置模板库 |
 
@@ -158,6 +158,7 @@
 | 文件浏览器补「导出条目」（F04）| F04 🟡 → ✅ |
 | CLI 补 `cyclonedx` / `spdx` / `--secrets` / `--call-graph` | F09 🟡 → ✅（仅缺全量边表导出）|
 | F08 增加 npm 坐标来源（包内 `package.json`）| F08 覆盖从 1 个生态到 2 个；仍 🟡 |
+| F08 增加 PyPI 坐标来源（dist-info / egg-info 元数据）| F08 覆盖到 3 个生态；仍 🟡（CocoaPods 缺口） |
 
 复核指标：根测试 **2,133 passed / 21 skipped**；包测试 880（205 + 319 + 263 + 46 + 22 + 25，其中 apk_parser 1 skipped）；
 `flutter analyze` 0 issue；`dart format --set-exit-if-changed` 0 改动。
