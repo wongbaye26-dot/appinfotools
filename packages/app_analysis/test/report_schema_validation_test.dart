@@ -1,4 +1,4 @@
-// CLI 报告也要通过 v14 契约的实例校验（additionalProperties:false 之后）。
+// CLI 报告也要通过 v15 契约的实例校验（additionalProperties:false 之后）。
 //
 // 用真实夹具走一遍 HeadlessAnalyzer → buildGuiAlignedReport，避免合成输入
 // 漏掉「真实解析才会出现的键」。
@@ -10,11 +10,11 @@ import 'package:app_analysis/app_analysis.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('真实夹具的 CLI 报告通过 v14 契约', () async {
+  test('真实夹具的 CLI 报告通过 v15 契约', () async {
     final schema =
         jsonDecode(
               File(
-                '../../docs/contracts/analysis-report-v14.schema.json',
+                '../../docs/contracts/analysis-report-v15.schema.json',
               ).readAsStringSync(),
             )
             as Map<String, dynamic>;

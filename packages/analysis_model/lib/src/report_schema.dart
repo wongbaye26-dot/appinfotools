@@ -7,8 +7,8 @@
 /// 仍由各自的引擎负责。
 abstract final class ReportSchema {
   /// 当前报告 schema 版本。改字段语义时必须同时更新契约文件
-  /// `docs/contracts/analysis-report-v14.schema.json`。
-  static const int version = 14;
+  /// `docs/contracts/analysis-report-v15.schema.json`。
+  static const int version = 15;
 
   /// 契约里声明过的顶层键（GUI 全量；CLI 只产出其中一部分）。
   static const Set<String> topLevelKeys = {
@@ -56,10 +56,7 @@ abstract final class ReportSchema {
 
   /// CLI 在共享分节里额外带的**嵌套**键路径。
   ///
-  /// 其中 `limitations[].code/detail` 是**已知的形状分歧**：GUI 的
-  /// `limitations` 是字符串数组（人读句子），CLI 给 `{code, detail}` 对象
-  /// （脚本要能分支）。统一成对象需要 schema v15，记在
-  /// `docs/contracts/cli-report-alignment.md` 的待办里。
+  /// v15 起 `limitations` 两端都是 `{code, text}`，这里不再有分歧。
   ///
   /// 顶层额外键在 [cliExtraKeys] 里；嵌套的这些不改变 GUI 语义，只是 CLI 多给
   /// 一点定位信息（文件的绝对路径、归档类型）。
@@ -75,8 +72,6 @@ abstract final class ReportSchema {
     'security.severityCounts',
     'security.coverage',
     'security.limitations',
-    'limitations[].code',
-    'limitations[].detail',
   };
 
   /// CLI 不产出的分节：它没有分析运行记录、字段三态、网络线索这些概念。

@@ -41,7 +41,7 @@ void main() {
 
   test('GUI 报告满足契约的 required 键', () {
     final schema = jsonDecode(
-      File('docs/contracts/analysis-report-v14.schema.json').readAsStringSync(),
+      File('docs/contracts/analysis-report-v15.schema.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final required = (schema['required'] as List).cast<String>();
     expect(required, containsAll(['inputArtifact', 'application', 'coverage']));

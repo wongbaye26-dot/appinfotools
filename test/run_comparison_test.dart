@@ -161,7 +161,7 @@ void main() {
 
   test('SBOM 组件：版本变化记 modified，新增记 added', () {
     final left = _run(snapshot: true, extra: {
-      'reportSchemaVersion': 14,
+      'reportSchemaVersion': 15,
       'application': {'packageName': 'com.demo', 'versionName': '1.0'},
       'sbom': {
         'componentCount': 2,
@@ -172,7 +172,7 @@ void main() {
       },
     });
     final right = _run(snapshot: true, extra: {
-      'reportSchemaVersion': 14,
+      'reportSchemaVersion': 15,
       'application': {'packageName': 'com.demo', 'versionName': '1.0'},
       'sbom': {
         'componentCount': 2,

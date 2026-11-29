@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 报告 schema v15：limitations 改为 `{code, text}`
+
+- `limitations` 从字符串数组改为对象数组，两端（GUI / CLI）从此同形：消费方可以按
+  `code` 统计或抑制某类提示，不必匹配翻译后的句子；`text` 是给人读的回退。
+- **破坏性**：按字符串读 `limitations` 的脚本需要改读 `limitations[].text`。
+  契约见 `docs/contracts/analysis-report-v15.schema.json`，校验器会拒绝未声明的键。
+
 ### 自定义规则文件导入 / 导出
 
 - 「自定义规则」卡片新增导入与导出：导出把当前配置写成 `appinfotool.custom-rules.v1`，

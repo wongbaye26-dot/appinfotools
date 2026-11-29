@@ -187,7 +187,7 @@ class ReportMarkdown {
       ..writeln();
     for (final item in limitations) {
       final entry = _map(item);
-      final detail = entry['detail'];
+      final detail = entry['text'] ?? entry['detail'];
       buffer.writeln(
         '- ${_code(entry['code'])}'
         '${detail != null ? ': ${_cell(detail)}' : ''}',

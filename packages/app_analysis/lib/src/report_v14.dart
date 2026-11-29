@@ -33,10 +33,15 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
       if (item is Map)
         {
           'code': item['code'],
-          if (item['detail'] != null) 'detail': item['detail'],
+          // v15：统一用 `text`。CLI 旧输入里的 `detail` 仍接受，改写成 `text`，
+          // 否则两端形状对照会报「CLI 多出 detail」。
+          if (item['detail'] != null)
+            'text': item['detail']
+          else if (item['text'] != null)
+            'text': item['text'],
         }
       else if (item is String)
-        {'code': item},
+        {'code': item, 'text': item},
     for (final code in ((security?['limitations'] as List?) ?? const []))
       {'code': code},
   ];

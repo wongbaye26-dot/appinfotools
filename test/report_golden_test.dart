@@ -9,7 +9,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('golden_gui.json 可解析且满足 v14 契约', () {
+  test('golden_gui.json 可解析且满足 v15 契约', () {
     final file = File('test/fixtures/report/golden_gui.json');
     expect(file.existsSync(), isTrue);
 

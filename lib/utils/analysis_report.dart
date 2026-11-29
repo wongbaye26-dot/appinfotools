@@ -958,30 +958,57 @@ class AnalysisReport {
   static List<String> reportLimitations(
     PackageAnalysisResult result,
     Translations t,
+  ) =>
+      [for (final fact in reportLimitationFacts(result, t)) fact.text];
+
+  /// [reportLimitations] 的**带 code 版本**：JSON 用这个。
+  ///
+  /// 只用句子，消费方想按类别统计或抑制某类提示就只能匹配翻译后的文本 ——
+  /// 换语言即失效。code 是稳定的，`text` 是给人读的回退（与 findings 同一套
+  /// 「code + 文本」双写约定，schema v15 起统一）。
+  static List<({String code, String text})> reportLimitationFacts(
+    PackageAnalysisResult result,
+    Translations t,
   ) {
-    final items = <String>[];
+    final items = <({String code, String text})>[];
 
     if (!result.sha256.hasValue) {
-      items.add(t.report.limitation_hash);
+      items.add(
+          (code: 'report.hash_not_computed', text: t.report.limitation_hash));
     }
 
     if (result.platform == PackagePlatform.android &&
         result.android?.signature == null) {
-      items.add(t.report.limitation_signature);
+      items.add((
+        code: 'report.signature_not_analyzed',
+        text: t.report.limitation_signature,
+      ));
     }
 
     if (result.security == null) {
-      items.add(t.report.limitation_security);
+      items.add((
+        code: 'report.security_not_analyzed',
+        text: t.report.limitation_security,
+      ));
     }
 
     if (result.platform == PackagePlatform.ios) {
       final ios = result.ios;
       if (ios == null || ios.unavailableReason != null) {
-        items.add(t.report.limitation_ios_analysis);
+        items.add((
+          code: 'report.ios_analysis_missing',
+          text: t.report.limitation_ios_analysis,
+        ));
       } else if (ios.codeSign == null) {
-        items.add(t.report.limitation_codesign);
+        items.add((
+          code: 'report.codesign_not_analyzed',
+          text: t.report.limitation_codesign,
+        ));
       } else if (!ios.codeSign!.status.hasConclusiveResult) {
-        items.add(t.report.limitation_codesign_inconclusive);
+        items.add((
+          code: 'report.codesign_inconclusive',
+          text: t.report.limitation_codesign_inconclusive,
+        ));
       }
     }
 
@@ -3313,7 +3340,13 @@ class AnalysisReport {
       },
 
       // 报告级的「未执行 / 无法确认」，与上面的 coverage 不是一回事。
-      if (!securityOnly) 'limitations': reportLimitations(result, t),
+      // v15：从字符串数组改为 `{code, text}` —— 消费方能按 code 分支/统计，
+      // 不必匹配翻译后的句子。text 是给人读的回退。
+      if (!securityOnly)
+        'limitations': [
+          for (final fact in reportLimitationFacts(result, t))
+            {'code': fact.code, 'text': fact.text},
+        ],
     };
 
     const encoder = JsonEncoder.withIndent('  ');
