@@ -1,0 +1,772 @@
+{
+  "reportSchemaVersion": 14,
+  "reportId": "-1795953600000",
+  "generatedAt": "2026-11-29T12:00:00.000Z",
+  "analysisRun": null,
+  "inputArtifact": {
+    "fileName": "signed-v2-v3.apk",
+    "sizeBytes": 8603,
+    "sha256": null
+  },
+  "fieldStatus": {
+    "fileName": {
+      "status": "extracted",
+      "source": "fileSystem"
+    },
+    "sizeBytes": {
+      "status": "extracted",
+      "source": "fileSystem"
+    },
+    "sha256": {
+      "status": "notRequested",
+      "source": "fileSystem",
+      "diagnostic": "hashing is disabled in settings",
+      "diagnosticCode": "hashing.disabled"
+    },
+    "appName": {
+      "status": "extracted",
+      "source": "builtinParser"
+    },
+    "packageId": {
+      "status": "extracted",
+      "source": "builtinParser"
+    },
+    "version": {
+      "status": "extracted",
+      "source": "builtinParser"
+    },
+    "buildNumber": {
+      "status": "extracted",
+      "source": "builtinParser"
+    },
+    "permissions": {
+      "status": "absent",
+      "source": "builtinParser"
+    }
+  },
+  "platformFacts": {
+    "android": {
+      "minSdkVersion": {
+        "value": 21,
+        "status": "extracted",
+        "source": "builtinParser"
+      },
+      "targetSdkVersion": {
+        "value": 29,
+        "status": "extracted",
+        "source": "builtinParser"
+      },
+      "maxSdkVersion": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "debuggable": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "permissions": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "archiveType": {
+        "value": null,
+        "status": "absent",
+        "source": "zipDirectory"
+      },
+      "supportsScreens": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "densities": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "nativeCodes": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "locales": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "splitApks": {
+        "value": null,
+        "status": "absent",
+        "source": "zipDirectory"
+      },
+      "obbFiles": {
+        "value": null,
+        "status": "absent",
+        "source": "zipDirectory"
+      },
+      "icpFiling": {
+        "value": null,
+        "status": "absent",
+        "source": "builtinParser"
+      },
+      "components": [
+        {
+          "type": "activity",
+          "name": ".MainActivity",
+          "exported": true,
+          "permission": null,
+          "hasIntentFilter": true,
+          "authorities": null
+        },
+        {
+          "type": "provider",
+          "name": ".WeakProvider",
+          "exported": true,
+          "permission": "com.example.permission.WEAK",
+          "hasIntentFilter": false,
+          "authorities": "com.example.extrafixture.weak"
+        },
+        {
+          "type": "service",
+          "name": ".StrongService",
+          "exported": true,
+          "permission": "com.example.permission.STRONG",
+          "hasIntentFilter": false,
+          "authorities": null
+        },
+        {
+          "type": "receiver",
+          "name": ".JobReceiver",
+          "exported": true,
+          "permission": "android.permission.BIND_JOB_SERVICE",
+          "hasIntentFilter": false,
+          "authorities": null
+        }
+      ],
+      "hardeningHints": [],
+      "structure": {
+        "fileEntryCount": 6,
+        "dexFiles": [],
+        "nativeLibraries": [],
+        "abis": [],
+        "totalUncompressedBytes": 6041,
+        "topLevelDirectories": {
+          "(root)": 2,
+          "res": 1,
+          "META-INF": 3
+        }
+      }
+    }
+  },
+  "application": {
+    "platform": "android",
+    "appName": "ExtraFixture",
+    "packageId": "com.example.extrafixture",
+    "version": "3.0",
+    "buildNumber": "3",
+    "permissions": [],
+    "permissionDetails": []
+  },
+  "signatureSummary": {
+    "verdict": "notChecked",
+    "conclusive": false
+  },
+  "libraries": {
+    "dataVersion": 50,
+    "identifiedSdkCount": 0,
+    "dexClasses": 0,
+    "dexTruncated": false,
+    "kotlin": false,
+    "compose": false,
+    "native": [],
+    "components": [],
+    "dex": [],
+    "unmatchedNative": []
+  },
+  "sbom": {
+    "componentCount": 0,
+    "components": []
+  },
+  "secrets": [],
+  "securitySummary": {
+    "engineVersion": "android-security-1.1.0",
+    "rulesVersion": "android-permissions-2026.11.1",
+    "hasActualGaps": true,
+    "hasDeclaredLimitations": true,
+    "coverageGapCount": 5,
+    "includesRuntimeEvidence": false,
+    "counts": {
+      "p3": 1,
+      "p2": 2,
+      "info": 1
+    },
+    "highestRiskRuleId": "ANDROID-SHARED-USER-ID",
+    "highestRiskSeverity": "p2"
+  },
+  "security": {
+    "evidence": [
+      {
+        "id": "ev_-6f1cd780382",
+        "source": "manifest",
+        "location": "AndroidManifest.xml / application[@android:allowBackup]",
+        "detail": "android:allowBackup=\"true\"",
+        "locationCode": null,
+        "detailCode": null
+      },
+      {
+        "id": "ev_700c1982cfc4",
+        "source": "manifest",
+        "location": "AndroidManifest.xml / application[@android:dataExtractionRules]",
+        "detail": "dataExtractionRules = @res/0x7f010000 (exclusion rules file, contents not expanded)",
+        "locationCode": null,
+        "detailCode": null
+      },
+      {
+        "id": "ev_16c7fe08064f",
+        "source": "manifest",
+        "location": "AndroidManifest.xml / manifest[@android:sharedUserId]",
+        "detail": "android:sharedUserId=\"com.example.shared\"",
+        "locationCode": null,
+        "detailCode": null
+      },
+      {
+        "id": "ev_-180739f19ae",
+        "source": "manifest",
+        "location": "AndroidManifest.xml / <provider>",
+        "detail": "authorities=com.example.extrafixture.weak, class=.WeakProvider, permission=com.example.permission.WEAK, guard=weakPermission, protectionLevel=normal",
+        "locationCode": null,
+        "detailCode": null
+      },
+      {
+        "id": "ev_-3a9ff8eeeae",
+        "source": "dexMethodReference",
+        "location": "classes*.dex (0 DEX)",
+        "detail": "0 DEX / 0 call site(s) scanned, 0 of 0 bytes (0%); no upload marker matched",
+        "locationCode": null,
+        "detailCode": "rule_f.scope"
+      }
+    ],
+    "cryptoTheft": {
+      "id": "android.crypto.theft",
+      "level": "none",
+      "primaryTechnique": "unknown",
+      "chain": [
+        {
+          "technique": "unknown",
+          "stage": "capability",
+          "signalId": "capability",
+          "strength": "stringOnly",
+          "supported": false,
+          "ruleIds": [
+            "ANDROID-THEFT-CHAIN"
+          ],
+          "evidence": [],
+          "noteCodes": []
+        },
+        {
+          "technique": "unknown",
+          "stage": "source",
+          "signalId": "seed-input",
+          "strength": "stringOnly",
+          "supported": false,
+          "ruleIds": [],
+          "evidence": [],
+          "noteCodes": []
+        },
+        {
+          "technique": "unknown",
+          "stage": "injection",
+          "signalId": "dynamic-loading",
+          "strength": "stringOnly",
+          "supported": false,
+          "ruleIds": [],
+          "evidence": [],
+          "noteCodes": []
+        },
+        {
+          "technique": "unknown",
+          "stage": "payload",
+          "signalId": "no-payload",
+          "strength": "stringOnly",
+          "supported": false,
+          "ruleIds": [],
+          "evidence": [],
+          "noteCodes": []
+        },
+        {
+          "technique": "unknown",
+          "stage": "family",
+          "signalId": "no-baseline",
+          "strength": "stringOnly",
+          "supported": false,
+          "ruleIds": [
+            "ANDROID-THEFT-CHAIN"
+          ],
+          "evidence": [],
+          "noteCodes": []
+        }
+      ],
+      "missing": [
+        {
+          "stage": "capability",
+          "whyCode": "missing.noCapability",
+          "args": {}
+        },
+        {
+          "stage": "source",
+          "whyCode": "missing.noSource",
+          "args": {}
+        },
+        {
+          "stage": "injection",
+          "whyCode": "missing.noInjection",
+          "args": {}
+        },
+        {
+          "stage": "payload",
+          "whyCode": "missing.noPayload",
+          "args": {}
+        },
+        {
+          "stage": "family",
+          "whyCode": "missing.noBaseline",
+          "args": {
+            "reason": "no official baseline match"
+          }
+        }
+      ],
+      "confidence": "confirmed",
+      "severity": "info",
+      "score": 0,
+      "scoringVersion": "theft-1.0",
+      "baselineEntryId": null
+    },
+    "artifacts": {
+      "entries": [
+        {
+          "path": "AndroidManifest.xml",
+          "kind": "manifest",
+          "origin": "embedded",
+          "sizeBytes": 3212,
+          "arch": null,
+          "sha256": null,
+          "contentScanned": false,
+          "skipCode": "not.selected",
+          "suspicionCodes": []
+        },
+        {
+          "path": "META-INF/K.RSA",
+          "kind": "signatureBlock",
+          "origin": "embedded",
+          "sizeBytes": 1112,
+          "arch": null,
+          "sha256": null,
+          "contentScanned": false,
+          "skipCode": "not.selected",
+          "suspicionCodes": []
+        },
+        {
+          "path": "META-INF/K.SF",
+          "kind": "signatureBlock",
+          "origin": "embedded",
+          "sizeBytes": 434,
+          "arch": null,
+          "sha256": null,
+          "contentScanned": false,
+          "skipCode": "not.selected",
+          "suspicionCodes": []
+        },
+        {
+          "path": "META-INF/MANIFEST.MF",
+          "kind": "manifest",
+          "origin": "embedded",
+          "sizeBytes": 307,
+          "arch": null,
+          "sha256": null,
+          "contentScanned": false,
+          "skipCode": "not.selected",
+          "suspicionCodes": []
+        },
+        {
+          "path": "resources.arsc",
+          "kind": "resourceTable",
+          "origin": "embedded",
+          "sizeBytes": 592,
+          "arch": null,
+          "sha256": null,
+          "contentScanned": false,
+          "skipCode": "not.selected",
+          "suspicionCodes": []
+        }
+      ],
+      "totalEntries": 6,
+      "inventoriedEntries": 5,
+      "entriesComplete": true,
+      "skippedCodes": []
+    },
+    "loadGraph": {
+      "nodes": [],
+      "edges": [],
+      "danglingEdgeIds": [],
+      "complete": true
+    },
+    "seal": {
+      "scheme": "apk.v2.content",
+      "state": "verified",
+      "entriesChecked": 1,
+      "entriesTotal": 1,
+      "checks": [
+        {
+          "path": "APK contents (v2 content digest)",
+          "state": "verified",
+          "algorithm": "sha256",
+          "expectedDigestPrefix": "1fae09c1a52f8dcc",
+          "actualDigestPrefix": "1fae09c1a52f8dcc"
+        }
+      ],
+      "signatureVerified": false,
+      "noteCodes": []
+    },
+    "baseline": {
+      "status": "noBaseline",
+      "dbVersion": "2026.11.0",
+      "entryId": null,
+      "packageId": "com.example.extrafixture",
+      "expectedFingerprintPrefixes": [],
+      "actualFingerprintPrefixes": [],
+      "noteCodes": [
+        "baseline.no_entry"
+      ]
+    }
+  },
+  "network": {
+    "domains": [],
+    "ips": [],
+    "clues": []
+  },
+  "splitConsistency": null,
+  "findings": [
+    {
+      "ruleId": "ANDROID-ALLOW-BACKUP",
+      "platform": "android",
+      "category": "configuration",
+      "severity": "p3",
+      "confidence": "confirmed",
+      "finding": "The application declares android:allowBackup=\"true\": `adb backup` can export its private data on devices that still honour it.",
+      "evidenceIds": [
+        "ev_-6f1cd780382",
+        "ev_700c1982cfc4"
+      ],
+      "evidence": [
+        {
+          "id": "ev_-6f1cd780382",
+          "source": "manifest",
+          "location": "AndroidManifest.xml / application[@android:allowBackup]",
+          "detail": "android:allowBackup=\"true\"",
+          "locationCode": null,
+          "detailCode": null
+        },
+        {
+          "id": "ev_700c1982cfc4",
+          "source": "manifest",
+          "location": "AndroidManifest.xml / application[@android:dataExtractionRules]",
+          "detail": "dataExtractionRules = @res/0x7f010000 (exclusion rules file, contents not expanded)",
+          "locationCode": null,
+          "detailCode": null
+        }
+      ],
+      "dataSource": null,
+      "dataTransform": null,
+      "dataSink": null,
+      "relationship": null,
+      "limitation": "Only an explicit allowBackup=\"true\" is reported; the platform default is also true, but treating an absent attribute as the app's choice would flag every package. Android 12+ restricts adb backup further.",
+      "messageCode": "android.allow_backup",
+      "recommendationCode": "android.allow_backup.review",
+      "relationshipCode": null,
+      "limitationCode": "android.allow_backup.limitation",
+      "recommendation": "If the app stores sensitive data, set android:allowBackup=\"false\" or provide explicit backup rules."
+    },
+    {
+      "ruleId": "ANDROID-SHARED-USER-ID",
+      "platform": "android",
+      "category": "configuration",
+      "severity": "p2",
+      "confidence": "confirmed",
+      "finding": "The manifest declares android:sharedUserId=\"com.example.shared\": this app shares a UID (and therefore a sandbox) with any other app signed with the same key and declaring the same sharedUserId.",
+      "evidenceIds": [
+        "ev_16c7fe08064f"
+      ],
+      "evidence": [
+        {
+          "id": "ev_16c7fe08064f",
+          "source": "manifest",
+          "location": "AndroidManifest.xml / manifest[@android:sharedUserId]",
+          "detail": "android:sharedUserId=\"com.example.shared\"",
+          "locationCode": null,
+          "detailCode": null
+        }
+      ],
+      "dataSource": null,
+      "dataTransform": null,
+      "dataSink": null,
+      "relationship": null,
+      "limitation": "Whether another app with the same sharedUserId is actually installed on the device cannot be determined from this package; only the declaration is reported. sharedUserId is deprecated since Android 10.",
+      "messageCode": "android.shared_user_id",
+      "recommendationCode": "android.shared_user_id.review",
+      "relationshipCode": null,
+      "limitationCode": "android.shared_user_id.limitation",
+      "recommendation": "Remove android:sharedUserId unless the data sharing is genuinely required, and review every app that declares the same value."
+    },
+    {
+      "ruleId": "ANDROID-PROVIDER-EXPOSED",
+      "platform": "android",
+      "category": "deviceData",
+      "severity": "p2",
+      "confidence": "confirmed",
+      "finding": "1 ContentProvider(s) are exported without an effective permission guard: com.example.extrafixture.weak. Other apps on the device can query, and possibly modify, the data behind these authorities. Some are guarded by a permission this app declares itself at normal/dangerous level, which any app can request.",
+      "evidenceIds": [
+        "ev_-180739f19ae"
+      ],
+      "evidence": [
+        {
+          "id": "ev_-180739f19ae",
+          "source": "manifest",
+          "location": "AndroidManifest.xml / <provider>",
+          "detail": "authorities=com.example.extrafixture.weak, class=.WeakProvider, permission=com.example.permission.WEAK, guard=weakPermission, protectionLevel=normal",
+          "locationCode": null,
+          "detailCode": null
+        }
+      ],
+      "dataSource": null,
+      "dataTransform": null,
+      "dataSink": null,
+      "relationship": null,
+      "limitation": "A provider with no permission is reachable by any app on the device, but whether it returns anything depends on the data it holds. Providers disabled by android:enabled=false are still listed here — check the evidence.",
+      "messageCode": "android.provider_exposed",
+      "recommendationCode": "android.provider_exposed.review",
+      "relationshipCode": null,
+      "limitationCode": "android.provider_exposed.limitation",
+      "recommendation": "Guard the provider with a signature-level permission, or set android:exported=\"false\" if no other app needs it. If URI grants are required, keep grantUriPermissions but make sure the URIs handed out are scoped."
+    },
+    {
+      "ruleId": "ANDROID-RULE-F",
+      "platform": "android",
+      "category": "dataExfiltration",
+      "severity": "info",
+      "confidence": "unknown",
+      "finding": "No upload-related code characteristics were found within the current analysis scope (no hits for multipart upload, file upload APIs or similar markers). This does not mean the app has no upload behaviour — it only means this static scan found none.",
+      "evidenceIds": [
+        "ev_-3a9ff8eeeae"
+      ],
+      "evidence": [
+        {
+          "id": "ev_-3a9ff8eeeae",
+          "source": "dexMethodReference",
+          "location": "classes*.dex (0 DEX)",
+          "detail": "0 DEX / 0 call site(s) scanned, 0 of 0 bytes (0%); no upload marker matched",
+          "locationCode": null,
+          "detailCode": "rule_f.scope"
+        }
+      ],
+      "dataSource": null,
+      "dataTransform": null,
+      "dataSink": null,
+      "relationship": null,
+      "limitation": "No DEX content was read this time, so the confidence of the \"not found\" conclusion is incomplete.",
+      "messageCode": "android.rule_f",
+      "recommendationCode": "android.rule_f.runtime_traffic",
+      "relationshipCode": null,
+      "limitationCode": "android.rule_f.limitation_no_dex",
+      "recommendation": "To rule out upload behaviour, combine this with dynamic traffic observation (not provided in this version)."
+    }
+  ],
+  "coverage": {
+    "hasGaps": true,
+    "entries": [
+      {
+        "id": "android.manifest",
+        "status": "covered",
+        "covered": null,
+        "limit": null,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      },
+      {
+        "id": "android.permissions",
+        "status": "covered",
+        "covered": 0,
+        "limit": null,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      },
+      {
+        "id": "android.dex.structure",
+        "status": "notCovered",
+        "covered": 0,
+        "limit": 0,
+        "noteCode": "android.dex.no_content",
+        "noteArgs": {},
+        "note": "No classes.dex content was read"
+      },
+      {
+        "id": "android.dex.strings",
+        "status": "notCovered",
+        "covered": 0,
+        "limit": null,
+        "noteCode": "android.dex.no_content",
+        "noteArgs": {},
+        "note": "No classes.dex content was read"
+      },
+      {
+        "id": "android.dex.unicodeStrings",
+        "status": "notCovered",
+        "covered": 0,
+        "limit": null,
+        "noteCode": "android.dex.unicode_strings.no_content",
+        "noteArgs": {},
+        "note": "No DEX string_ids were available for Unicode scanning"
+      },
+      {
+        "id": "android.dex.methodReferences",
+        "status": "notCovered",
+        "covered": 0,
+        "limit": 0,
+        "noteCode": "android.dex.no_traversable_dex",
+        "noteArgs": {},
+        "note": "No DEX with a trustworthy structure; method references were not analysed"
+      },
+      {
+        "id": "android.dex.callSites",
+        "status": "notCovered",
+        "covered": 0,
+        "limit": null,
+        "noteCode": "android.dex.no_traversable_bodies",
+        "noteArgs": {},
+        "note": "No DEX method bodies to walk"
+      },
+      {
+        "id": "android.nativeSymbols",
+        "status": "notApplicable",
+        "covered": 0,
+        "limit": 0,
+        "noteCode": "android.native_symbols.not_provided",
+        "noteArgs": {},
+        "note": "No native library content was provided (no lib/**.so, or none was read)"
+      },
+      {
+        "id": "android.cleartextPolicy",
+        "status": "covered",
+        "covered": 1,
+        "limit": 1,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      },
+      {
+        "id": "android.sdkInventory",
+        "status": "notApplicable",
+        "covered": 0,
+        "limit": 0,
+        "noteCode": "android.sdk_inventory.no_dex",
+        "noteArgs": {},
+        "note": "No DEX content was provided, so the third-party SDK inventory was not built"
+      },
+      {
+        "id": "android.nativeHardening",
+        "status": "notApplicable",
+        "covered": null,
+        "limit": null,
+        "noteCode": "android.native_hardening.not_provided",
+        "noteArgs": {},
+        "note": "No native library content was provided, so the binary hardening attributes were not read"
+      },
+      {
+        "id": "android.arsc",
+        "status": "covered",
+        "covered": 1,
+        "limit": null,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      },
+      {
+        "id": "android.signature",
+        "status": "covered",
+        "covered": 1,
+        "limit": 1,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      },
+      {
+        "id": "android.artifacts",
+        "status": "covered",
+        "covered": null,
+        "limit": null,
+        "noteCode": "android.artifacts.scope",
+        "noteArgs": {
+          "count": 5,
+          "total": 6
+        },
+        "note": "5 security-relevant artifact(s) are listed out of 6 archive entry(ies)"
+      },
+      {
+        "id": "android.payloadProbe",
+        "status": "notApplicable",
+        "covered": 0,
+        "limit": 0,
+        "noteCode": "android.payload.no_candidates",
+        "noteArgs": {},
+        "note": "No asset or embedded-code candidates were available for payload probing"
+      },
+      {
+        "id": "android.loadGraph",
+        "status": "covered",
+        "covered": 0,
+        "limit": null,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      },
+      {
+        "id": "android.nativeLibraries",
+        "status": "notApplicable",
+        "covered": null,
+        "limit": 0,
+        "noteCode": "android.native_libraries.not_provided",
+        "noteArgs": {},
+        "note": "No native library content was provided for scanning"
+      },
+      {
+        "id": "android.splitSampling",
+        "status": "notApplicable",
+        "covered": null,
+        "limit": null,
+        "noteCode": null,
+        "noteArgs": {},
+        "note": null
+      }
+    ],
+    "limitations": [
+      "No classes.dex content was read: OCR, upload and network-domain code clues cannot be checked. The permission and configuration conclusions are unaffected, but this is not a complete analysis.",
+      "no classes.dex / classesN.dex entry in the archive root",
+      "This is an offline static analysis: the app was not installed, not run, and no network traffic was observed. Runtime evidence (includesRuntimeEvidence) is always false, and the report must not claim that behaviour has been confirmed on this basis.",
+      "The OCR / upload / background conclusions are based on string markers co-occurring; no disassembly or cross-method data flow recovery was done, and obfuscation or dynamic loading may change the conclusions."
+    ]
+  },
+  "diagnostics": [],
+  "engineVersions": {
+    "security": "android-security-1.1.0"
+  },
+  "rulesVersions": {
+    "security": "android-permissions-2026.11.1"
+  },
+  "limitations": [
+    "File hashes were not computed (hashing is disabled in settings).",
+    "Android signature verification was not performed (disabled in settings)."
+  ]
+}

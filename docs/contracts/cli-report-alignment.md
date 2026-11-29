@@ -38,5 +38,13 @@ CLI 没有「分析运行记录 / 字段三态 / 网络线索」这些概念，�
   共享的是契约层（`analysis_model` 的 `ReportSchema`：版本号、顶层键、CLI 缺失/额外键），
   `report_alignment_test` 断言「产出 ∪ 声明缺失」与契约键集自洽。
   收口计划见 `docs/plans/V3_REPORT_JSON_SHARED_PLAN.md`。
+- **已知形状分歧（待 v15 统一）**：GUI 的 `limitations` 是字符串数组，CLI 是
+  `{code, detail}` 数组。脚本需要按 code 分支，所以 CLI 保留对象；形状对照测试把
+  这两条路径列为允许差异。
+- 形状对照：`packages/app_analysis/test/report_shape_parity_test.dart` 用
+  `test/fixtures/report/golden_gui.json`（fixture APK 生成的 GUI 报告）比对共享分节的键路径。
+  它已抓出并修掉两处真实漂移：`inputArtifact` 用 `size` 而非 `sizeBytes`、没有文件名；
+  `application` 用 `label/packageName/versionName/versionCode` 而非
+  `appName/packageId/version/buildNumber`。
 - CLI 的 `security.evidence` 恒为空数组：`HeadlessAnalyzer` 目前不采集证据中心。
 - HTML 报告只有 GUI 有；CLI 只有 JSON / report / SARIF / Markdown。

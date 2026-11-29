@@ -16,6 +16,12 @@ const int guiReportSchemaVersion = ReportSchema.version;
 /// CLI 不产出、但 GUI 报告里存在的分节（清单也共用）。
 final Set<String> cliUnavailableSections = ReportSchema.cliUnavailableSections;
 
+String? _fileNameOf(Object? path) {
+  if (path is! String || path.isEmpty) return null;
+  final index = path.lastIndexOf(RegExp(r'[/\\]'));
+  return index == -1 ? path : path.substring(index + 1);
+}
+
 Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
   final file = (cli['file'] as Map?)?.cast<String, dynamic>() ?? const {};
   final package = (cli['package'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -38,19 +44,26 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
   return {
     'reportSchemaVersion': guiReportSchemaVersion,
     'generatedAt': cli['generatedAt'],
+    // 与 GUI 同名同义：`fileName`/`sizeBytes`/`sha256`。此前这里叫
+    // `size`/没有文件名，消费方按 GUI 文档读会拿到 null —— 形状对照测试发现的。
     'inputArtifact': {
-      'path': file['path'],
-      'size': file['size'],
+      'fileName': _fileNameOf(file['path']),
+      'sizeBytes': file['size'],
       'sha256': file['sha256'],
+      // CLI 额外信息：GUI 的 inputArtifact 没有这两项，但它们能帮脚本定位文件。
+      'path': file['path'],
       'platform': cli['platform'],
       if (cli['archiveType'] != null) 'archiveType': cli['archiveType'],
     },
+    // 键名对齐 GUI：`appName`/`packageId`/`version`/`buildNumber`。此前用的是
+    // `label`/`packageName`/`versionName`/`versionCode`，按 GUI 文档读会拿到 null。
     'application': {
-      'packageName': package['name'],
-      // CLI 的 APK 路径用 `label`，AAB 路径用 `displayName`；两边都要认。
-      'label': package['label'] ?? package['displayName'],
-      'versionName': package['versionName'],
-      'versionCode': package['versionCode'],
+      'platform': cli['platform'],
+      'appName': package['label'] ?? package['displayName'],
+      'packageId': package['name'],
+      'version': package['versionName'],
+      'buildNumber': package['versionCode']?.toString(),
+      // CLI 额外：SDK 范围与编译开关，GUI 放在 platformFacts/概览里。
       'minSdk': package['minSdk'],
       'targetSdk': package['targetSdk'],
       if (package['compileSdk'] != null) 'compileSdk': package['compileSdk'],

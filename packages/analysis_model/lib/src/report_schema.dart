@@ -47,6 +47,31 @@ abstract final class ReportSchema {
     'producedBy',
   };
 
+  /// CLI 在共享分节里额外带的**嵌套**键路径。
+  ///
+  /// 其中 `limitations[].code/detail` 是**已知的形状分歧**：GUI 的
+  /// `limitations` 是字符串数组（人读句子），CLI 给 `{code, detail}` 对象
+  /// （脚本要能分支）。统一成对象需要 schema v15，记在
+  /// `docs/contracts/cli-report-alignment.md` 的待办里。
+  ///
+  /// 顶层额外键在 [cliExtraKeys] 里；嵌套的这些不改变 GUI 语义，只是 CLI 多给
+  /// 一点定位信息（文件的绝对路径、归档类型）。
+  static const Set<String> cliExtraPaths = {
+    'inputArtifact.path',
+    'inputArtifact.platform',
+    'inputArtifact.archiveType',
+    'application.minSdk',
+    'application.targetSdk',
+    'application.compileSdk',
+    'application.debuggable',
+    'security.findingCount',
+    'security.severityCounts',
+    'security.coverage',
+    'security.limitations',
+    'limitations[].code',
+    'limitations[].detail',
+  };
+
   /// CLI 不产出的分节：它没有分析运行记录、字段三态、网络线索这些概念。
   ///
   /// 列出来的意义是「说清没做」，而不是让消费者从缺键反推。

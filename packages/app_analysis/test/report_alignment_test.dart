@@ -45,10 +45,15 @@ void main() {
     final report = buildGuiAlignedReport(_cli());
 
     expect(report['reportSchemaVersion'], guiReportSchemaVersion);
+    expect(report['inputArtifact']['fileName'], 'a.apk');
+    expect(report['inputArtifact']['sizeBytes'], 10);
     expect(report['inputArtifact']['path'], '/tmp/a.apk');
     expect(report['inputArtifact']['sha256'], 'ab' * 32);
-    expect(report['application']['packageName'], 'com.example');
-    expect(report['application']['versionName'], '1.0');
+    // 键名与 GUI 对齐：appName/packageId/version/buildNumber。
+    expect(report['application']['appName'], 'Example');
+    expect(report['application']['packageId'], 'com.example');
+    expect(report['application']['version'], '1.0');
+    expect(report['application']['buildNumber'], '1');
     expect(report['findings'], hasLength(1));
     expect(report['coverage']['hasGaps'], isTrue);
     expect(report['libraries']['dataVersion'], 50);
