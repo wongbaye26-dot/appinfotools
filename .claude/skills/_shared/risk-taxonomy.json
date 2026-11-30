@@ -1,0 +1,106 @@
+{
+  "version": "1.0.0",
+  "reportSchemaVersion": 16,
+  "modelSource": "packages/analysis_model/lib/src/security_finding.dart",
+  "note": "运行时枚举是唯一事实来源。本文件只做映射，不新增分类；改分类必须同时改 Dart 枚举、本文件与 CHANGELOG。",
+  "families": [
+    {
+      "id": "permission_exposure",
+      "title": "权限与组件暴露",
+      "categories": ["configuration"],
+      "rulePrefixes": [
+        "ANDROID-PERMISSION-",
+        "ANDROID-EXPORTED-COMPONENT",
+        "ANDROID-PROVIDER-EXPOSED",
+        "ANDROID-DEEPLINK",
+        "ANDROID-SPECIAL-ACCESS",
+        "IOS-PERMISSION-REQUEST",
+        "IOS-CAMERA-NO-USAGE",
+        "IOS-PHOTO-LIBRARY-NO-USAGE",
+        "IOS-NESTED-USAGE-DESCRIPTION"
+      ],
+      "skill": "appinfotool-permission-components"
+    },
+    {
+      "id": "sdk_privacy",
+      "title": "第三方 SDK 与隐私采集",
+      "categories": ["thirdPartySdk"],
+      "rulePrefixes": [
+        "ANDROID-THIRD-PARTY-SDK",
+        "IOS-PRIVACY-INFO",
+        "IOS-PRIVACY-TRACKING",
+        "IOS-ENTITLEMENT-CAPABILITY"
+      ],
+      "skill": "appinfotool-sdk-privacy"
+    },
+    {
+      "id": "secrets_exposure",
+      "title": "敏感信息与凭据泄露",
+      "categories": ["other"],
+      "rulePrefixes": [],
+      "secretKinds": [
+        "awsAccessKey",
+        "googleApiKey",
+        "githubToken",
+        "slackToken",
+        "stripeSecretKey",
+        "jwt",
+        "privateKey",
+        "genericCredential"
+      ],
+      "skill": "appinfotool-secrets"
+    },
+    {
+      "id": "data_exfiltration",
+      "title": "数据外发与网络汇聚",
+      "categories": ["dataExfiltration", "network"],
+      "rulePrefixes": [
+        "ANDROID-NETWORK-ENDPOINTS",
+        "ANDROID-NETWORK-CLIENT",
+        "ANDROID-UPLOAD-API",
+        "IOS-ATS-EXCEPTION"
+      ],
+      "skill": "appinfotool-dataflow-crypto"
+    },
+    {
+      "id": "crypto_theft",
+      "title": "加密资产盗取",
+      "categories": ["cryptoAsset", "ocrImage", "photoAccess", "deviceData"],
+      "rulePrefixes": [
+        "ANDROID-CRYPTO-THEFT-RISK",
+        "ANDROID-MNEMONIC-EXFIL",
+        "ANDROID-CLIPBOARD-ADDRESS-SWAP",
+        "ANDROID-THEFT-CHAIN",
+        "ANDROID-OCR-CAPABILITY",
+        "ANDROID-SCREEN-CAPTURE",
+        "IOS-CRYPTO-THEFT-RISK",
+        "IOS-MNEMONIC-EXFIL",
+        "IOS-CLIPBOARD-ADDRESS-SWAP",
+        "IOS-OCR-CAPABILITY"
+      ],
+      "skill": "appinfotool-dataflow-crypto"
+    },
+    {
+      "id": "integrity_tampering",
+      "title": "签名、完整性与动态加载",
+      "categories": ["backgroundTask", "configuration"],
+      "rulePrefixes": [
+        "ANDROID-PACKER",
+        "ANDROID-PAYLOAD-DROPPED",
+        "ANDROID-APK-SEAL-MISMATCH",
+        "ANDROID-SPLIT-CERT-MISMATCH",
+        "ANDROID-UNSIGNED",
+        "ANDROID-V1-ONLY-SIGNING",
+        "ANDROID-BASELINE-MISMATCH",
+        "ANDROID-LOAD-GRAPH-DANGLING",
+        "IOS-REPACKAGED",
+        "IOS-ENCRYPTED-BINARY",
+        "IOS-INJECTED-DYLIB-LOADED",
+        "IOS-DANGLING-LOAD",
+        "IOS-BASELINE-MISMATCH",
+        "IOS-JAILBREAK-TOOLKIT"
+      ],
+      "skill": "appinfotool-integrity"
+    }
+  ]
+}

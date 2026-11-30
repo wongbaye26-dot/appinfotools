@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### 项目内置 Skills（AI Agent）
+
+- 新增 `.claude/skills/`：基线审计 + 权限组件 / SDK 隐私 / 敏感信息 / 数据外发与加密资产 / 完整性
+  五个专项 Skill，以及 `_shared/` 的证据规范、结论策略、风险分类映射、脱敏规则、平台差异与报告 schema 速查。
+- 六个风险族（1.0.0）映射到运行时 `SecurityCategory` 与真实规则 id；`tool/skills/validate_skills.py`
+  在 CI 中检查「分类漂移、引用断链、伪造路径、Skill 缺章节」。
+- `tool/skills/test_skills.py` 覆盖 S01–S08：伪造证据 ID 必须拒绝、证据不足降级为
+  `UNKNOWN`/`INSUFFICIENT`、正常钱包/OCR/相册案例不得判为恶意、`toolUnavailable` 不得写成「签名无效」。
+- 说明文档：`docs/skills/README.md`（Skills 与运行时规则的单一事实来源与版本同步）。
+
 ## 3.0.0-rc.4 — 2026-11-29（候选版 4）
 
 - **修复概览页「重命名」消失**：入口原先只画在非紧凑版式的 FILE 列里，窗口一窄
