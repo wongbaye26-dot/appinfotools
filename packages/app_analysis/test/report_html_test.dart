@@ -11,13 +11,13 @@ Map<String, dynamic> _cliReport() => {
   'generatedAt': '2026-11-30T00:00:00.000Z',
   'platform': 'android',
   'archiveType': 'APK',
-  'file': {'path': '/tmp/<demo>.apk', 'size': 1024, 'sha256': 'abc'},
+  'file': {'path': '/tmp/demo.apk', 'size': 1024, 'sha256': 'abc'},
   'package': {
     'name': 'com.demo',
     'displayName': 'Demo <script>alert(1)</script>',
     'versionName': '1.0',
   },
-  'permissions': ['android.permission.CAMERA'],
+  'permissions': ['android.permission.CAMERA', 'android.permission.INTERNET'],
   'security': {
     'severityCounts': {'high': 1},
     'findings': [
@@ -54,6 +54,14 @@ Map<String, dynamic> _cliReport() => {
       'location': 'assets/config.json',
     },
   ],
+  'vulnerabilities': [
+    {
+      'id': 'OSV-2024-1',
+      'severity': 'high',
+      'coordinate': 'lodash@4.17.20',
+      'summary': 'Prototype pollution <script>x</script>',
+    },
+  ],
   'limitations': [
     {'code': 'android.dex.noContent', 'text': 'DEX 未读取'},
   ],
@@ -88,6 +96,22 @@ void main() {
       expect(html, contains('ghp_…abcd'));
     });
 
+    test('产物、权限、组件与漏洞按节渲染，字节数人类可读', () {
+      final html = ReportHtml.fromCliJson(_cliReport());
+      expect(html, contains('Artifact'));
+      expect(html, contains('demo.apk'));
+      expect(html, contains('1.0 KB'));
+      expect(html, contains('abc'));
+      expect(html, contains('Permissions (2)'));
+      expect(html, contains('android.permission.INTERNET'));
+      expect(html, contains('Components (1)'));
+      expect(html, contains('ACRA'));
+      expect(html, contains('Vulnerabilities (1)'));
+      expect(html, contains('OSV-2024-1'));
+      expect(html, contains('lodash@4.17.20'));
+      expect(html, contains('&lt;script&gt;x&lt;/script&gt;'));
+    });
+
     test('空报告不编造章节内容', () {
       final html = ReportHtml.render({
         'reportSchemaVersion': 16,
@@ -100,6 +124,8 @@ void main() {
       expect(html, contains('Coverage was not recorded.'));
       expect(html, contains('None recorded.'));
       expect(html, isNot(contains('Secrets')));
+      expect(html, isNot(contains('Vulnerabilities')));
+      expect(html, contains('No permissions declared.'));
     });
   });
 }

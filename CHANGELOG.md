@@ -5,7 +5,8 @@
 ### CLI 新增 `--format html`
 
 - 自包含单文件 HTML 报告（样式内联、无外链），与 `--format report` 用同一份 v16 对齐结果；
-- 所有来自安装包的文本统一转义，证据/覆盖/limitations/敏感信息按节渲染；
+- 分节：产物与解析范围、权限、组件清单（native/组件/DEX）、离线漏洞命中、发现项与证据、
+  覆盖、敏感信息、limitations；所有来自安装包的文本统一转义；
 - 修 `--help` 里写死的「v14」为 v16。
 
 ### 项目内置 Skills（AI Agent）

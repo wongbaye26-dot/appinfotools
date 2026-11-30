@@ -27,6 +27,8 @@ abstract final class ReportHtml {
     final limitations = _list(report['limitations']);
     final libraries = _map(report['libraries']);
     final secrets = _list(report['secrets']);
+    final permissions = _list(report['permissions']);
+    final vulnerabilities = _list(report['vulnerabilities']);
 
     final title =
         _string(application['appName']) ??
@@ -83,6 +85,99 @@ abstract final class ReportHtml {
         '<div class="label">secrets</div></div>',
       )
       ..writeln('</section>');
+
+    // 产物与解析范围
+    final artifactRows = <(String, String)>[
+      ('File', _string(input['fileName']) ?? '—'),
+      (
+        'Size',
+        input['sizeBytes'] == null
+            ? '—'
+            : _formatBytes(input['sizeBytes'] as int),
+      ),
+      ('SHA-256', _string(input['sha256']) ?? '—'),
+      ('Platform', _string(input['platform']) ?? '—'),
+      ('Archive type', _string(input['archiveType']) ?? '—'),
+      ('minSdk', _string(application['minSdk']) ?? '—'),
+      ('targetSdk', _string(application['targetSdk']) ?? '—'),
+      ('compileSdk', _string(application['compileSdk']) ?? '—'),
+      (
+        'Debuggable',
+        application['debuggable'] == null
+            ? '—'
+            : (application['debuggable'] == true ? 'yes' : 'no'),
+      ),
+    ];
+    buffer.writeln('<h2>Artifact</h2><table><tbody>');
+    for (final (label, value) in artifactRows) {
+      buffer.writeln(
+        '<tr><th>${_escape(label)}</th><td class="mono">${_escape(value)}</td></tr>',
+      );
+    }
+    buffer.writeln('</tbody></table>');
+
+    // 权限：只列清单，不重复风险判定（HTML 不是分析页）。
+    buffer.writeln('<h2>Permissions (${permissions.length})</h2>');
+    if (permissions.isEmpty) {
+      buffer.writeln('<p class="empty">No permissions declared.</p>');
+    } else {
+      buffer.writeln('<table><tbody>');
+      for (final permission in permissions) {
+        buffer.writeln(
+          '<tr><td class="mono">${_escape(_string(permission) ?? '—')}</td></tr>',
+        );
+      }
+      buffer.writeln('</tbody></table>');
+    }
+
+    // 组件清单（SBOM）：按 native / components / dex 分组。
+    final libraryGroups = <(String, List<dynamic>)>[
+      ('Native', _list(libraries['native'])),
+      ('Components', _list(libraries['components'])),
+      ('DEX', _list(libraries['dex'])),
+    ];
+    final libraryTotal = libraryGroups.fold<int>(
+      0,
+      (sum, group) => sum + group.$2.length,
+    );
+    if (libraryTotal > 0) {
+      buffer.writeln(
+        '<h2>Components ($libraryTotal)</h2>'
+        '<table><thead><tr><th>Group</th><th>Component</th>'
+        '<th>Hits</th><th>Rule</th></tr></thead><tbody>',
+      );
+      for (final (group, items) in libraryGroups) {
+        for (final raw in items) {
+          final item = _map(raw);
+          buffer.writeln(
+            '<tr><td>${_escape(group)}</td>'
+            '<td>${_escape(_string(item['label']) ?? '—')}</td>'
+            '<td>${_escape(_string(item['count']) ?? '—')}</td>'
+            '<td class="mono">${_escape(_string(item['ruleId']) ?? '—')}</td></tr>',
+          );
+        }
+      }
+      buffer.writeln('</tbody></table>');
+    }
+
+    // 离线漏洞匹配：只有传了 --vuln 才会出现。
+    if (vulnerabilities.isNotEmpty) {
+      buffer.writeln(
+        '<h2>Vulnerabilities (${vulnerabilities.length})</h2>'
+        '<table><thead><tr><th>Severity</th><th>ID</th>'
+        '<th>Component</th><th>Summary</th></tr></thead><tbody>',
+      );
+      for (final raw in vulnerabilities) {
+        final hit = _map(raw);
+        buffer.writeln(
+          '<tr><td>${_escape(_string(hit['severity']) ?? '—')}</td>'
+          '<td class="mono">${_escape(_string(hit['id']) ?? '—')}</td>'
+          '<td class="mono">${_escape(_string(hit['coordinate']) ?? '—')}</td>'
+          '<td>${_escape(_string(hit['summary']) ?? '—')}</td></tr>',
+        );
+      }
+      buffer.writeln('</tbody></table>');
+    }
 
     // 发现项
     buffer.writeln('<h2>Findings</h2>');
@@ -191,6 +286,16 @@ abstract final class ReportHtml {
       )
       ..writeln('</body></html>');
     return buffer.toString();
+  }
+
+  /// 人类可读的字节数。报告里不写科学计数法，导出给非工程读者看。
+  static String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   static String _componentCount(Map<String, dynamic> libraries) {
