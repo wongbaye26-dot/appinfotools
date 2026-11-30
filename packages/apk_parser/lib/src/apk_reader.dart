@@ -263,6 +263,17 @@ class ApkReader {
   /// 最多读多少份 `pom.properties`。一个正常包通常是个位数；上限只防畸形归档。
   static const int maxMavenArtifacts = 200;
 
+  /// 资源表头是否是 `RES_TABLE_TYPE`（0x0002）且 headerSize 为 12。
+  ///
+  /// 只做头部两字段检查：完整校验属于解析器；这里回答的是「这份字节像不像
+  /// 资源表」，用来决定要不要换一条读取路径。
+  static bool _looksLikeArscTable(Uint8List bytes) {
+    if (bytes.length < 12) return false;
+    final type = bytes[0] | (bytes[1] << 8);
+    final headerSize = bytes[2] | (bytes[3] << 8);
+    return type == 0x0002 && headerSize >= 12 && headerSize <= 0x200;
+  }
+
   /// manifest 不可用时，从 `resources.arsc` 的包名给出**部分结果**。
   ///
   /// 恶意/加固包经常把 manifest 破坏成不可解析的字节（本例根 manifest 的
@@ -423,7 +434,20 @@ class ApkReader {
             '${arscRead.failure?.describe()}';
         _log.warning('parse: $arscParseFailure');
       }
-      final rawArscBytes = arscRead.bytes ?? Uint8List(0);
+      var rawArscBytes = arscRead.bytes ?? Uint8List(0);
+      // 有加固包让 archive 库按错误的本地头算出数据起点：读出来是 1.6 MB
+      // 的垃圾（首字节 0x02 后面不是 table header）。发现头部不像资源表时
+      // 按本地文件头重读一次 —— 这条路径只多做一次 IO，不会静默接受垃圾。
+      if (!_looksLikeArscTable(rawArscBytes) && _filePath != null) {
+        final direct = readLocalEntrySlice(
+          _filePath!,
+          'resources.arsc',
+          maxBytes: 64 * 1024 * 1024,
+        );
+        if (direct != null && _looksLikeArscTable(direct)) {
+          rawArscBytes = direct;
+        }
+      }
       final arscBytes = rawArscBytes.buffer.lengthInBytes == rawArscBytes.length
           ? rawArscBytes
           : Uint8List.fromList(rawArscBytes);

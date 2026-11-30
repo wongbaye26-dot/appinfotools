@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:analysis_model/analysis_model.dart';
+import 'package:archive_safety/archive_safety.dart' show readLocalEntryPrefix;
 import 'package:apk_info_tool/apkparser/adaptive_icon_renderer.dart';
 import 'package:apk_info_tool/config.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
@@ -2277,7 +2278,7 @@ class ApkInfo {
       final iconPath = candidate.path;
 
       if (_isBitmapIcon(iconPath) || _isBitmapPath(iconPath)) {
-        final data = await zip.readFileContent(iconPath);
+        final data = await _readIconBytes(zip, iconPath);
         if (data != null) {
           final image = await _decodeImageData(data);
           if (image != null) {
@@ -2349,6 +2350,26 @@ class ApkInfo {
       if (sharedZip == null) zip.close();
     }
     return null;
+  }
+
+  /// 读取图标条目字节，并在读取结果不像图片时按本地文件头重读。
+  ///
+  /// 加固包会让中央目录与实际数据对不上：`archive` 按中央目录读出来的
+  /// 是几十字节的碎片（实测 33 B），但同一路径的本地条目其实是完整的
+  /// 39 KB PNG。判断依据只能是 magic bytes —— 不解码、只看头。
+  Future<Uint8List?> _readIconBytes(ZipHelper zip, String iconPath) async {
+    final data = await zip.readFileContent(iconPath);
+    if (data != null && looksLikeImageBytes(data)) return data;
+    final local = readLocalEntryPrefix(
+      apkPath,
+      iconPath,
+      maxBytes: 16 * 1024 * 1024,
+    );
+    if (local != null && looksLikeImageBytes(local)) {
+      log.fine('renderIcon: 按本地文件头重读图标 $iconPath');
+      return local;
+    }
+    return data;
   }
 
   /// 加载APK图标（兼容接口）
@@ -2425,7 +2446,7 @@ class ApkInfo {
 
       // 位图：直接解码原始分辨率
       if (_isBitmapIcon(iconPath) || _isBitmapPath(iconPath)) {
-        final data = await zip.readFileContent(iconPath);
+        final data = await _readIconBytes(zip, iconPath);
         if (data != null) {
           return await _decodeImageData(data);
         }

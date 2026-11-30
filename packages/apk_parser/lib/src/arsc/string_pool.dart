@@ -58,12 +58,17 @@ class StringPool {
 
     for (var i = 0; i < stringCount; i++) {
       final stringPos = dataStart + stringOffsets[i];
-      if (stringPos < 0 || stringPos >= chunkEnd) {
+      // `chunkEnd` 来自文件里声明的 totalSize，可能比真实数据长（加固包
+      // 会少给尾部字节）；位置一旦超过 reader.length，setter 会直接抛，
+      // 而它不在下面的 try 里，整个池就会解析失败。
+      if (stringPos < 0 ||
+          stringPos >= chunkEnd ||
+          stringPos >= reader.length) {
         strings.add('');
         continue;
       }
-      reader.position = stringPos;
       try {
+        reader.position = stringPos;
         if (isUtf8) {
           _readUtf8Length(reader); // skip utf16 char count
           final utf8Len = _readUtf8Length(reader);

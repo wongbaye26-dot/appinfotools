@@ -386,6 +386,74 @@ class ArscParser {
     return null;
   }
 
+  /// 在 [from] 之后寻找一个可信的 package chunk（type=0x0200）。
+  ///
+  /// 正常表紧跟在全局字符串池后面，一步就能命中；被混淆器改过布局的表里
+  /// 会出现「块头 size 明显越界」的垃圾块，此时按 4 字节步进扫描。
+  /// 读取 [at] 处 chunk 的 size；越界时返回 0（调用方按不可信处理）。
+  int _chunkSizeAt(ByteDataReader reader, int at, int end) {
+    if (at + 8 > end) return 0;
+    reader.position = at + 4;
+    return reader.readUint32();
+  }
+
+  /// 顺序扫描 package 体内的 StringPool chunk（type=0x0001）。
+  ///
+  /// 返回值按出现顺序排列：第一个是 type 池，第二个是 key 池。
+  List<MapEntry<int, int>> _findStringPoolChunks(
+    ByteDataReader reader,
+    int from,
+    int end,
+  ) {
+    final result = <MapEntry<int, int>>[];
+    var pos = from;
+    while (pos + 8 <= end) {
+      reader.position = pos;
+      final type = reader.readUint16();
+      final headerSize = reader.readUint16();
+      final size = reader.readUint32();
+      if (size < 8 || pos + size > end) {
+        pos += 4;
+        continue;
+      }
+      if (type == 0x0001 && headerSize >= 20) {
+        result.add(MapEntry(pos, size));
+        pos += size;
+      } else if (type == 0x0001) {
+        pos += 4;
+      } else {
+        pos += size;
+      }
+    }
+    return result;
+  }
+
+  int? _findPackageChunk(ByteDataReader reader, int from) {
+    final end = reader.length;
+    var pos = from;
+    while (pos + 8 <= end) {
+      reader.position = pos;
+      final type = reader.readUint16();
+      final headerSize = reader.readUint16();
+      final size = reader.readUint32();
+      final plausible = headerSize >= 288 &&
+          headerSize <= 512 &&
+          size >= headerSize &&
+          pos + size <= end;
+      if (type == 0x0200 && plausible) return pos;
+      if (headerSize >= 8 &&
+          size >= 8 &&
+          pos + size <= end &&
+          pos + size > pos) {
+        // 可信的块就整块跳过，减少扫描次数；不可信时只挪 4 字节。
+        pos += size;
+      } else {
+        pos += 4;
+      }
+    }
+    return null;
+  }
+
   void _parse(ByteDataReader reader) {
     // ResTable_header
     reader.readUint16(); // type 0x0002
@@ -403,14 +471,22 @@ class ArscParser {
     // Global string pool
     _globalStringPool = StringPool.parse(reader);
 
-    // Parse packages
-    for (var i = 0; i < packageCount && reader.remain > 0; i++) {
+    // 混淆器会把 package chunk 挪到文件末尾、中间塞入大量垃圾 chunk。
+    // 这里不再假设「字符串池后面紧跟 package」，而是按块大小走一遍；
+    // 块头不可信时退化为 4 字节步进扫描 —— 找不到 package 就一定读不
+    // 出任何资源，宁可多花几毫秒也不能整包资源表当空的。
+    final packageStart = _findPackageChunk(reader, reader.position);
+    if (packageStart != null) {
+      reader.position = packageStart;
       try {
         _packages.add(_parsePackage(reader));
       } catch (_) {
-        // 跳过解析失败的 package，继续解析剩余部分
-        break;
+        // 单个 package 解析失败就当作没有资源表内容，调用方按 parseFailure 呈现。
+        _packages.clear();
+        rethrow;
       }
+    } else if (packageCount > 0) {
+      throw const FormatException('resource table has no package chunk');
     }
   }
 
@@ -446,15 +522,48 @@ class ArscParser {
       reader.skipBytes(headerSize - headerRead);
     }
 
-    // Parse type string pool（跳过混淆器注入的 NULL chunk）
-    reader.position = packageStart + typeStringsOffset;
-    _skipNullChunks(reader, packageEnd);
-    final typeStringPool = StringPool.parse(reader);
+    // 字符串池的偏移来自不可信的 package 头：加固包会把它们改成野值，
+    // 照着跳就会读到任意位置（实测 jczb 的偏移算出来 412 MB，直接越界）。
+    // 先检查偏移是否落在本 package 内，不可信就按块顺序扫描两个池。
+    // 字符串池的偏移来自不可信的 package 头：加固包会把它们改成野值，
+    // 照着跳就会读到任意位置（实测 jczb 的偏移算出来 412 MB，直接越界）。
+    // 先按块顺序收集候选池，再逐个试解析 —— 池头本身也可能被伪造。
+    final candidates = <MapEntry<int, int>>[];
+    final offsetSane = typeStringsOffset >= headerSize &&
+        keyStringsOffset >= headerSize &&
+        packageStart + typeStringsOffset + 8 <= packageEnd &&
+        packageStart + keyStringsOffset + 8 <= packageEnd;
+    if (offsetSane) {
+      candidates
+        ..add(MapEntry(packageStart + typeStringsOffset,
+            _chunkSizeAt(reader, packageStart + typeStringsOffset, packageEnd)))
+        ..add(MapEntry(packageStart + keyStringsOffset,
+            _chunkSizeAt(reader, packageStart + keyStringsOffset, packageEnd)));
+    } else {
+      candidates.addAll(
+          _findStringPoolChunks(reader, packageStart + headerSize, packageEnd));
+    }
 
-    // Parse key string pool（跳过混淆器注入的 NULL chunk）
-    reader.position = packageStart + keyStringsOffset;
-    _skipNullChunks(reader, packageEnd);
-    final keyStringPool = StringPool.parse(reader);
+    final parsedPools = <StringPool>[];
+    var poolsEnd = packageStart + headerSize;
+    for (final candidate in candidates) {
+      try {
+        reader.position = candidate.key;
+        _skipNullChunks(reader, packageEnd);
+        parsedPools.add(StringPool.parse(reader));
+        final candidateEnd = candidate.key + candidate.value;
+        if (candidateEnd > poolsEnd) poolsEnd = candidateEnd;
+      } catch (_) {
+        // 候选池解不出来就试下一个；不要把整个 package 判死。
+      }
+      if (parsedPools.length == 2) break;
+    }
+    if (parsedPools.isEmpty) {
+      throw const FormatException('package has no readable string pool');
+    }
+    final typeStringPool = parsedPools[0];
+    final keyStringPool =
+        parsedPools.length > 1 ? parsedPools[1] : parsedPools[0];
 
     final package = _Package(
       id: packageId,
@@ -464,6 +573,7 @@ class ArscParser {
     );
 
     // Parse remaining chunks (TypeSpec and Type)
+    reader.position = poolsEnd;
     while (reader.position < packageEnd && reader.remain >= 8) {
       final chunkStart = reader.position;
       final chunkType = reader.readUint16();
