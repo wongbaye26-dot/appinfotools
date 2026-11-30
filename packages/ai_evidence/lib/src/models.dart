@@ -79,6 +79,7 @@ class EvidenceCoverage {
     this.covered = const [],
     this.partial = const [],
     this.missing = const [],
+    this.notScanned = const [],
     this.failed = const [],
     this.hardened = false,
     this.encrypted = false,
@@ -90,6 +91,7 @@ class EvidenceCoverage {
   final List<String> covered;
   final List<String> partial;
   final List<String> missing;
+  final List<String> notScanned;
   final List<String> failed;
   final bool hardened;
   final bool encrypted;
@@ -100,6 +102,7 @@ class EvidenceCoverage {
         'covered': covered,
         'partial': partial,
         'missing': missing,
+        'notScanned': notScanned,
         'failed': failed,
         'hardened': hardened,
         'encrypted': encrypted,

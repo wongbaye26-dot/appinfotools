@@ -78,9 +78,11 @@ class EvidencePackageBuilder {
       ],
       missing: [
         for (final e in coverage.entries)
-          if (e.status == CoverageStatus.notCovered ||
-              e.status == CoverageStatus.notScanned)
-            e.id,
+          if (e.status == CoverageStatus.notCovered) e.id,
+      ],
+      notScanned: [
+        for (final e in coverage.entries)
+          if (e.status == CoverageStatus.notScanned) e.id,
       ],
       failed: [
         for (final e in coverage.entries)
@@ -254,6 +256,7 @@ class EvidencePackageBuilder {
     final reasons = <String>[];
     if (items.isEmpty) reasons.add('no_evidence');
     if (coverage.failed.isNotEmpty) reasons.add('coverage_failed');
+    if (coverage.notScanned.isNotEmpty) reasons.add('coverage_not_scanned');
     if (coverage.budgetExceeded && items.length < 3) {
       reasons.add('budget_too_small');
     }

@@ -111,8 +111,8 @@ void main() {
         ]),
       );
       expect(missing.coverage.covered, ['android.manifest']);
-      expect(missing.coverage.missing, contains('android.dex.strings'));
-      expect(missing.coverage.failed, isEmpty);
+      expect(missing.coverage.notScanned, contains('android.dex.strings'));
+      expect(missing.coverage.missing, isEmpty);
 
       final failed = _builder().build(
         artifactId: 'sha256-abc',

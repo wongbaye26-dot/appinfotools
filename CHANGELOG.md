@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 单包 AI 研判（3.1.0 Stage 4）
+
+- 新增 `packages/ai_analysis`：证据包 → 分批调用 → 引用/策略校验 → 六族合并 →
+  拒绝路径；报告输出严格限定在 `ai-report-1` 契约内，执行统计单独提供。
+- 前置拒绝：证据不足 / 加固无静态证据时**不发起请求**，直接返回可解释原因。
+- 引用校验按批次执行；模型引用不存在的证据即整批作废（`evidence_violation`）。
+- 定性词拦截（malware/virus/trojan/stealer/backdoor/木马/病毒/窃取）与置信度
+  保守合并；单批失败保留其余批次并记入限制项。
+- 9 条单测 + 1 条真实 APK 集成测试（`test/ai_pipeline_integration_test.dart`
+  用 `ai-report-1` JSON Schema 校验输出零违规）。
+
 ### Evidence Engine（3.1.0 Stage 3）
 
 - 新增 `packages/ai_evidence`：把静态分析产物打成可审计的证据包（稳定 ID、

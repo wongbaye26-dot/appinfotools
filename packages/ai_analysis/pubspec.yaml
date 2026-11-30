@@ -1,0 +1,21 @@
+name: ai_analysis
+description: Orchestrates evidence-backed AI analysis for AppInfoTool - prompt assembly, batch execution, output validation, family merging and refusal paths.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+
+dependencies:
+  analysis_model:
+    path: ../analysis_model
+  ai_evidence:
+    path: ../ai_evidence
+  ai_provider:
+    path: ../ai_provider
+
+dev_dependencies:
+  apk_parser:
+    path: ../apk_parser
+  lints: ^5.0.0
+  test: ^1.24.0
