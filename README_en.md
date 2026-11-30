@@ -59,7 +59,7 @@ It does not execute samples, does not upload anything, and never turns "could no
 | **Diff** | Structural difference between two packages: field level plus set level (permissions, components, native libraries, domains), tri-state, exportable to Markdown / JSON |
 | **Install** | Android over USB or wireless (pairing, split selection, replace / downgrade / test / uninstall-first); iOS via `ideviceinstaller` (install, uninstall, list apps) |
 | **Reports** | `schema v16`: field tri-state, findings and evidence, coverage, limitations as `{code, text}`, permission grading, libraries, certificates, SBOM components, offline vulnerability hits; Markdown / JSON / HTML |
-| **CLI** | Headless analysis with `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`, plus `--secrets`, `--call-graph`, `--vuln` |
+| **CLI** | Headless analysis with `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`, plus `--secrets`, `--call-graph`, `--vuln`, `--ai` |
 | **UI** | Overview / Analysis (11 tabs each for Android and iOS) / Diff / Install / Settings; light and dark; six fully translated languages |
 
 ## Supported formats
@@ -112,6 +112,16 @@ dart run bin/appinfotool_cli.dart <package> [options]
 | `--secrets` | Scan text entries for secrets (redacted values only) |
 | `--call-graph` | Class-level call graph summary (top 30, sensitive API hits, one-hop upstream) |
 | `--vuln <file>` | Match Maven / npm / PyPI coordinates against a local OSV database (JSON / NDJSON) |
+| `--ai` | Run AI analysis (evidence package → model → citation check); needs `--ai-key` or `APPINFOTOOL_AI_KEY` |
+| `--ai-provider` / `--ai-model` / `--ai-base-url` | Provider and endpoint (openai / deepseek / gemini / compatible) |
+| `--ai-format` / `--ai-out` | `json` or `markdown`; writes to stdout by default |
+
+```bash
+APPINFOTOOL_AI_KEY=sk-... dart run bin/appinfotool_cli.dart app.apk \
+    --secrets --ai --ai-provider deepseek --ai-format markdown --ai-out ai.md
+```
+
+AI output carries only redacted values and stable ids; when evidence is insufficient the CLI prints an explicit refusal (exit code stays 0, so scripts do not retry it as a transport error).
 | `--compact` / `--quiet` | Non-indented JSON / no stderr summary |
 
 Budgets: `--secrets` reads at most 200 text entries, 512 KiB each and 8 MiB total; anything skipped is counted in `skippedByBudget` rather than silently truncated.

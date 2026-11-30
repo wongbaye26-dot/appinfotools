@@ -7,6 +7,12 @@ environment:
   sdk: ^3.9.0
 
 dependencies:
+  ai_analysis:
+    path: ../ai_analysis
+  ai_evidence:
+    path: ../ai_evidence
+  ai_provider:
+    path: ../ai_provider
   analysis_model:
     path: ../analysis_model
   apk_parser:

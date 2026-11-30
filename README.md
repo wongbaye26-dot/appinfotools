@@ -111,7 +111,19 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 | `--secrets` | 扫描文本条目里的敏感信息（只写脱敏值） |
 | `--call-graph` | 类级调用关系摘要（Top 30 + 敏感 API 命中 + 1 跳上游） |
 | `--vuln <file>` | 用本地 OSV 库（JSON / NDJSON）匹配 Maven / npm / PyPI 坐标 |
+| `--ai` | 运行 AI 研判（证据包 → 模型 → 引用校验），需要 `--ai-key` 或 `APPINFOTOOL_AI_KEY` |
+| `--ai-provider` / `--ai-model` / `--ai-base-url` | 服务商与端点（openai / deepseek / gemini / compatible） |
+| `--ai-format` / `--ai-out` | `json` 或 `markdown`；缺省写 stdout |
 | `--compact` / `--quiet` | 不缩进 / 不打印摘要 |
+
+`--ai` 的例子：
+
+```bash
+APPINFOTOOL_AI_KEY=sk-... dart run bin/appinfotool_cli.dart app.apk \
+    --secrets --ai --ai-provider deepseek --ai-format markdown --ai-out ai.md
+```
+
+AI 输出只含脱敏值与稳定 id；证据不足时 CLI 打印拒绝结论（退出码仍为 0，避免脚本把「拒绝」当成网络错误重试）。
 
 预算：`--secrets` 最多 200 条文本、单条 512 KiB、合计 8 MiB，超出计入 `skippedByBudget`，不会静默截断。
 

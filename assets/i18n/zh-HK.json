@@ -2260,6 +2260,10 @@
     "conf_high": "高置信",
     "conf_medium": "中置信",
     "conf_low": "低置信",
-    "conf_insufficient": "證據不足"
+    "conf_insufficient": "證據不足",
+    "copy_json": "複製 JSON",
+    "export_markdown": "匯出 Markdown",
+    "copied": "已複製 AI 報告（JSON）",
+    "exported": "已儲存到 {path}"
   }
 }

@@ -2260,6 +2260,10 @@
     "conf_high": "신뢰도 높음",
     "conf_medium": "신뢰도 보통",
     "conf_low": "신뢰도 낮음",
-    "conf_insufficient": "증거 부족"
+    "conf_insufficient": "증거 부족",
+    "copy_json": "JSON 복사",
+    "export_markdown": "Markdown 내보내기",
+    "copied": "AI 보고서(JSON)를 복사했습니다",
+    "exported": "{path}에 저장했습니다"
   }
 }

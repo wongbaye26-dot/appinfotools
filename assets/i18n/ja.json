@@ -2260,6 +2260,10 @@
     "conf_high": "信頼度 高",
     "conf_medium": "信頼度 中",
     "conf_low": "信頼度 低",
-    "conf_insufficient": "証拠不足"
+    "conf_insufficient": "証拠不足",
+    "copy_json": "JSON をコピー",
+    "export_markdown": "Markdown を書き出す",
+    "copied": "AI レポート（JSON）をコピーしました",
+    "exported": "{path} に保存しました"
   }
 }

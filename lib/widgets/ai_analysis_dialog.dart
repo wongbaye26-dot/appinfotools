@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:ai_analysis/ai_analysis.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../gen/strings.g.dart';
 import 'ai_report_view.dart';
@@ -104,7 +108,14 @@ class _AiAnalysisDialogState extends State<_AiAnalysisDialog> {
                     return _ErrorView(error: t.ai.failed);
                   }
                   return SingleChildScrollView(
-                    child: AiReportView(result: result),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _ExportBar(result: result),
+                        AiReportView(result: result),
+                      ],
+                    ),
                   );
                 },
               ),
@@ -187,6 +198,57 @@ class _ErrorView extends StatelessWidget {
             fontSize: 10.5,
             height: 1.5,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 导出栏：把这次研判存下来。
+///
+/// 只提供「复制 JSON」与「导出 Markdown」：两者都是结果原文，不经过界面翻译，
+/// 换了语言版本也不会让存档内容发生变化。
+class _ExportBar extends StatelessWidget {
+  const _ExportBar({required this.result});
+
+  final AiAnalysisResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Wrap(
+      spacing: 4,
+      children: [
+        TextButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(
+              ClipboardData(text: AiReportText.json(result)),
+            );
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t.ai.copied)),
+            );
+          },
+          icon: const Icon(Icons.copy_all_outlined, size: 15),
+          label: Text(t.ai.copy_json),
+        ),
+        TextButton.icon(
+          onPressed: () async {
+            final path = await FilePicker.platform.saveFile(
+              dialogTitle: t.ai.export_markdown,
+              fileName: 'ai-analysis.md',
+              type: FileType.custom,
+              allowedExtensions: const ['md'],
+            );
+            if (path == null) return;
+            await File(path).writeAsString(AiReportText.markdown(result));
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t.ai.exported(path: path))),
+            );
+          },
+          icon: const Icon(Icons.save_alt_outlined, size: 15),
+          label: Text(t.ai.export_markdown),
         ),
       ],
     );

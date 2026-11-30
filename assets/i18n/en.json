@@ -2260,6 +2260,10 @@
     "conf_high": "high confidence",
     "conf_medium": "medium confidence",
     "conf_low": "low confidence",
-    "conf_insufficient": "insufficient"
+    "conf_insufficient": "insufficient",
+    "copy_json": "Copy JSON",
+    "export_markdown": "Export Markdown",
+    "copied": "AI report copied as JSON",
+    "exported": "Saved to {path}"
   }
 }

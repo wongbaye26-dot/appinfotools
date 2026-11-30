@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### AI 研判导出与 CLI（Stage 8，3.1.0）
+
+- CLI 新增 `--ai`、`--ai-provider`、`--ai-model`、`--ai-base-url`、`--ai-format`、`--ai-out`：与 GUI 共用同一套证据打包与编排。
+- AI 研判支持「复制 JSON」与「导出 Markdown」；导出文本保留家族 id、证据 id 与模型原文，不经过界面翻译。
+- 拒绝结论同样可导出：写明 `code` 与原因，不写成「无风险」。
+
 ### AI 研判界面（Stage 7，3.1.0）
 
 - 设置页新增「AI 研判」分节：OpenAI / DeepSeek / Gemini / OpenAI 兼容端点的端点、模型与 API Key。

@@ -11,3 +11,4 @@ export 'src/models.dart';
 export 'src/diff_evidence.dart';
 export 'src/orchestrator.dart';
 export 'src/prompt.dart';
+export 'src/report_text.dart';
