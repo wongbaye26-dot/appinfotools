@@ -1,0 +1,16 @@
+name: ai_provider
+description: Provider-neutral AI client for AppInfoTool - request/response mapping, retries, cancellation, usage accounting and log redaction. No Flutter dependency.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+
+dependencies:
+  # 复用同一个最小的 JSON Schema 校验器，避免 AI 输出校验与报告契约校验各写一套。
+  analysis_model:
+    path: ../analysis_model
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.24.0

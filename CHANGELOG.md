@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### AI Provider（3.1.0 Stage 2）
+
+- 新增 `packages/ai_provider`：Provider 中性客户端（OpenAI 兼容 / Gemini），
+  零第三方 HTTP 依赖（`dart:io HttpClient`），统一错误分类、重试、取消、
+  用量记录与日志脱敏。
+- `CredentialStore` 接口 + 内存实现；系统凭据库持久化待 Stage 4 决策。
+- 11 条单测（本机 HttpServer，无外网）：鉴权头、请求体映射、401/429/500/超时/
+  非 JSON、Gemini 头与体、取消、脱敏、存储。
+
 ### Skills（3.1.0 Stage 1）
 
 - 七个 Skill 迁到 `.agents/skills/`（唯一事实来源），`.claude/skills/` 由
