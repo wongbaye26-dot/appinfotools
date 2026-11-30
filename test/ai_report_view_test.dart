@@ -36,7 +36,8 @@ AiAnalysisResult _result() => AiAnalysisResult(
 void main() {
   testWidgets('渲染总体结论、族、证据引用与缺口', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: SingleChildScrollView(child: AiReportView(result: _result()))),
+      home: Scaffold(
+          body: SingleChildScrollView(child: AiReportView(result: _result()))),
     ));
     expect(find.text(t.ai.overall), findsOneWidget);
     expect(find.text(aiFamilyLabel('secrets_exposure')), findsOneWidget);

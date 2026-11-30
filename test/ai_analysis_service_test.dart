@@ -48,8 +48,7 @@ void main() {
       apiKey: 'sk-test',
       provider: provider,
     );
-    final result =
-        await service.analyzeSingle(const PackageAnalysisResult());
+    final result = await service.analyzeSingle(const PackageAnalysisResult());
     expect(result.refusal, isNotNull);
     expect(result.refusal!.code, 'evidence_insufficient');
     expect(provider.calls, 0);

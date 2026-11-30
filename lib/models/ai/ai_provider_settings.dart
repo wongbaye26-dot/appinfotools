@@ -38,8 +38,8 @@ class AiProviderDefaults {
   static AiProviderDefaults of(AiProviderKind kind) => switch (kind) {
         AiProviderKind.openai =>
           const AiProviderDefaults('https://api.openai.com/v1', 'gpt-4o-mini'),
-        AiProviderKind.deepseek =>
-          const AiProviderDefaults('https://api.deepseek.com/v1', 'deepseek-chat'),
+        AiProviderKind.deepseek => const AiProviderDefaults(
+            'https://api.deepseek.com/v1', 'deepseek-chat'),
         AiProviderKind.gemini => const AiProviderDefaults(
             'https://generativelanguage.googleapis.com', 'gemini-2.0-flash'),
         AiProviderKind.compatible =>

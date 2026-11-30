@@ -36,8 +36,8 @@ class AiAnalysisService {
     final security = result.security;
     final coverage = security?.coverage ?? const AnalysisCoverage();
     final artifacts = security?.artifacts?.entries ?? const <ArtifactEntry>[];
-    final artifactId = result.sha256.value ??
-        'sha256:${result.fileName.value ?? 'unknown'}';
+    final artifactId =
+        result.sha256.value ?? 'sha256:${result.fileName.value ?? 'unknown'}';
     final package = const EvidencePackageBuilder().build(
       artifactId: artifactId,
       platform: result.platform.name,
@@ -65,15 +65,14 @@ class AiAnalysisService {
     final coverage = security?.coverage ?? const AnalysisCoverage();
     final baseId = base.sha256.value ?? 'sha256:${base.fileName.value}';
     final targetId = target.sha256.value ?? 'sha256:${target.fileName.value}';
-    final evidence = DiffEvidenceBuilder()
-        .packageOf(
-          diff,
-          baseArtifactId: baseId,
-          targetArtifactId: targetId,
-          coverage: coverage,
-          platform: target.platform == PackagePlatform.ios ? 'ios' : 'android',
-          targetHardened: target.android?.hardeningHints.isNotEmpty ?? false,
-        );
+    final evidence = DiffEvidenceBuilder().packageOf(
+      diff,
+      baseArtifactId: baseId,
+      targetArtifactId: targetId,
+      coverage: coverage,
+      platform: target.platform == PackagePlatform.ios ? 'ios' : 'android',
+      targetHardened: target.android?.hardeningHints.isNotEmpty ?? false,
+    );
     return AiAnalysisOrchestrator(
       provider: provider,
       mode: AiAnalysisMode.diff,

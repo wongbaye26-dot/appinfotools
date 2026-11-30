@@ -60,7 +60,8 @@ class _AiAnalysisDialogState extends State<_AiAnalysisDialog> {
           Icon(Icons.auto_awesome_outlined,
               size: 18, color: theme.colorScheme.primary),
           const SizedBox(width: 8),
-          Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 15))),
+          Expanded(
+              child: Text(widget.title, style: const TextStyle(fontSize: 15))),
           IconButton(
             tooltip: t.base.close,
             icon: const Icon(Icons.close, size: 18),
@@ -157,7 +158,9 @@ class _ErrorView extends StatelessWidget {
     final theme = Theme.of(context);
     final detail = switch (error) {
       AiAnalysisException(:final code, :final message, :final problems) =>
-        problems.isEmpty ? '$code: $message' : '$code: $message\n${problems.join('\n')}',
+        problems.isEmpty
+            ? '$code: $message'
+            : '$code: $message\n${problems.join('\n')}',
       _ => error.toString(),
     };
     return Column(
