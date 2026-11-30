@@ -110,6 +110,31 @@ class AiAnalysisRefusal {
   Map<String, Object?> toJson() => {'code': code, 'reasons': reasons};
 }
 
+/// 本次研判是单包还是双包对比。
+enum AiAnalysisMode { singlePackage, diff }
+
+/// 对比模式的两侧标识。顺序固定为 base（原始）→ target（可能被加固/重签）。
+class AiComparison {
+  const AiComparison({
+    required this.baseArtifactId,
+    required this.targetArtifactId,
+    this.baseLabel,
+    this.targetLabel,
+  });
+
+  final String baseArtifactId;
+  final String targetArtifactId;
+  final String? baseLabel;
+  final String? targetLabel;
+
+  Map<String, Object?> toJson() => {
+        'baseArtifactId': baseArtifactId,
+        'targetArtifactId': targetArtifactId,
+        if (baseLabel != null) 'baseLabel': baseLabel,
+        if (targetLabel != null) 'targetLabel': targetLabel,
+      };
+}
+
 class AiAnalysisResult {
   const AiAnalysisResult({
     required this.metadata,
@@ -121,6 +146,7 @@ class AiAnalysisResult {
     this.batchesFailed = 0,
     this.promptTokens,
     this.completionTokens,
+    this.comparison,
   });
 
   final AiAnalysisMetadata metadata;
@@ -132,6 +158,9 @@ class AiAnalysisResult {
   final int batchesFailed;
   final int? promptTokens;
   final int? completionTokens;
+
+  /// 对比模式下两侧的标识（单包模式为 null）。
+  final AiComparison? comparison;
 
   bool get refused => refusal != null;
 
@@ -154,6 +183,7 @@ class AiAnalysisResult {
   Map<String, Object?> toJsonWithExecution() => {
         ...toJson(),
         if (refusal != null) 'refusal': refusal!.toJson(),
+        if (comparison != null) 'comparison': comparison!.toJson(),
         'execution': {
           'batchesSucceeded': batchesSucceeded,
           'batchesFailed': batchesFailed,

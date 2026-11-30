@@ -9,10 +9,19 @@ import 'prompt.dart';
 /// 失败策略是**整批作废**：任何一条引用不成立、任何一句禁用结论，
 /// 都让这次调用抛错而不是部分采纳 —— 半份结论最难向用户解释。
 class AiAnalysisOrchestrator {
-  const AiAnalysisOrchestrator({required this.provider, this.maxBatches = 6});
+  const AiAnalysisOrchestrator({
+    required this.provider,
+    this.maxBatches = 6,
+    this.mode = AiAnalysisMode.singlePackage,
+    this.comparison,
+  });
 
   final AiProvider provider;
   final int maxBatches;
+  final AiAnalysisMode mode;
+
+  /// 对比模式下的两侧标识（`mode == singlePackage` 时必须为 null）。
+  final AiComparison? comparison;
 
   static const _familyIds = {
     'permission_exposure',
@@ -41,6 +50,17 @@ class AiAnalysisOrchestrator {
   static const _confidences = {'HIGH', 'MEDIUM', 'LOW', 'INSUFFICIENT'};
 
   /// 这些词会把「有证据的能力」说成「确定的恶意」，按策略拒绝。
+  /// 对比模式的系统提示：先说清「哪一侧是原始样本」再谈结论。
+  ///
+  /// 不把两侧顺序交给模型猜：加固包和原包的差异方向一旦反了，
+  /// 「新增高危权限」会变成「移除了高危权限」，结论正好相反。
+  String get _systemPrompt => mode == AiAnalysisMode.singlePackage
+      ? aiAnalysisSystemPrompt
+      : buildAiDiffSystemPrompt(
+          baseArtifactId: comparison?.baseArtifactId ?? 'base',
+          targetArtifactId: comparison?.targetArtifactId ?? 'target',
+        );
+
   static const _bannedClaims = [
     'malware',
     'trojan',
@@ -81,9 +101,12 @@ class AiAnalysisOrchestrator {
           limitations: package.sufficiency.reasons,
         ),
         refusal: AiAnalysisRefusal(
-          code: 'evidence_insufficient',
+          code: mode == AiAnalysisMode.diff
+              ? 'diff_evidence_insufficient'
+              : 'evidence_insufficient',
           reasons: package.sufficiency.reasons,
         ),
+        comparison: comparison,
       );
     }
 
@@ -112,7 +135,7 @@ class AiAnalysisOrchestrator {
             model: provider.model,
             jsonMode: true,
             messages: [
-              const AiMessage(AiRole.system, aiAnalysisSystemPrompt),
+              AiMessage(AiRole.system, _systemPrompt),
               AiMessage(AiRole.user,
                   buildAiAnalysisUserPrompt(renderEvidencePrompt(batch))),
             ],
@@ -179,6 +202,7 @@ class AiAnalysisOrchestrator {
       batchesFailed: failed,
       promptTokens: promptTokens,
       completionTokens: completionTokens,
+      comparison: comparison,
     );
   }
 

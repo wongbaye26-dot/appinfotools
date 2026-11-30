@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 双包对比研判（3.1.0 Stage 5）
+
+- `DiffEvidenceBuilder`：把引擎的 `PackageDiff` 折成带方向的证据（集合按维度聚合、
+  字段逐条、两侧 artifact id 成对写入）；`comparable == false` 的维度产出
+  `unknown` 证据而不是「无变化」。
+- `AiAnalysisOrchestrator` 增加对比模式：方向固定 BASE→TARGET、系统提示显式声明
+  两侧、结论与 `comparison` 一起返回；`comparison` 不进 `ai-report-1` 契约本体。
+- 加固包在对比模式下不再被「缺动态证据」拒绝（加固本身就是要解释的对象），
+  但限制项照常写入。
+- 6 条单测 + 1 条真实双包集成测试（差异 → 证据 → 研判 → 契约校验）。
+
 ### 单包 AI 研判（3.1.0 Stage 4）
 
 - 新增 `packages/ai_analysis`：证据包 → 分批调用 → 引用/策略校验 → 六族合并 →

@@ -8,5 +8,6 @@
 library;
 
 export 'src/models.dart';
+export 'src/diff_evidence.dart';
 export 'src/orchestrator.dart';
 export 'src/prompt.dart';

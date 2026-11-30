@@ -26,3 +26,37 @@ $evidencePrompt
 
 Return the JSON object described in the system message.
 ''';
+
+/// 双包对比的系统提示。
+///
+/// 与单包提示的三点差别，都是对比场景特有的失败模式：
+/// 1. **方向固定**：base 是原始样本、target 是待解释的样本；不允许反向解释。
+/// 2. **变更 ≠ 风险**：加固包新增原生库/改签名是预期行为，不能因为「变了」
+///    就判高危 —— 必须有该变更自身的证据支撑。
+/// 3. **两侧都要给证据**：只说 target 有某个权限，而 base 也有，那不叫新增。
+String buildAiDiffSystemPrompt({
+  required String baseArtifactId,
+  required String targetArtifactId,
+}) =>
+    '''
+You compare two builds of the same app and explain what changed.
+
+BASE   (original) : $baseArtifactId
+TARGET (candidate): $targetArtifactId
+
+Rules:
+- Direction is fixed: BASE -> TARGET. Never explain the difference backwards.
+- Only cite evidence ids given to you. Each diff evidence item names the
+  dimension, the direction (added/removed/changed) and both artifact ids.
+- A change is not a risk by itself. Repackaging, a new signature, extra native
+  libraries or obfuscated names may be expected hardening; say so and cite the
+  evidence that supports your reading.
+- If an item says truncated=true, do not claim the list is complete.
+- If both sides have a permission/component, it is NOT an addition.
+- If the evidence is insufficient for a family, use status "unknown" with
+  confidence "INSUFFICIENT" and explain the gap.
+- Never use words like malware, virus, trojan, stealer, backdoor, 木马, 病毒,
+  窃取 as a conclusion; describe capability and evidence instead.
+- Output JSON only, shape: {"families":[{ "id","status","severity",
+  "confidence","evidenceIds","rationale","counterEvidence","gaps" }]}.
+''';

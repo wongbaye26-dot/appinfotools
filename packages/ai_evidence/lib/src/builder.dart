@@ -15,12 +15,17 @@ class EvidencePackageBuilder {
     this.maxItems = 240,
     this.maxBatchTokens = 3000,
     this.maxPayloadChars = 800,
+    this.requireDynamicWhenHardened = true,
   });
 
   final int maxTokens;
   final int maxItems;
   final int maxBatchTokens;
   final int maxPayloadChars;
+
+  /// 疑似加固但没有任何动态证据时是否直接拒绝（见 `_sufficiency`）。
+  /// 对比模式传 false：加固本身是要解释的对象，不是拒绝理由。
+  final bool requireDynamicWhenHardened;
 
   EvidencePackage build({
     required String artifactId,
@@ -33,14 +38,38 @@ class EvidencePackageBuilder {
     bool encrypted = false,
     DateTime? now,
   }) {
-    final candidates = <EvidenceItem>[];
-    candidates.addAll(_fromSecrets(secrets));
-    if (security != null) candidates.addAll(_fromFindings(security));
-    if (security?.network != null) {
-      candidates.addAll(_fromNetwork(security!.network));
-    }
-    candidates.addAll(_fromArtifacts(artifacts));
+    final candidates = <EvidenceItem>[
+      ..._fromSecrets(secrets),
+      if (security != null) ..._fromFindings(security),
+      if (security?.network != null) ..._fromNetwork(security!.network),
+      ..._fromArtifacts(artifacts),
+    ];
+    return packCandidates(
+      artifactId: artifactId,
+      platform: platform,
+      coverage: coverage,
+      candidates: candidates,
+      hardened: hardened,
+      encrypted: encrypted,
+      requireDynamicWhenHardened: requireDynamicWhenHardened,
+      now: now,
+    );
+  }
 
+  /// 用调用方给的证据条目打包（对差异分析等「不是安全发现」的来源）。
+  ///
+  /// 预算、去重、覆盖映射与拒绝规则与 [build] 完全一致 —— 两种入口若各自
+  /// 实现一遍，迟早会出现「单包拒绝、对比放行」这种口径分叉。
+  EvidencePackage packCandidates({
+    required String artifactId,
+    required String platform,
+    required AnalysisCoverage coverage,
+    required List<EvidenceItem> candidates,
+    bool hardened = false,
+    bool encrypted = false,
+    bool requireDynamicWhenHardened = true,
+    DateTime? now,
+  }) {
     final seen = <String>{};
     final unique = <EvidenceItem>[];
     var duplicates = 0;
@@ -103,6 +132,7 @@ class EvidencePackageBuilder {
       items: selected,
       coverage: evidenceCoverage,
       hardened: hardened,
+      requireDynamicWhenHardened: requireDynamicWhenHardened,
       omitted: omitted,
     );
 
@@ -251,6 +281,7 @@ class EvidencePackageBuilder {
     required List<EvidenceItem> items,
     required EvidenceCoverage coverage,
     required bool hardened,
+    required bool requireDynamicWhenHardened,
     required int omitted,
   }) {
     final reasons = <String>[];
@@ -267,7 +298,9 @@ class EvidencePackageBuilder {
           item.kind == EvidenceKind.nativeSymbol ||
           item.kind == EvidenceKind.seal,
     );
-    if (hardened && !hasDynamicEvidence) {
+    // 对比模式下「target 疑似加固」本身就是待解释的事实，不能因此拒绝：
+    // 加固包常常没有可读的 DEX 字符串，而两侧的清单/权限差异仍然可信。
+    if (hardened && requireDynamicWhenHardened && !hasDynamicEvidence) {
       reasons.add('hardened_without_static_evidence');
     }
     if (omitted > 0) reasons.add('evidence_truncated');
