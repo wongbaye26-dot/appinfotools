@@ -105,7 +105,7 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 
 | 选项 | 说明 |
 |---|---|
-| `--format <fmt>` | `json`（`appinfotool.cli.v1`）/ `report`（与 GUI 同一 schema v16）/ `sarif` 2.1.0 / `markdown` / `cyclonedx` 1.5 / `spdx` 2.3 |
+| `--format <fmt>` | `json`（`appinfotool.cli.v1`）/ `report`（与 GUI 同一 schema v16）/ `sarif` 2.1.0 / `markdown` / `html`（自包含页面）/ `cyclonedx` 1.5 / `spdx` 2.3 |
 | `--out <路径>` | 写入文件；缺省 stdout |
 | `--rules <路径>` | LibChecker 规则；缺省自动探测 `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | 扫描文本条目里的敏感信息（只写脱敏值） |

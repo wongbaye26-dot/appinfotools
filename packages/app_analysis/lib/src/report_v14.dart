@@ -112,6 +112,8 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
           },
     'libraries': libraries,
     'limitations': limitations,
+    // secrets 与 findings 一样属于「有才写」：缺失表示没扫，不是空数组。
+    if (cli['secrets'] != null) 'secrets': cli['secrets'],
     // CLI 没有产出的分节：显式列出，消费方不必猜「空 = 没有」还是「空 = 没做」。
     // Set 不是 JSON 可编码类型，导出前转成排好序的列表，输出稳定。
     'unavailableSections': cliUnavailableSections.toList()..sort(),

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### CLI 新增 `--format html`
+
+- 自包含单文件 HTML 报告（样式内联、无外链），与 `--format report` 用同一份 v16 对齐结果；
+- 所有来自安装包的文本统一转义，证据/覆盖/limitations/敏感信息按节渲染；
+- 修 `--help` 里写死的「v14」为 v16。
+
 ### 项目内置 Skills（AI Agent）
 
 - 新增 `.claude/skills/`：基线审计 + 权限组件 / SDK 隐私 / 敏感信息 / 数据外发与加密资产 / 完整性

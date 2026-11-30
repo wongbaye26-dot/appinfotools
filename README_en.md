@@ -106,7 +106,7 @@ dart run bin/appinfotool_cli.dart <package> [options]
 
 | Option | Meaning |
 |---|---|
-| `--format <fmt>` | `json` (`appinfotool.cli.v1`) / `report` (same schema v16 as the GUI) / `sarif` 2.1.0 / `markdown` / `cyclonedx` 1.5 / `spdx` 2.3 |
+| `--format <fmt>` | `json` (`appinfotool.cli.v1`) / `report` (same schema v16 as the GUI) / `sarif` 2.1.0 / `markdown` / `html` (self-contained page) / `cyclonedx` 1.5 / `spdx` 2.3 |
 | `--out <path>` | Write to a file; stdout by default |
 | `--rules <path>` | LibChecker rules; defaults to the bundled `assets/libchecker/libchecker_v5.json` |
 | `--secrets` | Scan text entries for secrets (redacted values only) |

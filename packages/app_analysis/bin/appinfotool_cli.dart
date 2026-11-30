@@ -14,11 +14,11 @@ AppInfoTool CLI — 无头分析 APK/XAPK
 选项:
   --rules <路径>    LibChecker 规则 JSON（默认自动探测 assets/libchecker/libchecker_v5.json）
   --out <路径>      写入文件；缺省输出到 stdout
-  --format <json|report|sarif|markdown|cyclonedx|spdx>
+  --format <json|report|sarif|markdown|html|cyclonedx|spdx>
                     输出格式（默认 json）：report 为与 GUI 报告同一 schema
-                    （v14，CLI 未产出的分节在 unavailableSections 列出）；
+                    （v16，CLI 未产出的分节在 unavailableSections 列出）；
                     sarif 为 SARIF 2.1.0（可喂给 GitHub Code Scanning）；
-                    markdown 为英文人读报告
+                    markdown / html 为英文人读报告
   --compact         JSON 不缩进（仅 json 格式）
   --secrets         额外扫描文本条目里的敏感信息（默认不扫）
   --call-graph      额外输出类级调用关系与敏感 API 命中（默认不扫）
@@ -77,11 +77,12 @@ Future<int> main(List<String> args) async {
             format != 'report' &&
             format != 'sarif' &&
             format != 'markdown' &&
+            format != 'html' &&
             format != 'cyclonedx' &&
             format != 'spdx') {
           stderr.writeln(
             '未知输出格式：$format（支持 json / report / sarif / markdown / '
-            'cyclonedx / spdx）',
+            'html / cyclonedx / spdx）',
           );
           return 2;
         }
@@ -128,6 +129,7 @@ Future<int> main(List<String> args) async {
       'spdx' => CliSbom.spdx(outcome.json),
       'sarif' => SarifBuilder.fromReport(outcome.json),
       'markdown' => ReportMarkdown.render(outcome.json),
+      'html' => ReportHtml.fromCliJson(outcome.json),
       _ =>
         compact
             ? jsonEncode(outcome.json)
