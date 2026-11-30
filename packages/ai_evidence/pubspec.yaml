@@ -1,0 +1,16 @@
+name: ai_evidence
+description: Evidence packaging and validation for AppInfoTool AI analysis - stable evidence IDs, coverage-aware selection, redaction levels, token budgets and refusal policy.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.6 <4.0.0"
+
+dependencies:
+  analysis_model:
+    path: ../analysis_model
+  crypto: ^3.0.6
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.24.0

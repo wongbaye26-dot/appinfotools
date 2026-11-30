@@ -2,6 +2,92 @@
 
 ## Unreleased
 
+### 3.1.0-rc.1 — AI Security Analyst（候选版）
+
+#### 加固包兼容（清单被零填充 / 伪造加密位）
+
+- 清单读取改为**有界前缀**（64 MiB）：`AndroidManifest.xml` 被零填充到 52 MB / 441 MB 的样本不再因“解压预算”被整包拒绝，也不会把几百 MB 一次性读进内存。
+- 前导填充块（440 MB 全零 chunk）按块头**流式跳过**再读后面的真实清单，峰值内存只与保留段相关。
+- 本地文件头把加密位（bit 0）置 1、中央目录却不置的伪造样本：先按本地头直接解压原始 deflate，不再因为 `archive` 的“解密”分支把数据解坏。
+- 清单解析“成功但没有包名”按未解析处理，回退 `resources.arsc`，避免把空壳当结论。
+- 修复中文/英文加固样本（`jczb-…x64.apk`、`quye1_resign.apk`）在 Windows 上的闪退与 CLI `Null check operator` 崩溃。
+
+- 新增 AI 研判：证据包（脱敏、分批、稳定 id）→ 多 Provider（OpenAI / DeepSeek / Gemini / OpenAI 兼容）→ 引用与策略校验 → 六族结论。
+- 单包与「原包 vs 加固/重签包」两种入口；证据不足时由引擎拒绝，不交给模型发挥。
+- AI 设置（Key 只存内存）、结果视图、复制 JSON / 导出 Markdown；CLI 新增 `--ai` 系列选项。
+- 七个项目内置 Skill 与 `docs/ai-security/` 统一规范；`.claude/skills` 由同步脚本生成并在 CI 校验。
+
+### AI 研判导出与 CLI（Stage 8，3.1.0）
+
+- CLI 新增 `--ai`、`--ai-provider`、`--ai-model`、`--ai-base-url`、`--ai-format`、`--ai-out`：与 GUI 共用同一套证据打包与编排。
+- AI 研判支持「复制 JSON」与「导出 Markdown」；导出文本保留家族 id、证据 id 与模型原文，不经过界面翻译。
+- 拒绝结论同样可导出：写明 `code` 与原因，不写成「无风险」。
+
+### AI 研判界面（Stage 7，3.1.0）
+
+- 设置页新增「AI 研判」分节：OpenAI / DeepSeek / Gemini / OpenAI 兼容端点的端点、模型与 API Key。
+- Key 只保存在内存中（重启后需重新输入），不写磁盘、不进报告。
+- 分析页与对比页新增「AI 研判」入口；结果展示总体结论、六个风险族、严重度/置信度、证据引用、缺口与覆盖限制。
+- 证据不足时由引擎拒绝并说明原因，不交给模型自由发挥。
+
+### iOS 重签名对比（3.1.0 Stage 6）
+
+- 差异模型补 iOS 签名字段：CodeSignature 目录/条目数、embedded.mobileprovision、
+  描述文件 UUID/过期时间、Team 标识、证书 SHA-256 集合。
+- 签名材料未读取时记 `unsupported`（不是 `absent`）：不能把「没读到」读成「没有签名」。
+- `DiffEvidenceBuilder.packageOf` 支持 `platform` 参数，iOS 对比的 metadata 落到 `ios`。
+- 7 条对比单测（含 iOS 证书指纹变化 → integrity_tampering 引用校验）。
+
+### 双包对比研判（3.1.0 Stage 5）
+
+- `DiffEvidenceBuilder`：把引擎的 `PackageDiff` 折成带方向的证据（集合按维度聚合、
+  字段逐条、两侧 artifact id 成对写入）；`comparable == false` 的维度产出
+  `unknown` 证据而不是「无变化」。
+- `AiAnalysisOrchestrator` 增加对比模式：方向固定 BASE→TARGET、系统提示显式声明
+  两侧、结论与 `comparison` 一起返回；`comparison` 不进 `ai-report-1` 契约本体。
+- 加固包在对比模式下不再被「缺动态证据」拒绝（加固本身就是要解释的对象），
+  但限制项照常写入。
+- 6 条单测 + 1 条真实双包集成测试（差异 → 证据 → 研判 → 契约校验）。
+
+### 单包 AI 研判（3.1.0 Stage 4）
+
+- 新增 `packages/ai_analysis`：证据包 → 分批调用 → 引用/策略校验 → 六族合并 →
+  拒绝路径；报告输出严格限定在 `ai-report-1` 契约内，执行统计单独提供。
+- 前置拒绝：证据不足 / 加固无静态证据时**不发起请求**，直接返回可解释原因。
+- 引用校验按批次执行；模型引用不存在的证据即整批作废（`evidence_violation`）。
+- 定性词拦截（malware/virus/trojan/stealer/backdoor/木马/病毒/窃取）与置信度
+  保守合并；单批失败保留其余批次并记入限制项。
+- 9 条单测 + 1 条真实 APK 集成测试（`test/ai_pipeline_integration_test.dart`
+  用 `ai-report-1` JSON Schema 校验输出零违规）。
+
+### Evidence Engine（3.1.0 Stage 3）
+
+- 新增 `packages/ai_evidence`：把静态分析产物打成可审计的证据包（稳定 ID、
+  覆盖感知、预算分批、脱敏分级、拒绝策略）。
+- 引用校验器区分不存在 / 未发送 / 跨批次 / 跨样本 / 工件缺失。
+- 证据渲染统一声明「样本内容不可信」，并转义代码围栏字符，防 Prompt 注入。
+- 13 条单测覆盖预算、分批、拒绝、脱敏与注入防护。
+
+### AI Provider（3.1.0 Stage 2）
+
+- 新增 `packages/ai_provider`：Provider 中性客户端（OpenAI 兼容 / Gemini），
+  零第三方 HTTP 依赖（`dart:io HttpClient`），统一错误分类、重试、取消、
+  用量记录与日志脱敏。
+- `CredentialStore` 接口 + 内存实现；系统凭据库持久化待 Stage 4 决策。
+- 11 条单测（本机 HttpServer，无外网）：鉴权头、请求体映射、401/429/500/超时/
+  非 JSON、Gemini 头与体、取消、脱敏、存储。
+
+### Skills（3.1.0 Stage 1）
+
+- 七个 Skill 迁到 `.agents/skills/`（唯一事实来源），`.claude/skills/` 由
+  `tool/skills/sync_skills.py` 生成镜像，CI 校验两者逐字节一致。
+- 新增 `appinfotool-project-orchestrator`、`appinfotool-evidence-engineering`、
+  `appinfotool-ai-security-analysis`、`appinfotool-package-diff`、
+  `appinfotool-ai-provider-integration`、`appinfotool-security-report`；
+  `appinfotool-baseline-audit` 保留并补 references。
+- 统一规范移到 `docs/ai-security/`（分类、证据、置信度、隐私、运行时 Prompt）。
+- `validate_skills.py` 增加 S09（镜像一致）与 S10（AI 报告 schema）检查。
+
 ### CLI 新增 `--format html`
 
 - 自包含单文件 HTML 报告（样式内联、无外链），与 `--format report` 用同一份 v16 对齐结果；

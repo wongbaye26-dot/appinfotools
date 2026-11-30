@@ -45,7 +45,12 @@ Future<void> _openAboutDialog(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
 
-  await tester.tap(find.text(t.settings.about));
+  // 设置页变长后「关于」卡片可能在首屏之外：先滚到它再点，
+  // 否则 tap 会打在空白处（测试失败原因会是「对话框没打开」）。
+  final about = find.text(t.settings.about);
+  await tester.ensureVisible(about);
+  await tester.pumpAndSettle();
+  await tester.tap(about);
   await tester.pumpAndSettle();
 
   expect(find.byType(AlertDialog), findsOneWidget, reason: '关于对话框没打开');

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_analysis/app_analysis.dart';
+import 'package:app_analysis/src/ai_cli.dart';
 import 'package:app_analysis/src/sbom_cli.dart';
 import 'package:path/path.dart' as p;
 
@@ -23,6 +24,14 @@ AppInfoTool CLI — 无头分析 APK/XAPK
   --secrets         额外扫描文本条目里的敏感信息（默认不扫）
   --call-graph      额外输出类级调用关系与敏感 API 命中（默认不扫）
   --vuln <file>     用本地 OSV 库（JSON/NDJSON）匹配 Maven/npm/PyPI 坐标
+  --ai              运行 AI 研判（需要 --ai-key 或环境变量 APPINFOTOOL_AI_KEY）
+  --ai-format <json|markdown>
+                    AI 报告格式（默认 json）
+  --ai-provider <openai|deepseek|gemini|compatible>  默认 deepseek
+  --ai-base-url <url>  AI 端点（缺省用该服务商的默认值）
+  --ai-model <name>  模型名（缺省用该服务商的默认值）
+  --ai-key <key>     API Key；更推荐放环境变量，避免进 shell 历史
+  --ai-out <路径>    AI 报告写入文件；缺省输出到 stdout
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
 
@@ -39,6 +48,13 @@ Future<int> main(List<String> args) async {
   String? vulnerabilityDb;
   var compact = false;
   var quiet = false;
+  var ai = false;
+  var aiFormat = 'json';
+  var aiProvider = 'deepseek';
+  String? aiBaseUrl;
+  String? aiModel;
+  String? aiKey;
+  String? aiOut;
 
   for (var index = 0; index < args.length; index++) {
     final arg = args[index];
@@ -57,6 +73,55 @@ Future<int> main(List<String> args) async {
           return 2;
         }
         vulnerabilityDb = args[++index];
+      case '--ai':
+        ai = true;
+      case '--ai-format':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-format 需要 json 或 markdown');
+          return 2;
+        }
+        aiFormat = args[++index];
+        if (aiFormat != 'json' && aiFormat != 'markdown') {
+          stderr.writeln('未知 AI 输出格式：$aiFormat（支持 json / markdown）');
+          return 2;
+        }
+      case '--ai-provider':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-provider 需要服务商名');
+          return 2;
+        }
+        aiProvider = args[++index];
+        if (aiProvider != 'openai' &&
+            aiProvider != 'deepseek' &&
+            aiProvider != 'gemini' &&
+            aiProvider != 'compatible') {
+          stderr.writeln('未知服务商：$aiProvider');
+          return 2;
+        }
+      case '--ai-base-url':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-base-url 需要一个 URL');
+          return 2;
+        }
+        aiBaseUrl = args[++index];
+      case '--ai-model':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-model 需要模型名');
+          return 2;
+        }
+        aiModel = args[++index];
+      case '--ai-key':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-key 需要 Key');
+          return 2;
+        }
+        aiKey = args[++index];
+      case '--ai-out':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-out 需要一个路径');
+          return 2;
+        }
+        aiOut = args[++index];
       case '--compact':
         compact = true;
       case '--quiet':
@@ -122,6 +187,38 @@ Future<int> main(List<String> args) async {
     if (outcome == null) {
       stderr.writeln('分析失败：没有产出结果');
       return 1;
+    }
+    if (ai) {
+      const defaults = {
+        'openai': ('https://api.openai.com/v1', 'gpt-4o-mini'),
+        'deepseek': ('https://api.deepseek.com/v1', 'deepseek-chat'),
+        'gemini': (
+          'https://generativelanguage.googleapis.com',
+          'gemini-2.0-flash',
+        ),
+        'compatible': ('https://example.com/v1', 'model-name'),
+      };
+      final (defaultUrl, defaultModel) = defaults[aiProvider]!;
+      final provider = AiCli.provider(
+        providerId: aiProvider,
+        baseUrl: aiBaseUrl ?? defaultUrl,
+        model: aiModel ?? defaultModel,
+        apiKey: aiKey,
+      );
+      if (provider == null) {
+        stderr.writeln('未提供 AI Key：传 --ai-key，或设置环境变量 APPINFOTOOL_AI_KEY');
+        return 2;
+      }
+      final aiText = await AiCli.run(
+        outcome,
+        provider: provider,
+        format: aiFormat,
+      );
+      await AiCli.write(aiText, outPath: aiOut);
+      if (!quiet) {
+        stderr.writeln('AI 研判完成（$aiProvider / ${provider.model}）');
+      }
+      return 0;
     }
     final text = switch (format) {
       'report' => jsonEncode(buildGuiAlignedReport(outcome.json)),

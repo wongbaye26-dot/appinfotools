@@ -382,6 +382,9 @@ void main() {
       'file_info.platform_ios': '平台名 iOS',
       'apk_info.abi': '技术缩写 ABI',
       'sbom_ui.method_maven_pom': 'Maven 生态的包描述文件名，各语言都写 Maven POM',
+      'settings.ai_kind_openai': '产品名 OpenAI，各语言保留原文',
+      'settings.ai_kind_deepseek': '产品名 DeepSeek，各语言保留原文',
+      'settings.ai_kind_gemini': '产品名 Gemini，各语言保留原文',
       'sbom_ui.details_none': '空值占位符 —，不是译文',
       'apk_info.protection_flag_oem': 'OEM 是通用缩写',
       'apk_info.permission_group_header:ko':

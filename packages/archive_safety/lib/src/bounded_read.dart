@@ -376,15 +376,11 @@ BoundedEntryRead _read(
     ));
   }
 
-  // 加密条目拒绝而不是退回无界读取 —— APK / IPA 从不用 ZIP 加密。
-  if ((raw.flags & 0x1) != 0) {
-    return BoundedEntryRead.refused(BoundedReadFailure(
-      entry: name,
-      stage: BoundedReadStage.unsupported,
-      observedBytes: compressed,
-      limitBytes: maxEntryBytes,
-    ));
-  }
+  // 加密位**不作为拒绝依据**：APK / IPA 规范里没有 ZIP 加密，实测加固包
+  // 会把这个位设上却不真正加密（内容是可解压的 deflate），用来让工具放弃。
+  // 正确的做法是先尝试有界解压，失败后再按「形态不支持」报告 —— 真加密
+  // 的条目解压会失败，结论与直接拒绝一致，但不会误伤伪造标记的包。
+  final claimsEncrypted = (raw.flags & 0x1) != 0;
 
   // ---- 闸 3：逐块解压，超限即中止 ----
   //
@@ -396,7 +392,21 @@ BoundedEntryRead _read(
   // `ZipFile.decompress` 在**成功**路径上会自己把流位置还原，但超限时是从
   // `ZLibDecoder` 里抛出来的，那一步走不到。不还原的话，一次被拒绝的读取会
   // 把条目读到 EOF —— 之后同一个条目再读就是 0 字节。
-  final rawStream = raw.getStream(decompress: false);
+  late final InputStream rawStream;
+  try {
+    rawStream = raw.getStream(decompress: false);
+  } catch (e) {
+    // `archive` 在本地头声称加密、却没给密码时会在这里抛错（真实样本：
+    // jczb 的加密位是伪造的）。不能让它冒泡成崩溃，按形态不可读报告。
+    return BoundedEntryRead.refused(BoundedReadFailure(
+      entry: name,
+      stage: claimsEncrypted
+          ? BoundedReadStage.unsupported
+          : BoundedReadStage.corrupt,
+      observedBytes: 0,
+      limitBytes: cap,
+    ));
+  }
   final savedPosition = rawStream.position;
   try {
     _decompressBounded(raw, out);
@@ -416,7 +426,9 @@ BoundedEntryRead _read(
   } catch (e) {
     return BoundedEntryRead.refused(BoundedReadFailure(
       entry: name,
-      stage: BoundedReadStage.corrupt,
+      stage: claimsEncrypted
+          ? BoundedReadStage.unsupported
+          : BoundedReadStage.corrupt,
       observedBytes: out.written,
       limitBytes: cap,
     ));

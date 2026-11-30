@@ -43,6 +43,15 @@ class DiffLabels {
         'ios.buildNumber' => t.diff.fields.ios_buildNumber,
         'ios.minimumOSVersion' => t.diff.fields.ios_minimumOSVersion,
         'ios.executableName' => t.diff.fields.ios_executableName,
+        'ios.signature.materials' => t.diff.fields.ios_signature_materials,
+        'ios.signature.codeSignatureDir' =>
+          t.diff.fields.ios_signature_codeSignatureDir,
+        'ios.signature.embeddedProvision' =>
+          t.diff.fields.ios_signature_embeddedProvision,
+        'ios.signature.codeSignatureEntries' =>
+          t.diff.fields.ios_signature_codeSignatureEntries,
+        'ios.profile.uuid' => t.diff.fields.ios_profile_uuid,
+        'ios.profile.expiration' => t.diff.fields.ios_profile_expiration,
         _ => id,
       };
 
@@ -58,6 +67,8 @@ class DiffLabels {
         'android.nativeSymbols' => t.diff.sets.android_nativeSymbols,
         'android.allowBackup' => t.diff.sets.android_allowBackup,
         'android.cleartextPolicy' => t.diff.sets.android_cleartextPolicy,
+        'ios.teamIdentifiers' => t.diff.sets.ios_teamIdentifiers,
+        'ios.certificates' => t.diff.sets.ios_certificates,
         'android.thirdPartySdk' => t.diff.sets.android_thirdPartySdk,
         'ios.urlSchemes' => t.diff.sets.ios_urlSchemes,
         'ios.queriesSchemes' => t.diff.sets.ios_queriesSchemes,
