@@ -4,6 +4,14 @@
 
 ### 3.1.0-rc.1 — AI Security Analyst（候选版）
 
+#### 加固包兼容（清单被零填充 / 伪造加密位）
+
+- 清单读取改为**有界前缀**（64 MiB）：`AndroidManifest.xml` 被零填充到 52 MB / 441 MB 的样本不再因“解压预算”被整包拒绝，也不会把几百 MB 一次性读进内存。
+- 前导填充块（440 MB 全零 chunk）按块头**流式跳过**再读后面的真实清单，峰值内存只与保留段相关。
+- 本地文件头把加密位（bit 0）置 1、中央目录却不置的伪造样本：先按本地头直接解压原始 deflate，不再因为 `archive` 的“解密”分支把数据解坏。
+- 清单解析“成功但没有包名”按未解析处理，回退 `resources.arsc`，避免把空壳当结论。
+- 修复中文/英文加固样本（`jczb-…x64.apk`、`quye1_resign.apk`）在 Windows 上的闪退与 CLI `Null check operator` 崩溃。
+
 - 新增 AI 研判：证据包（脱敏、分批、稳定 id）→ 多 Provider（OpenAI / DeepSeek / Gemini / OpenAI 兼容）→ 引用与策略校验 → 六族结论。
 - 单包与「原包 vs 加固/重签包」两种入口；证据不足时由引擎拒绝，不交给模型发挥。
 - AI 设置（Key 只存内存）、结果视图、复制 JSON / 导出 Markdown；CLI 新增 `--ai` 系列选项。

@@ -70,14 +70,20 @@ class ZipBudget {
           reason: 'declares a negative size ($uncompressed)',
         );
       }
-      if (uncompressed > maxSingleEntryUncompressed) {
+      // 清单是唯一允许超限的条目：加固包会把它零填充到几百 MB（声明值
+      // 来自不可信中央目录，实测 441 MB），而读取端只读前缀、由
+      // `readEntryPrefix` 限流。这里拒绝会让整个包打不开 —— 等于用一条伪造
+      // 的尺寸把分析工具锁死。
+      final isManifest = file.name == 'AndroidManifest.xml';
+      if (!isManifest && uncompressed > maxSingleEntryUncompressed) {
         return ZipBudgetViolation(
           entry: file.name,
           reason: 'declares $uncompressed bytes, over the per-entry limit of '
               '$maxSingleEntryUncompressed',
         );
       }
-      totalUncompressed += uncompressed;
+      // 清单的声明体积不计入总量：它是零填充后的尺寸，不是真实数据量。
+      if (!isManifest) totalUncompressed += uncompressed;
       if (totalUncompressed > maxTotalUncompressed) {
         return ZipBudgetViolation(
           entry: file.name,
@@ -207,14 +213,16 @@ class ZipBudgetTracker {
           source: label,
         );
       }
-      if (uncompressed > ZipBudget.maxSingleEntryUncompressed) {
+      // 与 `check` 同一口径：清单的声明尺寸不可信，读取端有前缀上限。
+      final isManifest = file.name == 'AndroidManifest.xml';
+      if (!isManifest && uncompressed > ZipBudget.maxSingleEntryUncompressed) {
         throw ZipBombException(
           'Refusing to open archive: a single entry exceeds '
           '${ZipBudget.maxSingleEntryUncompressed ~/ (1024 * 1024)} MiB',
           source: label,
         );
       }
-      layerBytes += uncompressed;
+      if (!isManifest) layerBytes += uncompressed;
     }
 
     _totalUncompressed += layerBytes;

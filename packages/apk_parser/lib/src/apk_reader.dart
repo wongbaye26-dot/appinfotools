@@ -296,6 +296,34 @@ class ApkReader {
     return meta;
   }
 
+  /// 清单开头若是一个超大未知 chunk（加固包的零填充块），跳过它读后面一段。
+  Uint8List? _manifestTailAfterLeadingPadding(Uint8List manifest, int cap) {
+    if (manifest.length < 16) return null;
+    final data = ByteData.sublistView(manifest);
+    final chunkType = data.getUint16(8, Endian.little);
+    final chunkSize = data.getUint32(12, Endian.little);
+    const known = {0x0001, 0x0180, 0x0100, 0x0102, 0x0103, 0x0104, 0x0105};
+    if (known.contains(chunkType) || chunkSize <= manifest.length) return null;
+    final skipTo = 8 + chunkSize;
+    final tail = readLocalEntrySlice(
+      _filePath!,
+      'AndroidManifest.xml',
+      maxBytes: 8 * 1024 * 1024,
+      skipBytes: skipTo,
+    );
+    if (tail == null || tail.length < 8) return null;
+    // 后面这一段自带字符串池，但缺 AXML 文件头；补一个尺寸正确的头，
+    // 解析器只读 chunk 序列，不依赖头里的总长度。
+    final size = tail.length + 8;
+    final out = Uint8List(size);
+    final view = ByteData.sublistView(out);
+    view.setUint16(0, 0x0003, Endian.little);
+    view.setUint16(2, 0x0008, Endian.little);
+    view.setUint32(4, size, Endian.little);
+    out.setRange(8, size, tail);
+    return out;
+  }
+
   Future<ApkMeta?> parse({void Function(ApkParseStage stage)? onStage}) async {
     final archive = _archive;
     if (archive == null) return null;
@@ -309,20 +337,50 @@ class ApkReader {
       manifestFailure = 'AndroidManifest.xml not found in the archive';
       return _fallbackFromResources(manifestFailure!);
     }
-    // **有界读取**（V2.4.12）：manifest 也可能被零填充到几十 MB，
-    // 而 `file.content` 是无上限的。
-    final manifestRead = ZipBudget.readEntry(manifestFile, ledger: _ledger);
+    // **有界前缀读取**（V3.1.1）：清单被零填充到几十甚至几百 MB 是加固包的
+    // 常见形态（实测样本声明 52 MB / 441 MB，压缩后仅 59 KB / 958 KB）。
+    // 完整解压会把峰值内存交给攻击者；解析只需要开头，因此按前缀读。
+    const manifestPrefixBytes = 64 * 1024 * 1024;
+    var manifestRead = readEntryPrefix(
+      manifestFile,
+      maxBytes: manifestPrefixBytes,
+      ledger: _ledger,
+    );
+    if (!manifestRead.isOk) {
+      // 本地头加密位被伪造时 `archive` 会先「解密」再解压，结果必然是坏流。
+      // 回退到按本地头直接读原始 deflate —— 中央目录才是权威元数据，
+      // 只要字节真能解出 AXML，就说明加密位是假的。
+      final raw = readLocalEntryPrefix(
+        _filePath!,
+        'AndroidManifest.xml',
+        maxBytes: manifestPrefixBytes,
+      );
+      if (raw != null) {
+        manifestRead = BoundedEntryRead.ok(raw);
+      }
+    }
     if (!manifestRead.isOk) {
       manifestFailure = 'AndroidManifest.xml was refused: '
           '${manifestRead.failure?.describe()}';
       _log.warning('parse: $manifestFailure');
       return _fallbackFromResources(manifestFailure!);
     }
-    final rawManifestBytes = manifestRead.bytes!;
-    final manifestBytes =
+    var rawManifestBytes = manifestRead.bytes!;
+    var manifestBytes =
         rawManifestBytes.buffer.lengthInBytes == rawManifestBytes.length
             ? rawManifestBytes
             : Uint8List.fromList(rawManifestBytes);
+    // 前导填充块：AXML 头之后直接跟一个未知类型、尺寸超过我们读取上限的
+    // chunk（实测 quye1 是 440 MB 全零块），真实清单从该块之后才开始。
+    // 这里按块头跳过它再读后面这一段，避免为了 440 MB 填充把内存交出去。
+    final tail = _manifestTailAfterLeadingPadding(
+      manifestBytes,
+      manifestPrefixBytes,
+    );
+    if (tail != null) {
+      rawManifestBytes = tail;
+      manifestBytes = tail;
+    }
     final meta = ManifestParser.parse(manifestBytes);
     if (meta.manifestUnparsed) {
       manifestFailure = 'AndroidManifest.xml could not be parsed: '
