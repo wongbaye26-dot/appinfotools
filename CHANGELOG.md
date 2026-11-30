@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Evidence Engine（3.1.0 Stage 3）
+
+- 新增 `packages/ai_evidence`：把静态分析产物打成可审计的证据包（稳定 ID、
+  覆盖感知、预算分批、脱敏分级、拒绝策略）。
+- 引用校验器区分不存在 / 未发送 / 跨批次 / 跨样本 / 工件缺失。
+- 证据渲染统一声明「样本内容不可信」，并转义代码围栏字符，防 Prompt 注入。
+- 13 条单测覆盖预算、分批、拒绝、脱敏与注入防护。
+
 ### AI Provider（3.1.0 Stage 2）
 
 - 新增 `packages/ai_provider`：Provider 中性客户端（OpenAI 兼容 / Gemini），
