@@ -1,92 +1,72 @@
 ---
 name: appinfotool-baseline-audit
-description: Use when auditing the AppInfoTool repository itself — locating the parsing/security/SBOM/report pipeline, verifying claims against code and tests, or planning changes that must reuse existing engines. Not for analyzing an APK/IPA artifact.
+description: >
+  Audit the AppInfoTool repository itself before changing it: read the real Git
+  baseline, map the parsing/security/SBOM/report pipeline, verify documentation
+  claims against code and tests, and mark every requirement as existing, extend,
+  new or blocked. Use when planning a release, judging completion, or looking for
+  duplicate implementations. Not for analyzing an APK/IPA artifact.
 ---
 
 # AppInfoTool 基线审计
 
-版本：1.0.0（风险分类 1.0.0，报告 schema 16）
+## 触发条件
 
-## 适用场景
+- 新版本开工前需要「现在到底有什么」。
+- 文档与代码疑似不一致（测试数、schema 版本、已完成项）。
+- 用户问「还差什么」「完成度多少」。
 
-- 接手 AppInfoTool，需要先弄清「哪一块已经实现、哪一块只是文档」。
-- 用户问「这个功能做完了吗」「还缺什么」。
-- 准备改动解析器 / 安全规则 / 报告契约之前的只读盘点。
-- 评审一次提交是否破坏既有证据链或契约。
+## 不适用场景
 
-**不适用**：分析具体 APK/IPA 包（用五个专项 Skill）。
+- 要分析某个 APK/IPA 的安全结论（那是运行时分析与本 Skill 无关）。
+- 只是查一个文件/一个符号（直接 grep）。
+
+## 前置检查
+
+1. `git status --short`：不干净先说明，不把未提交改动当基线。
+2. `git log --oneline -3`、`git tag --sort=-creatordate | head -5`。
+3. `grep '^version:' pubspec.yaml`。
+4. 读 `README.md`、`docs/audit/` 最近一份报告。
+
+## 执行工作流
+
+1. **基线**：分支、HEAD、tag、版本、工作区状态，全部贴原始输出。
+2. **规模**：`find lib -name '*.dart'`、`wc -l`、测试文件数；分模块列行数。
+3. **能力表**：逐项给出「能力 → 真实路径 → 测试证据」，无证据的不写「已具备」。
+4. **缺口表**：区分「全缺」「半成品」「有但不可用」。
+5. **重复实现**：同一职责出现两套的，列出两侧路径与差异。
+6. **需求矩阵**：EXISTING / EXTEND / NEW / BLOCKED / NOT_APPLICABLE，每条落到路径。
+7. **判定**：GO / CONDITIONAL GO / NO-GO，写明阻塞项与需决策项。
 
 ## 输入要求
 
-1. 仓库根目录（本仓库即工作目录）。
-2. 可选：审计范围（子系统 / 目录 / 提交区间）。缺省是全部。
-3. 只读工具：`git`、`rg`、`flutter`/`dart`（跑测试时需要）。
-
-缺任何一项就按缺省执行，并在输出里写明假设；不得假设「代码里应该有」而跳过检索。
-
-## 执行流程
-
-1. **读入口，不读全景**：先看 `README.md` 的「项目结构」、`docs/architecture/APPINFOTOOL_V3_ANALYSIS_ARCHITECTURE.md`、
-   `docs/product/APPINFOTOOL_V3_PROGRESS.md`，建立目录地图。
-2. **按证据定位实现**：对每个待核实的能力，用 `rg` 找真实符号，例如
-   - 安全规则：`packages/apk_parser/lib/src/security/android_security_rules.dart`、
-     `packages/ipa_parser/lib/src/security/ios_crypto_theft_chain.dart`
-   - 模型：`packages/analysis_model/lib/src/security_finding.dart`、`packages/analysis_model/lib/src/v3/`
-   - 报告：`lib/utils/analysis_report.dart`、`packages/analysis_model/lib/src/report_schema.dart`
-   - CLI：`packages/app_analysis/bin/appinfotool_cli.dart`
-   - 界面：`lib/pages/info_page.dart`、`lib/widgets/`
-3. **区分四种状态**：已实现且有测试 / 已实现无测试 / 只有模型 / 只有文档。找不到实现就写「未找到」，不写「应该已实现」。
-4. **核对契约**：报告字段以 `docs/contracts/analysis-report-v16.schema.json` 为准；行为以测试为准。
-5. **跑门禁**（若允许写操作之外只读命令）：`flutter analyze`、`flutter test test/`、`python3 -m unittest tool/skills/test_skills.py`。
-6. **输出差距清单**：按「功能缺口 / 契约漂移 / 测试空缺 / 文档过时」四类，每条附文件路径与行号。
+- 审计范围（整个仓库 / 某模块 / 某条需求）。
+- 判定标准（本版本验收条件）。
 
 ## 输出要求
 
-```markdown
-## 结论
-<一句话：整体状态与最大风险>
-
-## 证据矩阵
-| 能力 | 状态 | 证据（路径:行） | 测试 |
-|---|---|---|---|
-
-## 缺口
-- [P0/P1/P2] <缺口> — 影响 — 建议
-
-## 未验证项
-- <项> — 原因（无设备/无样本/需人工）
-```
-
-必须包含「未验证项」；没有就写「无」。
+- 报告落盘 `docs/audit/<版本>_BASELINE_AUDIT.md`。
+- 每个结论带命令或代码路径；不确定的标「未验证」。
+- 结论段落必须能独立阅读（不依赖对话上下文）。
 
 ## 禁止行为
 
-- 禁止把文档描述当成实现证据；必须打开文件确认符号存在。
-- 禁止虚构路径、类名、字段名。
-- 禁止为了「看起来完整」补写不存在的能力。
-- 禁止修改代码或提交（本 Skill 只读）。
-- 禁止跳过测试却断言「测试通过」。
+- 禁止把 README 的自述当作证据。
+- 禁止用「应该」「大概」代替实测。
+- 禁止为凑完成度把半成品标成 EXISTING。
 
 ## 失败处理
 
-- 命令失败：保留原始错误输出，标明哪一步失败，后续结论降级为「未验证」。
-- 仓库不是 AppInfoTool：立即停止，说明期望的入口文件缺失。
-- 存在未提交改动：先报告 `git status`，再决定是否继续（不得擅自 stash/checkout）。
+- 命令失败：贴原始错误，说明是环境问题还是代码问题。
+- 无法读取（匿名 API 401、权限不足）：标注「读不到，不等于不存在」。
 
-## 证据不足处理
+## 测试和验收要求
 
-- 只能读到部分文件（例如大文件截断）：在证据矩阵写「部分读取」，不推测剩余内容。
-- 无网络/无法拉依赖：说明 `pub get` 未执行，测试结果标为「未运行」。
+- 报告引用的测试数必须来自真实 `dart test` / `flutter test` 输出。
+- 关键判断至少两个独立证据（代码 + 测试，或代码 + 文档）。
 
-## 禁止推断
+## References
 
-- 「有这个目录 ⇒ 功能已实现」不成立。
-- 「测试文件存在 ⇒ 测试通过」不成立。
-- 「CHANGELOG 写了 ⇒ 已发布」不成立。
-
-## 验收条件
-
-- 每个结论都有 `路径:行号` 或命令输出支撑。
-- 四类缺口分类齐全（没有就写「无」）。
-- 至少执行一次 `rg` 验证关键符号，并在输出里给出检索词。
-- 自检：输出中出现的每个仓库路径都真实存在。
+- `references/architecture-audit.md`：模块清单与「该看哪里」。
+- `references/audit-report-template.md`：报告骨架。
+- `docs/product/APPINFOTOOL_V3_PROGRESS.md`：阶段进度（会过时，需核对）。

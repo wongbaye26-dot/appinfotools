@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""校验项目内置 Skills 的完整性（S01–S04、S08 的前置）。
+"""校验项目内置 Skills 的结构、引用与一致性（S01–S08 的前置）。
 
-只依赖标准库：CI 与本地都能直接跑，不引入 YAML 解析器。
+唯一源目录是 .agents/skills；.claude/skills 是同步出来的镜像（Claude Code 只认后者）。
+只依赖标准库，CI 与本地都能直接跑。
 """
 
 from __future__ import annotations
@@ -9,44 +10,44 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
-SKILLS_ROOT = Path(".claude/skills")
-TAXONOMY = SKILLS_ROOT / "_shared/risk-taxonomy.json"
+SKILLS_ROOT = Path(".agents/skills")
+MIRROR_ROOT = Path(".claude/skills")
+TAXONOMY_JSON = Path("docs/ai-security/risk-taxonomy.json")
+TAXONOMY_MD = Path("docs/ai-security/risk-taxonomy.md")
 SECURITY_MODEL = Path("packages/analysis_model/lib/src/security_finding.dart")
 REPORT_SCHEMA = Path("packages/analysis_model/lib/src/report_schema.dart")
+OUTPUT_SCHEMA = SKILLS_ROOT / "appinfotool-security-report/references/output-schema.json"
+
+REQUIRED_SKILLS = (
+    "appinfotool-project-orchestrator",
+    "appinfotool-baseline-audit",
+    "appinfotool-evidence-engineering",
+    "appinfotool-ai-security-analysis",
+    "appinfotool-package-diff",
+    "appinfotool-ai-provider-integration",
+    "appinfotool-security-report",
+)
 
 REQUIRED_SECTIONS = (
-    "适用场景",
-    "执行流程",
+    "触发条件",
+    "不适用场景",
+    "前置检查",
+    "执行工作流",
     "输入要求",
     "输出要求",
     "禁止行为",
     "失败处理",
-    "证据不足处理",
-    "禁止推断",
-    "验收条件",
+    "测试和验收",
+    "References",
 )
 
-# frontmatter 里只允许这两个键：多余键说明作者在自造元数据。
 ALLOWED_FRONTMATTER = {"name", "description"}
-
 REPO_PATH_PREFIXES = (
-    "lib/",
-    "packages/",
-    "docs/",
-    "tool/",
-    "test/",
-    "assets/",
-    ".claude/",
-    "windows/",
-    "macos/",
-    "linux/",
-    "android/",
-    "ios/",
-    ".github/",
+    "lib/", "packages/", "docs/", "tool/", "test/", "assets/",
+    ".agents/", ".claude/", ".github/", "windows/", "macos/", "linux/",
 )
 
 
@@ -59,218 +60,212 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     if not text.startswith("---"):
         raise ValueError("缺少 frontmatter（文件必须以 --- 开头）")
     end = text.find("\n---", 3)
-    if end < 0:
-        raise ValueError("frontmatter 没有结束标记 ---")
-    raw = text[3:end].strip("\n")
-    body = text[end + 4 :]
-    data: dict[str, str] = {}
+    if end == -1:
+        raise ValueError("frontmatter 未闭合")
+    raw = text[3:end].strip()
+    body = text[end + 4:]
+    meta: dict[str, str] = {}
+    key = None
     for line in raw.splitlines():
         if not line.strip():
             continue
-        if ":" not in line:
-            raise ValueError(f"frontmatter 行不是 key: value 形式：{line!r}")
-        key, value = line.split(":", 1)
-        data[key.strip()] = value.strip().strip('"').strip("'")
-    return data, body
-
-
-def skill_files() -> list[Path]:
-    return sorted(SKILLS_ROOT.glob("*/SKILL.md"))
-
-
-def referenced_paths(body: str, skill_dir: Path) -> list[tuple[str, Path]]:
-    """抽取正文里引用的文件路径：反引号里的仓库路径 + 相对 markdown 链接。"""
-    found: list[tuple[str, Path]] = []
-
-    for token in re.findall(r"`([^`\n]+)`", body):
-        candidate = token.strip()
-        if candidate.startswith(REPO_PATH_PREFIXES):
-            found.append((candidate, Path(candidate)))
-
-    for target in re.findall(r"\]\(([^)\s]+)\)", body):
-        if target.startswith(("http://", "https://", "#")):
+        if line.startswith((" ", "\t")) and key:
+            meta[key] += " " + line.strip()
             continue
-        target = target.split("#", 1)[0]
-        found.append((target, (skill_dir / target).resolve()))
-    return found
+        if ":" not in line:
+            raise ValueError(f"frontmatter 行缺少冒号：{line!r}")
+        key, value = line.split(":", 1)
+        key = key.strip()
+        meta[key] = value.strip().lstrip(">").strip()
+    return meta, body
 
 
-def check_skills(problems: Problem) -> list[dict[str, str]]:
-    files = skill_files()
-    if not files:
-        problems.add("S01", f"{SKILLS_ROOT} 下没有 */SKILL.md")
+def skill_dirs(root: Path) -> list[Path]:
+    return sorted(p for p in root.iterdir() if p.is_dir() and (p / "SKILL.md").is_file())
+
+
+def markdown_links(body: str) -> list[str]:
+    return re.findall(r"\[[^\]]*\]\(([^)]+)\)", body)
+
+
+def backticked_paths(body: str) -> list[str]:
+    out = []
+    for token in re.findall(r"`([^`]+)`", body):
+        token = token.strip()
+        if token.startswith(REPO_PATH_PREFIXES) or token.startswith("./"):
+            out.append(token.split()[0].rstrip("，,。.;；"))
+    return out
+
+
+def check_structure(problems: Problem) -> list[tuple[str, Path, str]]:
+    if not SKILLS_ROOT.is_dir():
+        problems.add("S01", f"{SKILLS_ROOT} 不存在")
         return []
-
-    discovered: list[dict[str, str]] = []
+    found = []
     seen: dict[str, Path] = {}
-    for path in files:
-        rel = path.relative_to(SKILLS_ROOT)
-        text = path.read_text(encoding="utf-8")
+    for directory in skill_dirs(SKILLS_ROOT):
+        rel = directory.relative_to(SKILLS_ROOT)
+        text = (directory / "SKILL.md").read_text(encoding="utf-8")
         try:
             meta, body = parse_frontmatter(text)
         except ValueError as error:
-            problems.add("S01", f"{rel} 解析失败：{error}")
+            problems.add("S01", f"{rel}/SKILL.md 解析失败：{error}")
             continue
-
         name = meta.get("name", "")
-        description = meta.get("description", "")
-        if not name or not description:
+        desc = meta.get("description", "")
+        if not name or not desc:
             problems.add("S01", f"{rel} 缺少 name 或 description")
-        if name and name != path.parent.name:
+        if name != directory.name:
             problems.add("S01", f"{rel} 的 name={name!r} 与目录名不一致")
         if name in seen:
             problems.add("S01", f"{rel} 的 name 与 {seen[name]} 重复")
-        seen[name] = path
-        if len(description) < 40:
-            problems.add("S02", f"{rel} 的 description 太短，路由会失败")
-        if len(description) > 1024:
-            problems.add("S02", f"{rel} 的 description 超过 1024 字符")
+        seen[name] = rel
         extra = set(meta) - ALLOWED_FRONTMATTER
         if extra:
             problems.add("S01", f"{rel} 有自造 frontmatter 键：{sorted(extra)}")
-
-        headings = {
-            match.group(2).strip()
-            for match in re.finditer(r"^(#{2,3})\s+(.+)$", body, re.MULTILINE)
-        }
-        missing = [section for section in REQUIRED_SECTIONS if section not in headings]
+        if len(desc) < 40 or "Use when" not in desc:
+            problems.add("S02", f"{rel} 的 description 太短或缺少 'Use when'（路由会失败）")
+        if len(desc) > 1024:
+            problems.add("S02", f"{rel} 的 description 超过 1024 字符")
+        missing = [s for s in REQUIRED_SECTIONS if f"## {s}" not in body]
         if missing:
             problems.add("S01", f"{rel} 缺少章节：{missing}")
+        for link in markdown_links(body):
+            if link.startswith(("http://", "https://", "#")):
+                continue
+            target = (directory / link).resolve()
+            if not target.exists():
+                problems.add("S03", f"{rel} 的引用不存在：{link}")
+        for path in backticked_paths(body):
+            if any(ch in path for ch in "<>*{"):
+                continue
+            if not Path(path).exists():
+                problems.add("S03", f"{rel} 的引用不存在：{path}")
+        found.append((name, directory, body))
+    missing_required = [n for n in REQUIRED_SKILLS if n not in seen]
+    if missing_required:
+        problems.add("S01", f"缺少必需 Skill：{missing_required}")
+    return found
 
-        for label, resolved in referenced_paths(body, path.parent):
-            exists = resolved.exists() if resolved.is_absolute() else Path(resolved).exists()
-            if not exists:
-                problems.add("S03", f"{rel} 引用了不存在的路径：{label}")
 
-        discovered.append({"name": name, "path": str(path), "description": description})
-
-    return discovered
+def check_mirror(problems: Problem) -> None:
+    if not MIRROR_ROOT.is_dir():
+        problems.add("S09", f"{MIRROR_ROOT} 不存在（跑 tool/skills/sync_skills.py）")
+        return
+    src = {p.relative_to(SKILLS_ROOT): p for p in SKILLS_ROOT.rglob("*") if p.is_file()}
+    dst = {p.relative_to(MIRROR_ROOT): p for p in MIRROR_ROOT.rglob("*") if p.is_file()}
+    if set(src) != set(dst):
+        only_src = sorted(str(p) for p in set(src) - set(dst))
+        only_dst = sorted(str(p) for p in set(dst) - set(src))
+        problems.add("S09", f"镜像文件集合不一致：缺 {only_dst}，多 {only_src}")
+        return
+    for rel, path in src.items():
+        if path.read_bytes() != dst[rel].read_bytes():
+            problems.add("S09", f"镜像内容不一致：{rel}")
 
 
 def dart_enum_values(source: Path, enum_name: str) -> list[str]:
     text = source.read_text(encoding="utf-8")
-    match = re.search(
-        r"enum\s+" + enum_name + r"\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
-    )
+    match = re.search(rf"enum\s+{enum_name}\s*\{{(.*?)\n\}}", text, re.S)
     if not match:
-        raise ValueError(f"{source} 里找不到 enum {enum_name}")
-    body = match.group("body")
-    # 去掉注释与字符串，避免把文档里的词当成取值。
-    body = re.sub(r"//[^\n]*", "", body)
-    body = re.sub(r"///[^\n]*", "", body)
-    body = re.sub(r"'[^']*'", "", body)
-    values = []
-    for line in body.splitlines():
-        line = line.strip().rstrip(",")
-        if not line or line.startswith(";"):
-            continue
-        token = re.match(r"([A-Za-z_][A-Za-z0-9_]*)", line)
-        if token:
-            values.append(token.group(1))
-    return values
-
-
-def check_taxonomy(problems: Problem) -> None:
-    if not TAXONOMY.exists():
-        problems.add("S04", f"{TAXONOMY} 不存在")
-        return
-    taxonomy = json.loads(TAXONOMY.read_text(encoding="utf-8"))
-    families = taxonomy.get("families") or []
-    if len(families) != 6:
-        problems.add("S04", f"风险族应为 6 个，实际 {len(families)}")
-
-    categories = set(dart_enum_values(SECURITY_MODEL, "SecurityCategory"))
-    for family in families:
-        for category in family.get("categories") or []:
-            if category not in categories:
-                problems.add(
-                    "S04", f"族 {family['id']} 的 category={category} 不在 SecurityCategory 中"
-                )
-
-    model_text = SECURITY_MODEL.read_text(encoding="utf-8")
-    rules_text = _rules_corpus()
-    for family in families:
-        prefixes = family.get("rulePrefixes") or []
-        if family["id"] == "secrets_exposure":
-            secret_kinds = set(dart_enum_values(SECURITY_MODEL.parent / "v3/secret_match.dart", "SecretKind"))
-            for kind in family.get("secretKinds") or []:
-                if kind not in secret_kinds:
-                    problems.add("S04", f"SecretKind 里没有 {kind}")
-            continue
-        if not prefixes:
-            problems.add("S04", f"族 {family['id']} 没有 rulePrefixes")
-            continue
-        for prefix in prefixes:
-            if prefix not in rules_text:
-                problems.add("S04", f"规则前缀在代码里找不到：{prefix}")
-
-    schema_source = REPORT_SCHEMA.read_text(encoding="utf-8")
-    version_match = re.search(r"static const int version = (\d+);", schema_source)
-    if not version_match:
-        problems.add("S04", "读不到 ReportSchema.version")
-        return
-    if int(version_match.group(1)) != int(taxonomy.get("reportSchemaVersion", -1)):
-        problems.add(
-            "S04",
-            f"taxonomy.reportSchemaVersion={taxonomy.get('reportSchemaVersion')} "
-            f"与 ReportSchema.version={version_match.group(1)} 不一致",
-        )
-    contract = Path(f"docs/contracts/analysis-report-v{taxonomy.get('reportSchemaVersion')}.schema.json")
-    if not contract.exists():
-        problems.add("S04", f"契约文件不存在：{contract}")
+        return []
+    return re.findall(r"^\s*([a-zA-Z][a-zA-Z0-9]*)\s*[,;]", match.group(1), re.M)
 
 
 def _rules_corpus() -> str:
-    """把两个解析包里所有 Dart 源码拼起来，做规则前缀存在性检查。
-
-    不依赖 ripgrep：CI 的 runner 与本地环境未必装了 rg，标准库就够了。
-    规则 id 只出现在这两个包里，拼接后做子串匹配与 `rg -F` 等价。
-    """
-    chunks: list[str] = []
-    for root in (Path("lib"), Path("packages")):
-        for path in root.rglob("*.dart"):
-            text = str(path)
-            if "/build/" in text or "/.dart_tool/" in text or text.startswith("lib/gen/"):
+    chunks = []
+    for pattern in ("lib/**/*.dart", "packages/**/*.dart"):
+        for path in Path(".").glob(pattern):
+            if "/build/" in str(path):
                 continue
-            chunks.append(path.read_text(encoding="utf-8", errors="ignore"))
+            try:
+                chunks.append(path.read_text(encoding="utf-8", errors="ignore"))
+            except OSError:
+                continue
     return "\n".join(chunks)
+
+
+def check_taxonomy(problems: Problem) -> None:
+    if not TAXONOMY_JSON.is_file():
+        problems.add("S04", f"{TAXONOMY_JSON} 不存在")
+        return
+    if not TAXONOMY_MD.is_file():
+        problems.add("S04", f"{TAXONOMY_MD} 不存在（分类必须有人读版本）")
+    taxonomy = json.loads(TAXONOMY_JSON.read_text(encoding="utf-8"))
+    families = taxonomy.get("families", [])
+    if len(families) != 6:
+        problems.add("S04", f"风险族应为 6 个，实际 {len(families)}")
+    categories = set(dart_enum_values(SECURITY_MODEL, "SecurityCategory"))
+    secret_kinds = set(dart_enum_values(
+        Path("packages/analysis_model/lib/src/v3/secret_match.dart"), "SecretKind"))
+    corpus = _rules_corpus()
+    for family in families:
+        for category in family.get("categories", []):
+            if category not in categories:
+                problems.add("S04", f"族 {family.get('id')} 的 category={category} 不在 SecurityCategory 中")
+        for kind in family.get("secretKinds", []):
+            if kind not in secret_kinds:
+                problems.add("S04", f"族 {family.get('id')} 的 secretKind={kind} 不在 SecretKind 中")
+        prefixes = family.get("rulePrefixes", [])
+        if not prefixes and not family.get("secretKinds"):
+            problems.add("S04", f"族 {family.get('id')} 既没有 rulePrefixes 也没有 secretKinds")
+        for prefix in prefixes:
+            if prefix not in corpus:
+                problems.add("S04", f"规则前缀在代码里找不到：{prefix}")
+    schema_text = REPORT_SCHEMA.read_text(encoding="utf-8")
+    match = re.search(r"static const int version = (\d+)", schema_text)
+    if not match:
+        problems.add("S04", "读不到 ReportSchema.version")
+    else:
+        declared = taxonomy.get("reportSchemaVersion")
+        if declared != int(match.group(1)):
+            problems.add("S04", f"taxonomy 的 reportSchemaVersion={declared} 与代码 {match.group(1)} 不一致")
+        contract = Path(f"docs/contracts/analysis-report-v{match.group(1)}.schema.json")
+        if not contract.is_file():
+            problems.add("S04", f"契约文件不存在：{contract}")
+
+
+def check_output_schema(problems: Problem) -> None:
+    if not OUTPUT_SCHEMA.is_file():
+        problems.add("S10", f"{OUTPUT_SCHEMA} 不存在")
+        return
+    try:
+        schema = json.loads(OUTPUT_SCHEMA.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        problems.add("S10", f"AI 报告 schema 不是合法 JSON：{error}")
+        return
+    if schema.get("properties", {}).get("schemaVersion", {}).get("const") != "ai-report-1":
+        problems.add("S10", "AI 报告 schema 的 schemaVersion 必须是 'ai-report-1'")
+    families = schema.get("properties", {}).get("families", {}).get("items", {})
+    ids = families.get("properties", {}).get("id", {}).get("enum", [])
+    if len(ids) != 6:
+        problems.add("S10", f"AI 报告 schema 的风险族枚举应为 6 个，实际 {len(ids)}")
 
 
 def acceptance_report(problems: Problem) -> dict[str, str]:
     def status(key: str) -> str:
-        return "FAIL" if any(item.startswith(key) for item in problems) else "PASS"
-
-    return {
-        "S01": status("S01"),
-        "S02": status("S02"),
-        "S03": status("S03"),
-        "S04": status("S04"),
-        "S08": "PASS" if not problems else "FAIL",
-    }
+        return "FAIL" if any(p.startswith(f"{key}:") for p in problems) else "PASS"
+    return {k: status(k) for k in ("S01", "S02", "S03", "S04", "S09", "S10")}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="校验项目内置 Skills")
-    parser.add_argument("--json", action="store_true", help="以 JSON 输出验收矩阵")
+    parser.add_argument("--json", action="store_true", help="输出机器可读结果")
     args = parser.parse_args(argv)
-
     problems = Problem()
-    discovered = check_skills(problems)
+    check_structure(problems)
+    check_mirror(problems)
     check_taxonomy(problems)
-    result = acceptance_report(problems)
-
+    check_output_schema(problems)
+    report = acceptance_report(problems)
     if args.json:
-        print(json.dumps({"skills": discovered, "result": result, "problems": problems}, ensure_ascii=False, indent=2))
+        print(json.dumps({"problems": list(problems), "checks": report}, ensure_ascii=False, indent=2))
     else:
-        print(f"发现 {len(discovered)} 个 Skill：")
-        for item in discovered:
-            print(f"  - {item['name']}")
-        for key, value in result.items():
+        for key, value in report.items():
             print(f"{key}: {value}")
         for problem in problems:
-            print(f"  ! {problem}")
-
-    return 0 if not problems else 1
+            print(f"- {problem}")
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

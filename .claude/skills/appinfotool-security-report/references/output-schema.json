@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AppInfoTool AI Security Report",
+  "type": "object",
+  "required": ["schemaVersion", "metadata", "coverage", "families", "overall"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": "ai-report-1"},
+    "metadata": {
+      "type": "object",
+      "required": ["packageId", "platform", "engineVersion", "provider", "model", "generatedAt"],
+      "properties": {
+        "packageId": {"type": "string"},
+        "platform": {"enum": ["android", "ios"]},
+        "engineVersion": {"type": "string"},
+        "rulesVersion": {"type": "string"},
+        "provider": {"type": "string"},
+        "model": {"type": "string"},
+        "generatedAt": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["dimensions"],
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "status"],
+            "properties": {
+              "id": {"type": "string"},
+              "status": {"enum": ["covered", "partial", "notCovered", "notScanned", "failed"]}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "severity", "confidence", "rationale"],
+        "properties": {
+          "id": {"enum": ["permission_exposure", "sdk_privacy", "secrets_exposure", "data_exfiltration", "crypto_theft", "integrity_tampering"]},
+          "status": {"enum": ["confirmed", "suspected", "capability_only", "unknown", "not_applicable"]},
+          "severity": {"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "UNKNOWN"]},
+          "confidence": {"enum": ["HIGH", "MEDIUM", "LOW", "INSUFFICIENT"]},
+          "evidenceIds": {"type": "array", "items": {"type": "string"}},
+          "rationale": {"type": "string"},
+          "counterEvidence": {"type": "string"},
+          "gaps": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "overall": {
+      "type": "object",
+      "required": ["status", "summary"],
+      "properties": {
+        "status": {"enum": ["confirmed", "suspected", "capability_only", "unknown", "not_applicable"]},
+        "summary": {"type": "string"},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Skills（3.1.0 Stage 1）
+
+- 七个 Skill 迁到 `.agents/skills/`（唯一事实来源），`.claude/skills/` 由
+  `tool/skills/sync_skills.py` 生成镜像，CI 校验两者逐字节一致。
+- 新增 `appinfotool-project-orchestrator`、`appinfotool-evidence-engineering`、
+  `appinfotool-ai-security-analysis`、`appinfotool-package-diff`、
+  `appinfotool-ai-provider-integration`、`appinfotool-security-report`；
+  `appinfotool-baseline-audit` 保留并补 references。
+- 统一规范移到 `docs/ai-security/`（分类、证据、置信度、隐私、运行时 Prompt）。
+- `validate_skills.py` 增加 S09（镜像一致）与 S10（AI 报告 schema）检查。
+
 ### CLI 新增 `--format html`
 
 - 自包含单文件 HTML 报告（样式内联、无外链），与 `--format report` 用同一份 v16 对齐结果；

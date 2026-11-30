@@ -21,9 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import skill_policy as policy  # noqa: E402
 import validate_skills as validator  # noqa: E402
+import sync_skills  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILLS_ROOT = REPO_ROOT / ".claude/skills"
+SKILLS_ROOT = REPO_ROOT / ".agents/skills"
 
 
 def _evidence(source: str, detail: str = "原文摘录", ev_id: str | None = None) -> dict:
@@ -61,20 +62,10 @@ class SkillFilesTest(unittest.TestCase):
 
     def test_s01_all_skills_discovered_and_parsed(self):
         problems = validator.Problem()
-        discovered = validator.check_skills(problems)
+        discovered = validator.check_structure(problems)
         self.assertEqual([], list(problems), f"解析失败：{problems}")
-        names = [item["name"] for item in discovered]
-        self.assertEqual(
-            {
-                "appinfotool-baseline-audit",
-                "appinfotool-permission-components",
-                "appinfotool-sdk-privacy",
-                "appinfotool-secrets",
-                "appinfotool-dataflow-crypto",
-                "appinfotool-integrity",
-            },
-            set(names),
-        )
+        names = [name for name, _, _ in discovered]
+        self.assertEqual(set(validator.REQUIRED_SKILLS), set(names))
 
     def test_s02_each_skill_has_router_description(self):
         for path in sorted(SKILLS_ROOT.glob("*/SKILL.md")):
@@ -84,21 +75,21 @@ class SkillFilesTest(unittest.TestCase):
 
     def test_s03_every_referenced_path_exists(self):
         problems = validator.Problem()
-        validator.check_skills(problems)
+        validator.check_structure(problems)
         self.assertFalse([p for p in problems if p.startswith("S03")], problems)
 
     def test_s08_missing_section_is_rejected(self):
         """把同一套校验器指向缺章节的临时 Skill，必须报错（S08）。"""
         with tempfile.TemporaryDirectory() as tmp:
-            skills = Path(tmp) / ".claude/skills/broken-skill"
+            skills = Path(tmp) / ".agents/skills/broken-skill"
             skills.mkdir(parents=True)
             (skills / "SKILL.md").write_text(
                 "---\nname: broken-skill\ndescription: Use when testing the validator rejects broken skills.\n---\n\n## 适用场景\n只写一节。\n",
                 encoding="utf-8",
             )
-            with mock.patch.object(validator, "SKILLS_ROOT", Path(tmp) / ".claude/skills"):
+            with mock.patch.object(validator, "SKILLS_ROOT", Path(tmp) / ".agents/skills"):
                 problems = validator.Problem()
-                validator.check_skills(problems)
+                validator.check_structure(problems)
             self.assertTrue(problems, "缺章节的 Skill 竟然通过了")
             self.assertTrue(any("缺少章节" in item for item in problems), problems)
 
@@ -107,7 +98,7 @@ class TaxonomyTest(unittest.TestCase):
     """S04：六大风险分类与运行时枚举一致。"""
 
     def test_six_families_mapped_to_existing_skills(self):
-        taxonomy = json.loads((SKILLS_ROOT / "_shared/risk-taxonomy.json").read_text(encoding="utf-8"))
+        taxonomy = json.loads(validator.TAXONOMY_JSON.read_text(encoding="utf-8"))
         families = taxonomy["families"]
         self.assertEqual(6, len(families))
         for family in families:
@@ -121,7 +112,7 @@ class TaxonomyTest(unittest.TestCase):
 
     def test_every_category_used_by_taxonomy_exists_in_runtime(self):
         categories = set(validator.dart_enum_values(validator.SECURITY_MODEL, "SecurityCategory"))
-        taxonomy = json.loads((SKILLS_ROOT / "_shared/risk-taxonomy.json").read_text(encoding="utf-8"))
+        taxonomy = json.loads(validator.TAXONOMY_JSON.read_text(encoding="utf-8"))
         used = {c for family in taxonomy["families"] for c in family["categories"]}
         self.assertTrue(used.issubset(categories), f"未知分类：{used - categories}")
 
@@ -243,3 +234,43 @@ class RepoConsistencyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MirrorAndSchemaTest(unittest.TestCase):
+    """S09：镜像一致；S10：AI 报告 schema 可解析且枚举对齐。"""
+
+    def test_s09_mirror_matches_source(self):
+        problems = validator.Problem()
+        validator.check_mirror(problems)
+        self.assertEqual([], list(problems), problems)
+
+    def test_s09_sync_detects_divergence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"
+            dst = Path(tmp) / "dst"
+            (src / "a").mkdir(parents=True)
+            (src / "a" / "SKILL.md").write_text("x", encoding="utf-8")
+            sync_skills.sync(src, dst)
+            self.assertEqual([], sync_skills.diff(src, dst))
+            (dst / "a" / "SKILL.md").write_text("y", encoding="utf-8")
+            self.assertTrue(any("内容不同" in p for p in sync_skills.diff(src, dst)))
+
+    def test_s10_ai_report_schema_is_valid(self):
+        problems = validator.Problem()
+        validator.check_output_schema(problems)
+        self.assertEqual([], list(problems), problems)
+
+    def test_policy_docs_exist(self):
+        for name in (
+            "risk-taxonomy.md",
+            "evidence-policy.md",
+            "confidence-policy.md",
+            "privacy-policy.md",
+            "runtime-prompt-policy.md",
+        ):
+            self.assertTrue((REPO_ROOT / "docs/ai-security" / name).is_file(), name)
+
+    def test_seven_skills_visible_in_mirror(self):
+        mirror = REPO_ROOT / ".claude/skills"
+        names = {p.parent.name for p in mirror.glob("*/SKILL.md")}
+        self.assertEqual(set(validator.REQUIRED_SKILLS), names)

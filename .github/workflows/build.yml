@@ -131,11 +131,12 @@ jobs:
         # 只跑纯逻辑单测（哈希/产物识别/报告契约/结论规则），不需要 GUI。
         run: python3 -m unittest tool/acceptance/test_run_acceptance.py -v
 
-      - name: Skills self-test (S01–S08)
-        # Skill 是给 AI Agent 读的「伪代码」：引用断链、分类漂移、伪造证据
-        # 放行都不会让 app 崩溃，却会让 Agent 给出错结论。所以单独设门禁。
+      - name: Skills self-test (S01–S10)
+        # Skill 是给 AI Agent 读的「伪代码」：引用断链、分类漂移、伪造证据、
+        # 镜像目录过期都不会让 app 崩溃，却会让 Agent 给出错结论。所以单独设门禁。
         run: |
           python3 tool/skills/validate_skills.py
+          python3 tool/skills/sync_skills.py --check
           python3 -m unittest tool/skills/test_skills.py -v
 
       - name: Compile the whole app (no platform toolchain needed)
