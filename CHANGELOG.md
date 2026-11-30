@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 3.1.0-rc.1 — AI Security Analyst（候选版）
+
+- 新增 AI 研判：证据包（脱敏、分批、稳定 id）→ 多 Provider（OpenAI / DeepSeek / Gemini / OpenAI 兼容）→ 引用与策略校验 → 六族结论。
+- 单包与「原包 vs 加固/重签包」两种入口；证据不足时由引擎拒绝，不交给模型发挥。
+- AI 设置（Key 只存内存）、结果视图、复制 JSON / 导出 Markdown；CLI 新增 `--ai` 系列选项。
+- 七个项目内置 Skill 与 `docs/ai-security/` 统一规范；`.claude/skills` 由同步脚本生成并在 CI 校验。
+
 ### AI 研判导出与 CLI（Stage 8，3.1.0）
 
 - CLI 新增 `--ai`、`--ai-provider`、`--ai-model`、`--ai-base-url`、`--ai-format`、`--ai-out`：与 GUI 共用同一套证据打包与编排。
