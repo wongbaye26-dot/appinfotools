@@ -102,7 +102,11 @@ class AndroidHeroCard extends StatelessWidget {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: icon != null
-                        ? RawImage(image: icon, fit: BoxFit.contain)
+                        ? RawImage(
+                            image: icon,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.high,
+                          )
                         : Center(
                             child: Icon(
                               Icons.android,

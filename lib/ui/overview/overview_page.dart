@@ -1626,7 +1626,13 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
                   size: double.infinity,
                 )
               : (apkInfo?.mainIconImage != null
-                  ? RawImage(image: apkInfo!.mainIconImage, fit: BoxFit.cover)
+                  ? RawImage(
+                      image: apkInfo!.mainIconImage,
+                      fit: BoxFit.cover,
+                      // 加固包常见 192px 图标被放大到 96pt@2x 以上；默认 low 会让
+                      // 边缘发硬/发糊，high 更接近系统启动器的观感。
+                      filterQuality: FilterQuality.high,
+                    )
                   : Center(
                       child: Icon(
                         Icons.android,
