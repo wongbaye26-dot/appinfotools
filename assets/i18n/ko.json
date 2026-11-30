@@ -1488,7 +1488,13 @@
       "security_highestSeverity": "최고 심각도",
       "security_findingCount": "발견 건수",
       "security_cryptoTheftLevel": "암호화폐 탈취 체인 등급",
-      "android_dexCount": "DEX 수"
+      "android_dexCount": "DEX 수",
+      "ios_signature_materials": "서명 자료",
+      "ios_signature_codeSignatureDir": "코드 서명 디렉터리",
+      "ios_signature_embeddedProvision": "내장 프로비저닝 프로파일",
+      "ios_signature_codeSignatureEntries": "코드 서명 항목 수",
+      "ios_profile_uuid": "프로비저닝 프로파일 식별자",
+      "ios_profile_expiration": "프로비저닝 프로파일 만료"
     },
     "go_analysis": "분석으로 이동",
     "kind_added": "추가",
@@ -1532,7 +1538,9 @@
       "android_thirdPartySdk": "서드파티 서비스 SDK",
       "ios_entitlements": "엔타이틀먼트",
       "security_findings": "일치한 보안 규칙",
-      "security_coverageGaps": "커버리지 공백"
+      "security_coverageGaps": "커버리지 공백",
+      "ios_teamIdentifiers": "팀 식별자",
+      "ios_certificates": "인증서 지문"
     },
     "slot_left": "왼쪽 패키지",
     "slot_right": "오른쪽 패키지",

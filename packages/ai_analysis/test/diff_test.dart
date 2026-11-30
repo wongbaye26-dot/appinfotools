@@ -244,4 +244,86 @@ void main() {
     );
     expect(result.overall.limitations, contains('sample_hardened'));
   });
+
+  _iosDiffTests();
+}
+
+void _iosDiffTests() {
+  test('iOS 重签名对比：平台落到 metadata，证书指纹作为集合差异', () async {
+    final base = DiffSubject(
+      fields: [
+        (
+          id: 'ios.profile.uuid',
+          value: const FieldValue<Object?>.extracted('AAAA',
+              source: FieldSource.builtinParser)
+        ),
+      ],
+      sets: {
+        'ios.certificates': const FieldValue<List<String>>.extracted(
+          ['aa11'],
+          source: FieldSource.builtinParser,
+        ),
+      },
+    );
+    final target = DiffSubject(
+      fields: [
+        (
+          id: 'ios.profile.uuid',
+          value: const FieldValue<Object?>.extracted('BBBB',
+              source: FieldSource.builtinParser)
+        ),
+      ],
+      sets: {
+        'ios.certificates': const FieldValue<List<String>>.extracted(
+          ['bb22'],
+          source: FieldSource.builtinParser,
+        ),
+      },
+    );
+    final diff = diffSubjects(base, target);
+    final builder = const DiffEvidenceBuilder();
+    final package = builder.packageOf(
+      diff,
+      baseArtifactId: 'sha256-old',
+      targetArtifactId: 'sha256-new',
+      platform: 'ios',
+      coverage: const AnalysisCoverage(entries: [
+        CoverageEntry(id: 'base:ios.codesign', status: CoverageStatus.covered),
+        CoverageEntry(
+            id: 'target:ios.codesign', status: CoverageStatus.covered),
+      ]),
+    );
+    expect(package.platform, 'ios');
+
+    final ids =
+        package.batches.expand((b) => b.items.map((i) => i.id)).toList();
+    expect(ids, contains('ev_diff_ios_certificates_added'));
+    expect(ids, contains('ev_diff_ios_profile_uuid_changed'));
+
+    final provider = _FakeProvider([
+      {
+        'families': [
+          {
+            'id': 'integrity_tampering',
+            'status': 'suspected',
+            'severity': 'MEDIUM',
+            'confidence': 'MEDIUM',
+            'evidenceIds': ['ev_diff_ios_certificates_added'],
+            'rationale': '证书指纹两侧不同，说明重签名。',
+            'gaps': const <String>[],
+          }
+        ]
+      }
+    ]);
+    final result = await AiAnalysisOrchestrator(
+      provider: provider,
+      mode: AiAnalysisMode.diff,
+      comparison: const AiComparison(
+        baseArtifactId: 'sha256-old',
+        targetArtifactId: 'sha256-new',
+      ),
+    ).analyze(package: package, engineVersion: '1.0.0', rulesVersion: '1');
+    expect(result.metadata.platform, 'ios');
+    expect(result.families.single.id, 'integrity_tampering');
+  });
 }

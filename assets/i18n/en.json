@@ -1620,7 +1620,13 @@
       "security_highestSeverity": "Highest severity",
       "security_findingCount": "Findings",
       "security_cryptoTheftLevel": "Crypto-theft chain level",
-      "android_dexCount": "DEX count"
+      "android_dexCount": "DEX count",
+      "ios_signature_materials": "Signature materials",
+      "ios_signature_codeSignatureDir": "Code signature directory",
+      "ios_signature_embeddedProvision": "Embedded provisioning profile",
+      "ios_signature_codeSignatureEntries": "Code signature entries",
+      "ios_profile_uuid": "Provisioning profile UUID",
+      "ios_profile_expiration": "Provisioning profile expiry"
     },
     "sets": {
       "android_permissions": "Permissions",
@@ -1641,7 +1647,9 @@
       "android_thirdPartySdk": "Third-party service SDKs",
       "ios_entitlements": "Entitlements",
       "security_findings": "Security rules hit",
-      "security_coverageGaps": "Coverage gaps"
+      "security_coverageGaps": "Coverage gaps",
+      "ios_teamIdentifiers": "Team identifiers",
+      "ios_certificates": "Certificates (SHA-256)"
     },
     "truncated_members": "{count} more not shown",
     "report_title": "Version comparison report",

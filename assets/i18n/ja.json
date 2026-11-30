@@ -1488,7 +1488,13 @@
       "security_highestSeverity": "最も高い重大度",
       "security_findingCount": "検出件数",
       "security_cryptoTheftLevel": "暗号資産窃取チェーンのレベル",
-      "android_dexCount": "DEX 数"
+      "android_dexCount": "DEX 数",
+      "ios_signature_materials": "署名素材",
+      "ios_signature_codeSignatureDir": "コード署名ディレクトリ",
+      "ios_signature_embeddedProvision": "埋め込みプロビジョニングプロファイル",
+      "ios_signature_codeSignatureEntries": "コード署名エントリ数",
+      "ios_profile_uuid": "プロビジョニングプロファイル識別子",
+      "ios_profile_expiration": "プロビジョニングプロファイルの有効期限"
     },
     "go_analysis": "分析へ移動",
     "kind_added": "追加",
@@ -1532,7 +1538,9 @@
       "android_thirdPartySdk": "サードパーティのサービス SDK",
       "ios_entitlements": "エンタイトルメント",
       "security_findings": "一致したセキュリティルール",
-      "security_coverageGaps": "カバレッジの不足"
+      "security_coverageGaps": "カバレッジの不足",
+      "ios_teamIdentifiers": "チーム識別子",
+      "ios_certificates": "証明書フィンガープリント"
     },
     "slot_left": "左のパッケージ",
     "slot_right": "右のパッケージ",

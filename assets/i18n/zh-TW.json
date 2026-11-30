@@ -1620,7 +1620,13 @@
       "security_highestSeverity": "最高風險等級",
       "security_findingCount": "發現筆數",
       "security_cryptoTheftLevel": "盜 U 證據鏈等級",
-      "android_dexCount": "DEX 數量"
+      "android_dexCount": "DEX 數量",
+      "ios_signature_materials": "簽名資料",
+      "ios_signature_codeSignatureDir": "程式碼簽名目錄",
+      "ios_signature_embeddedProvision": "內嵌描述檔",
+      "ios_signature_codeSignatureEntries": "程式碼簽名項目數",
+      "ios_profile_uuid": "描述檔識別碼",
+      "ios_profile_expiration": "描述檔到期時間"
     },
     "sets": {
       "android_permissions": "權限",
@@ -1641,7 +1647,9 @@
       "android_thirdPartySdk": "第三方服務類 SDK",
       "ios_entitlements": "授權項",
       "security_findings": "命中的安全規則",
-      "security_coverageGaps": "覆蓋缺口"
+      "security_coverageGaps": "覆蓋缺口",
+      "ios_teamIdentifiers": "開發團隊識別碼",
+      "ios_certificates": "憑證指紋"
     },
     "truncated_members": "還有 {count} 項未顯示",
     "report_title": "版本差異報告",

@@ -1,6 +1,7 @@
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_parser/apk_parser.dart' show AndroidComponent;
+import 'package:ipa_parser/ipa_parser.dart' show IosSignatureMaterials;
 
 /// 把一份 [PackageAnalysisResult] 适配成平台中立的 [DiffSubject]。
 ///
@@ -62,6 +63,10 @@ DiffSubject diffSubjectOf(PackageAnalysisResult result) {
         (id: 'ios.buildNumber', value: ios.buildNumber),
         (id: 'ios.minimumOSVersion', value: ios.minimumOSVersion),
         (id: 'ios.executableName', value: ios.executableName),
+        // 重签名对比必须能落回「签名材料到底读到了没有」：
+        // 材料缺失时记 unsupported，而不是 absent —— 否则会被读成
+        // 「这个包没有签名」，而真实原因常常是这次没解析到。
+        ..._iosSignatureFields(ios.signatureMaterials),
       ],
     ],
     sets: {
@@ -115,6 +120,16 @@ DiffSubject diffSubjectOf(PackageAnalysisResult result) {
           'ios.entitlements': _asFieldValue([
             for (final e in profile.entitlements) e.key,
           ]),
+        if (ios.signatureMaterials?.profile.value case final profile?)
+          'ios.teamIdentifiers': profile.teamIdentifiers,
+        if (ios.signatureMaterials?.certificateChain case final chain?)
+          'ios.certificates': FieldValue<List<String>>.extracted(
+            [
+              for (final cert in chain.certificates)
+                if (cert.sha256Fingerprint case final fp?) fp,
+            ],
+            source: FieldSource.builtinParser,
+          ),
       },
       // --- 网络端点：平台中立，单列成一级字段，因此这里也单列 ---
       // `NetworkFacts` 是复合结构而不是 `FieldValue`，这里按「读到了就是
@@ -415,4 +430,62 @@ FieldValue<int> _dexCountOf(AndroidPackageInfo android) {
     );
   }
   return FieldValue<int>.extracted(count, source: FieldSource.builtinParser);
+}
+
+/// iOS 签名相关的可比较字段。
+///
+/// 只放**能在两份包之间稳定对照**的事实：
+/// - `_CodeSignature` 目录/条目数/`embedded.mobileprovision` 是否存在；
+/// - 描述文件 UUID 与过期时间（重签名最直接的指纹）。
+///
+/// 不放「验证结论」：它是工具产物（需要一个受信任的 codesign），而差异页
+/// 比较的是文件事实。验证结论仍走 `signature.verdict` 那个平台中立字段。
+List<({String id, FieldValue<Object?> value})> _iosSignatureFields(
+  IosSignatureMaterials? materials,
+) {
+  if (materials == null) {
+    return const [
+      (
+        id: 'ios.signature.materials',
+        value: FieldValue<Object?>.unsupported(
+          diagnostic: 'signature materials were not read',
+        ),
+      ),
+    ];
+  }
+  return [
+    (
+      id: 'ios.signature.codeSignatureDir',
+      value: FieldValue<Object?>.extracted(
+        materials.hasCodeSignatureDirectory,
+        source: FieldSource.builtinParser,
+      ),
+    ),
+    (
+      id: 'ios.signature.embeddedProvision',
+      value: FieldValue<Object?>.extracted(
+        materials.hasEmbeddedProvision,
+        source: FieldSource.builtinParser,
+      ),
+    ),
+    (
+      id: 'ios.signature.codeSignatureEntries',
+      value: FieldValue<Object?>.extracted(
+        materials.codeSignatureEntries.length,
+        source: FieldSource.builtinParser,
+      ),
+    ),
+    if (materials.profile.value case final profile?) ...[
+      (id: 'ios.profile.uuid', value: profile.uuid),
+      (
+        id: 'ios.profile.expiration',
+        value: profile.expirationDate.value == null
+            ? const FieldValue<Object?>.absent()
+            : FieldValue<Object?>.extracted(
+                profile.expirationDate.value!.toUtc().toIso8601String(),
+                source: profile.expirationDate.source,
+              ),
+      ),
+    ],
+  ];
 }

@@ -32,6 +32,7 @@ class DiffEvidenceBuilder {
     required String baseArtifactId,
     required String targetArtifactId,
     required AnalysisCoverage coverage,
+    String platform = 'android',
     bool targetHardened = false,
     bool targetEncrypted = false,
   }) {
@@ -42,7 +43,7 @@ class DiffEvidenceBuilder {
     );
     return const EvidencePackageBuilder().packCandidates(
       artifactId: 'diff:$baseArtifactId->$targetArtifactId',
-      platform: 'android',
+      platform: platform,
       coverage: coverage,
       candidates: items,
       hardened: targetHardened,

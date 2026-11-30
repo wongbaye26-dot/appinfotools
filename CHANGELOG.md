@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### iOS 重签名对比（3.1.0 Stage 6）
+
+- 差异模型补 iOS 签名字段：CodeSignature 目录/条目数、embedded.mobileprovision、
+  描述文件 UUID/过期时间、Team 标识、证书 SHA-256 集合。
+- 签名材料未读取时记 `unsupported`（不是 `absent`）：不能把「没读到」读成「没有签名」。
+- `DiffEvidenceBuilder.packageOf` 支持 `platform` 参数，iOS 对比的 metadata 落到 `ios`。
+- 7 条对比单测（含 iOS 证书指纹变化 → integrity_tampering 引用校验）。
+
 ### 双包对比研判（3.1.0 Stage 5）
 
 - `DiffEvidenceBuilder`：把引擎的 `PackageDiff` 折成带方向的证据（集合按维度聚合、
