@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:apk_info_tool/config.dart';
@@ -17,6 +18,7 @@ import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/vulnerability_store.dart';
 import 'package:analysis_model/analysis_model.dart'
     show CustomRule, CustomRuleException, ScanStage;
+import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
 import 'package:apk_info_tool/utils/custom_rules_file.dart';
 import 'package:apk_info_tool/widgets/custom_rule_editor.dart';
 import 'package:apk_info_tool/utils/file_association.dart';
@@ -50,7 +52,7 @@ class SettingPage extends ConsumerStatefulWidget {
 class _SettingPageState extends ConsumerState<SettingPage> {
   final _maxLinesController = TextEditingController();
   final _settingsScroll = ScrollController();
-  final _sectionKeys = List.generate(8, (_) => GlobalKey());
+  final _sectionKeys = List.generate(9, (_) => GlobalKey());
   int _activeSection = 0;
 
   List<ScanProfileBundle> _profiles = const [];
@@ -94,6 +96,12 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   /// 列出来是为了回答「iOS 签名验证为什么不可用」。
   String? _codesignPath;
 
+  /// AI 研判的 Provider 配置。Key 不在配置里（见 [AiSessionCredentials]）。
+  AiProviderKind _aiKind = AiProviderKind.deepseek;
+  final _aiBaseUrl = TextEditingController();
+  final _aiModel = TextEditingController();
+  final _aiKey = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -107,6 +115,11 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     // 在 widget 测试里留下未完成的 Timer。Java 的探测跟着配置走，放在
     // `_buildEnvironmentSection` 里（`JavaRuntime.detect` 自己带缓存）。
     _codesignPath = IosCodeSignAnalyzer.findCodesignPath();
+    final ai = AiProviderSettings.load();
+    _aiKind = ai.kind;
+    _aiBaseUrl.text = ai.baseUrl;
+    _aiModel.text = ai.model;
+    _aiKey.text = AiSessionCredentials.instance.read(ai.kind.id) ?? '';
   }
 
   /// 盘点缓存占用。
@@ -1849,6 +1862,147 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     );
   }
 
+  /// AI 研判配置：Provider 端点、模型与会话 Key。
+  ///
+  /// Key 不落盘（见 [AiSessionCredentials]），所以这一节把「只存内存」写在
+  /// 输入框下面而不是藏进 tooltip —— 用户重启后要重新输入，提前知道比事后
+  /// 再猜好。
+  Widget _buildAiSection() {
+    final d = AiProviderDefaults.of(_aiKind);
+    Widget field(String value, TextEditingController controller,
+        {bool obscure = false, String? hint}) {
+      return TextField(
+        controller: controller,
+        obscureText: obscure,
+        style: const TextStyle(fontSize: 12),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: hint,
+          hintStyle: const TextStyle(fontSize: 11),
+          border: const OutlineInputBorder(),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        ),
+      );
+    }
+
+    return _V4SetCard(
+      title: t.settings.ai_title,
+      icon: Icons.auto_awesome_outlined,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t.settings.ai_provider,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  DropdownButton<AiProviderKind>(
+                    value: _aiKind,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final kind in AiProviderKind.values)
+                        DropdownMenuItem(
+                          value: kind,
+                          child: Text(
+                            switch (kind) {
+                              AiProviderKind.openai =>
+                                t.settings.ai_kind_openai,
+                              AiProviderKind.deepseek =>
+                                t.settings.ai_kind_deepseek,
+                              AiProviderKind.gemini =>
+                                t.settings.ai_kind_gemini,
+                              AiProviderKind.compatible =>
+                                t.settings.ai_kind_compatible,
+                            },
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                    ],
+                    onChanged: (kind) {
+                      if (kind == null) return;
+                      setState(() {
+                        _aiKind = kind;
+                        // 换服务商就换成它的默认端点/模型；用户改过的值不保留，
+                        // 因为把 OpenAI 的模型名发给 Gemini 只会得到 400。
+                        final defaults = AiProviderDefaults.of(kind);
+                        _aiBaseUrl.text = defaults.baseUrl;
+                        _aiModel.text = defaults.model;
+                        _aiKey.text =
+                            AiSessionCredentials.instance.read(kind.id) ?? '';
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(t.settings.ai_base_url,
+                  style: const TextStyle(fontSize: 11)),
+              const SizedBox(height: 4),
+              field(d.baseUrl, _aiBaseUrl, hint: d.baseUrl),
+              const SizedBox(height: 8),
+              Text(t.settings.ai_model, style: const TextStyle(fontSize: 11)),
+              const SizedBox(height: 4),
+              field(d.model, _aiModel, hint: d.model),
+              const SizedBox(height: 8),
+              Text(t.settings.ai_key, style: const TextStyle(fontSize: 11)),
+              const SizedBox(height: 4),
+              field('', _aiKey, obscure: true, hint: 'sk-…'),
+              const SizedBox(height: 6),
+              Text(
+                t.settings.ai_key_hint,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.5,
+                  color: Theme.of(context).hintColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.tonal(
+                  onPressed: _saveAiSettings,
+                  child: Text(t.settings.ai_apply,
+                      style: const TextStyle(fontSize: 12)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 保存 AI 配置：端点/模型进 SharedPreferences，Key 只进内存。
+  Future<void> _saveAiSettings() async {
+    final settings = AiProviderSettings(
+      kind: _aiKind,
+      baseUrl: _aiBaseUrl.text.trim().isEmpty
+          ? AiProviderDefaults.of(_aiKind).baseUrl
+          : _aiBaseUrl.text.trim(),
+      model: _aiModel.text.trim().isEmpty
+          ? AiProviderDefaults.of(_aiKind).model
+          : _aiModel.text.trim(),
+    );
+    await Config.aiProviderJson.updateValue(jsonEncode(settings.toJson()));
+    final key = _aiKey.text.trim();
+    if (key.isEmpty) {
+      AiSessionCredentials.instance.clear(settings.kind.id);
+    } else {
+      AiSessionCredentials.instance.put(settings.kind.id, key);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t.settings.ai_applied)),
+    );
+  }
+
   Widget _buildAboutSection() {
     final theme = Theme.of(context);
     return _V4SetCard(
@@ -2099,7 +2253,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   }
 
   /// 导航项到卡片索引的映射：四个分组分别落在 [外观, 工具路径, 诊断, 关于]。
-  static const List<int> _navTargets = <int>[0, 2, 3, 5];
+  static const List<int> _navTargets = <int>[0, 2, 3, 8];
 
   void _jumpToSection(int index) {
     if (index < 0 || index >= _navTargets.length) return;
@@ -2179,14 +2333,22 @@ class _SettingPageState extends ConsumerState<SettingPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < labels.length; i++)
-          _buildNavItem(i, labels[i], icons[i]),
+          _buildNavItem(
+            i,
+            labels[i],
+            icons[i],
+            // 关于是信息对话框，不是文档里的一个段落：点它直接打开，
+            // 而不是把用户滚到页面底部再让他点一次卡片标题。
+            onTap: i == labels.length - 1 ? _showAboutDialog : null,
+          ),
         const SizedBox(height: 16),
         _buildPrivacyNote(),
       ],
     );
   }
 
-  Widget _buildNavItem(int index, String label, IconData icon) {
+  Widget _buildNavItem(int index, String label, IconData icon,
+      {VoidCallback? onTap}) {
     final theme = Theme.of(context);
     final selected = _activeSection == index;
     final color = selected
@@ -2201,7 +2363,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           borderRadius: BorderRadius.circular(9),
-          onTap: () => _jumpToSection(index),
+          onTap: onTap ?? () => _jumpToSection(index),
           child: SizedBox(
             height: 34,
             child: Padding(
@@ -2290,6 +2452,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
       _buildPrivacySection(),
       _buildRulesSection(),
       _buildProfileSection(),
+      _buildAiSection(),
       _buildAboutSection(),
     ];
     if (width < 680) {

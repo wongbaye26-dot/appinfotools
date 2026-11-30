@@ -67,6 +67,9 @@ import 'package:apk_info_tool/widgets/android_signature_panel.dart';
 import 'package:apk_info_tool/widgets/vulnerability_panel.dart';
 import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
+import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
+import 'package:apk_info_tool/utils/ai_analysis_service.dart';
+import 'package:apk_info_tool/widgets/ai_analysis_dialog.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_ats_card.dart';
@@ -1844,6 +1847,25 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     }
   }
 
+  /// 对当前解析结果跑一次 AI 研判。
+  ///
+  /// Key 只从内存取：设置页没保存过就打开提示对话框，而不是弹「请输入 Key」
+  /// 让用户在这里临时输入 —— 临时输入会被当成已配置，下次重启又消失。
+  Future<void> _runAiAnalysis(FileState fileState) async {
+    final analysis = fileState.analysis;
+    if (analysis == null) return;
+    final settings = AiProviderSettings.load();
+    final key = AiSessionCredentials.instance.read(settings.kind.id);
+    final configured = (key ?? '').trim().isNotEmpty;
+    final service = AiAnalysisService(settings: settings, apiKey: key);
+    await showAiAnalysisDialog(
+      context,
+      title: t.ai.title,
+      configured: configured && service.isConfigured,
+      run: () => service.analyzeSingle(analysis),
+    );
+  }
+
   List<Widget> _buildActions(FileState fileState) {
     return [
       IconButton(
@@ -1854,6 +1876,12 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           onPressed: () async {
             openFilePicker();
           }),
+      IconButton(
+          icon: const Icon(Icons.auto_awesome_outlined),
+          tooltip: t.ai.run,
+          onPressed: fileState.analysis == null
+              ? null
+              : () => _runAiAnalysis(fileState)),
       IconButton(
           // 「重新解析」曾经是放大镜（`Icons.search`）—— 那是「查找」的语义，
           // 而这里做的是把当前文件重新走一遍解析流水线。

@@ -2,14 +2,17 @@ import 'dart:ui' as ui;
 
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/models/analysis/package_diff_adapter.dart';
 import 'package:apk_info_tool/providers/info_page_provider.dart';
 import 'package:apk_info_tool/providers/parsed_file_cache.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:apk_info_tool/ui/shell/shell_navigation.dart';
+import 'package:apk_info_tool/utils/ai_analysis_service.dart';
 import 'package:apk_info_tool/utils/diff_labels.dart';
 import 'package:apk_info_tool/utils/format.dart';
+import 'package:apk_info_tool/widgets/ai_analysis_dialog.dart';
 import 'package:apk_info_tool/widgets/export_diff_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_icon_preview.dart';
 import 'package:apk_info_tool/widgets/package_icon_metrics.dart';
@@ -108,6 +111,7 @@ class _DiffPageState extends ConsumerState<DiffPage> {
             }),
             onExport:
                 pair == null ? null : () => _export(pair.left, pair.right),
+            onAi: pair == null ? null : () => _runAi(pair),
           ),
           const SizedBox(height: 16),
           if (paths.length < 2)
@@ -123,6 +127,25 @@ class _DiffPageState extends ConsumerState<DiffPage> {
   }
 
   /// 两侧都选好、同平台、且不是同一个包时，返回那一对分析结果。
+  /// 对比研判：两侧都已有分析结果时才能发起。
+  Future<void> _runAi(
+      ({PackageAnalysisResult left, PackageAnalysisResult right}) pair) async {
+    final settings = AiProviderSettings.load();
+    final key = AiSessionCredentials.instance.read(settings.kind.id);
+    final service = AiAnalysisService(settings: settings, apiKey: key);
+    final diff = diffOf(pair.left, pair.right);
+    await showAiAnalysisDialog(
+      context,
+      title: t.ai.title,
+      configured: service.isConfigured,
+      run: () => service.analyzeDiff(
+        base: pair.left,
+        target: pair.right,
+        diff: diff,
+      ),
+    );
+  }
+
   ({PackageAnalysisResult left, PackageAnalysisResult right})? _comparablePair(
     Map<String, FileState> cache,
     String? leftPath,
@@ -570,8 +593,13 @@ class _DiffPageState extends ConsumerState<DiffPage> {
 class _PageHead extends StatelessWidget {
   final VoidCallback onReselect;
   final VoidCallback? onExport;
+  final VoidCallback? onAi;
 
-  const _PageHead({required this.onReselect, required this.onExport});
+  const _PageHead({
+    required this.onReselect,
+    required this.onExport,
+    this.onAi,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -650,6 +678,28 @@ class _PageHead extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (onAi != null) ...[
+                OutlinedButton.icon(
+                  onPressed: onAi,
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 15),
+                  label: Text(t.ai.run),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    foregroundColor: pal.ink2,
+                    side: BorderSide(color: pal.line),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    textStyle: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               OutlinedButton.icon(
                 onPressed: onReselect,
                 icon: const Icon(Icons.refresh_rounded, size: 15),

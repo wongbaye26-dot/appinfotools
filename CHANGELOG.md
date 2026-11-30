@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### AI 研判界面（Stage 7，3.1.0）
+
+- 设置页新增「AI 研判」分节：OpenAI / DeepSeek / Gemini / OpenAI 兼容端点的端点、模型与 API Key。
+- Key 只保存在内存中（重启后需重新输入），不写磁盘、不进报告。
+- 分析页与对比页新增「AI 研判」入口；结果展示总体结论、六个风险族、严重度/置信度、证据引用、缺口与覆盖限制。
+- 证据不足时由引擎拒绝并说明原因，不交给模型自由发挥。
+
 ### iOS 重签名对比（3.1.0 Stage 6）
 
 - 差异模型补 iOS 签名字段：CodeSignature 目录/条目数、embedded.mobileprovision、
