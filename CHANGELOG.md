@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### 动态库能力分析（越权 / 盗 U）
+
+- 注入式 `.dylib` 现在会生成**逐文件能力画像**：剪贴板、Keychain、网络、
+  截图、WebView 注入、Hook、加密原语、设备指纹、代理探测、钱包 SDK、
+  写死链上地址，以及安装名与磁盘文件名不一致（换名再签）。
+- 该画像作为 `dylib:<path>` 证据进入 AI 证据包（优先于预算），模型能回答
+  「这个库自己有什么原语、能不能外带」，而不是只知道「包里有动态库」。
+- 修复：根目录 dylib 原先排在 24 个框架之后，32 MiB 保留预算耗尽后**根本
+  没被扫描**（实测 `qbkstregiv.dylib` 显示 NOT scanned）。现在先扫根目录
+  dylib，再扫框架。
+- `IOS-DYLIB-CRYPTO-CAPABILITY` 只在「钱包原语 + 外带通道」同现时产出，
+  证据定位到具体 dylib 与命中符号；单独出现设备指纹/Keychain/上报域名
+  不升级为盗 U。
+
 ### AI 报告中文化
 
 - Markdown 报告新增 `--ai-lang zh|en`（CLI 默认 zh；GUI 跟随界面语言）：

@@ -5,6 +5,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'ios_call_sites.dart';
 import 'ios_crypto_audit.dart';
 import 'ios_crypto_theft_chain.dart';
+import 'ios_dylib_capability.dart';
 import 'ios_unicode_phrases.dart';
 import 'ios_strings_unicode.dart';
 import 'ios_jailbreak_audit.dart';
@@ -815,6 +816,23 @@ class IosPrivacyAudit {
     if (truncated) phraseSignals.noteTruncation();
 
     findings.addAll(buildIosCryptoFindings(cryptoSignals));
+    // 动态库的**逐文件**能力画像。上面的 cryptoSignals 是包级聚合，只知道
+    // 「哪个文件出现过某个字面量」；而用户真正要问的是「这个注入的 dylib
+    // 自己能不能读剪贴板、能不能联网、有没有写死地址」。按文件归因后才能
+    // 把证据钉到 `qbkstregiv.dylib` 这一层，而不是笼统地说「包里出现了」。
+    final dylibProfiles = <IosDylibProfile>[];
+    for (final nested in nestedExecutables) {
+      final isDylib = nested.kind == IosBundleKind.dylib ||
+          nested.path.toLowerCase().endsWith('.dylib');
+      if (!isDylib) continue;
+      final bytes = nested.bytes;
+      // 没保留字节的情况由「未扫描」的覆盖率与诊断说明，不在这里猜能力。
+      if (bytes == null || bytes.isEmpty) continue;
+      dylibProfiles.add(
+        IosDylibScanner.scan(path: nested.path, bytes: bytes),
+      );
+    }
+    findings.addAll(IosDylibScanner.findings(dylibProfiles));
     findings.addAll(buildIosUnicodePhraseFindings(phraseSignals));
     if (stringsFiles.isNotEmpty) {
       findings.addAll(buildIosStringsUnicodePhraseFindings(

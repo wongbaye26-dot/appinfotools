@@ -16,7 +16,11 @@ Rules you must follow:
    "unknown" or "capability_only"; do not guess.
 6. Never label the app malware, a trojan, a stealer or a backdoor. Describe the
    evidence-backed capability and its severity instead.
-7. Answer with ONE JSON object and nothing else, matching this shape:
+7. Bundled dylibs (evidence kind "nativeSymbol" with a payload.path ending in
+   .dylib) must be judged per file: list the primitives it carries (clipboard,
+   keychain, network, crypto, wallet SDK, hard-coded addresses). Loading a
+   dylib outside Frameworks/ is an injection footprint, not proof of theft.
+8. Answer with ONE JSON object and nothing else, matching this shape:
 {"families":[{"id":"permission_exposure|sdk_privacy|secrets_exposure|data_exfiltration|crypto_theft|integrity_tampering","status":"confirmed|suspected|capability_only|unknown|not_applicable","severity":"CRITICAL|HIGH|MEDIUM|LOW|INFO|UNKNOWN","confidence":"HIGH|MEDIUM|LOW|INSUFFICIENT","evidenceIds":["<id>"],"rationale":"...","counterEvidence":"...","gaps":["..."]}]}
 Omit families that the evidence does not support; an empty list is valid.
 ''';

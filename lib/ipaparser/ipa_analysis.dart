@@ -315,8 +315,59 @@ class IpaAnalysisReader {
     final result = <IosNestedBinary>[];
     var retainedBytes = 0;
     var droppedForBudget = 0;
+    var bundleParsed = 0;
+    // 主应用根目录下的独立 `.dylib`：正常 App 的动态库在 Frameworks/ 下，
+    // 根目录的 dylib 是注入/重打包典型布局；它不是 bundle，但必须参与安全
+    // 扫描（字符串/选择子/原生符号），否则只能看到“布局异常”看不到内容。
+    const maxRootDylibs = 32;
+    final rootDylibEntries = <ArchiveFile>[];
+    final prefix = '${mainApp.path}/';
+    for (final file in archive.files) {
+      if (file.isDirectory || !file.name.startsWith(prefix)) continue;
+      final rest = file.name.substring(prefix.length);
+      if (rest.isEmpty || rest.contains('/')) continue;
+      if (!rest.toLowerCase().endsWith('.dylib')) continue;
+      rootDylibEntries.add(file);
+    }
+    rootDylibEntries.sort((a, b) => a.name.compareTo(b.name));
+    for (final file in rootDylibEntries.take(maxRootDylibs)) {
+      final bytes = _readEntry(archive, file.name, maxMachOBytes, ledger);
+      if (bytes == null) {
+        result.add(IosNestedBinary(
+          bundlePath: mainApp.path,
+          kind: IosBundleKind.dylib,
+          path: file.name,
+          failure: 'entry missing or too large',
+        ));
+        continue;
+      }
+      final macho = MachOParser.parse(bytes);
+      final retain = retainedBytes + bytes.length <= maxNestedRetainedBytes;
+      if (retain) {
+        retainedBytes += bytes.length;
+      } else {
+        droppedForBudget++;
+      }
+      result.add(IosNestedBinary(
+        bundlePath: mainApp.path,
+        kind: IosBundleKind.dylib,
+        path: file.name,
+        macho: macho.isMachO ? macho : null,
+        failure: macho.isMachO
+            ? null
+            : (macho.diagnostics.isEmpty
+                ? 'not a Mach-O'
+                : macho.diagnostics.first.message),
+        bytes: retain ? bytes : null,
+        bytesFailure: retain
+            ? null
+            : 'bytes not retained (nested budget of '
+                '${maxNestedRetainedBytes ~/ (1024 * 1024)} MiB reached)',
+      ));
+    }
+
     for (final bundle in candidates) {
-      if (result.length >= maxNestedBinaries) {
+      if (bundleParsed >= maxNestedBinaries) {
         // **不许静默截断。** 用户看到一份 24 条的清单，会以为这个包只有
         // 24 个框架 —— 而实测的真实样本有 27 个。截断了就要说出来，
         // 否则清单看起来是完整的。
@@ -382,55 +433,7 @@ class IpaAnalysisReader {
         bundleIdentifier: info.bundleIdentifier.value,
         shortVersion: info.shortVersionString.value,
       ));
-    }
-    // 主应用根目录下的独立 `.dylib`：正常 App 的动态库在 Frameworks/ 下，
-    // 根目录的 dylib 是注入/重打包典型布局；它不是 bundle，但必须参与安全
-    // 扫描（字符串/选择子/原生符号），否则只能看到“布局异常”看不到内容。
-    const maxRootDylibs = 32;
-    final rootDylibEntries = <ArchiveFile>[];
-    final prefix = '${mainApp.path}/';
-    for (final file in archive.files) {
-      if (file.isDirectory || !file.name.startsWith(prefix)) continue;
-      final rest = file.name.substring(prefix.length);
-      if (rest.isEmpty || rest.contains('/')) continue;
-      if (!rest.toLowerCase().endsWith('.dylib')) continue;
-      rootDylibEntries.add(file);
-    }
-    rootDylibEntries.sort((a, b) => a.name.compareTo(b.name));
-    for (final file in rootDylibEntries.take(maxRootDylibs)) {
-      final bytes = _readEntry(archive, file.name, maxMachOBytes, ledger);
-      if (bytes == null) {
-        result.add(IosNestedBinary(
-          bundlePath: mainApp.path,
-          kind: IosBundleKind.dylib,
-          path: file.name,
-          failure: 'entry missing or too large',
-        ));
-        continue;
-      }
-      final macho = MachOParser.parse(bytes);
-      final retain = retainedBytes + bytes.length <= maxNestedRetainedBytes;
-      if (retain) {
-        retainedBytes += bytes.length;
-      } else {
-        droppedForBudget++;
-      }
-      result.add(IosNestedBinary(
-        bundlePath: mainApp.path,
-        kind: IosBundleKind.dylib,
-        path: file.name,
-        macho: macho.isMachO ? macho : null,
-        failure: macho.isMachO
-            ? null
-            : (macho.diagnostics.isEmpty
-                ? 'not a Mach-O'
-                : macho.diagnostics.first.message),
-        bytes: retain ? bytes : null,
-        bytesFailure: retain
-            ? null
-            : 'bytes not retained (nested budget of '
-                '${maxNestedRetainedBytes ~/ (1024 * 1024)} MiB reached)',
-      ));
+      bundleParsed++;
     }
     if (rootDylibEntries.length > maxRootDylibs) {
       diagnostics.add(AnalysisDiagnostic.info(

@@ -92,6 +92,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as path;
 
+import '../utils/dylib_evidence.dart';
+
 class APKInfoPage extends ConsumerStatefulWidget implements PageBase {
   const APKInfoPage({super.key});
 
@@ -1862,7 +1864,12 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       context,
       title: t.ai.title,
       configured: configured && service.isConfigured,
-      run: () => service.analyzeSingle(analysis),
+      run: () => service.analyzeSingle(
+        analysis,
+        // 注入式 dylib 的能力画像：让模型看到「这个库自己有什么原语」，
+        // 而不是只看到包级发现。
+        extraItems: buildDylibEvidence(fileState.ipaAnalysis),
+      ),
     );
   }
 

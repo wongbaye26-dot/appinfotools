@@ -40,6 +40,7 @@ class AiAnalysisService {
   Future<AiAnalysisResult> analyzeSingle(
     PackageAnalysisResult result, {
     List<SecretMatch> secrets = const [],
+    Iterable<EvidenceItem> extraItems = const [],
   }) async {
     final provider = _requireProvider();
     final security = result.security;
@@ -55,6 +56,7 @@ class AiAnalysisService {
       secrets: secrets,
       artifacts: artifacts,
       hardened: result.android?.hardeningHints.isNotEmpty ?? false,
+      extraItems: extraItems,
     );
     return AiAnalysisOrchestrator(
       provider: provider,

@@ -36,9 +36,19 @@ class EvidencePackageBuilder {
     List<ArtifactEntry> artifacts = const [],
     bool hardened = false,
     bool encrypted = false,
+
+    /// 调用方已经整理好的证据（例如 iOS 注入动态库的能力画像）。
+    ///
+    /// 单独开这个口子，而不是把 dylib 扫描塞进 `security.findings`：能力
+    /// 画像要的是「这个文件有什么原语」，不是一条定性结论；把它做成发现项
+    /// 会让「没有钱包原语」这种阴性事实从证据里消失，模型就只能猜。
+    Iterable<EvidenceItem> extraItems = const [],
     DateTime? now,
   }) {
     final candidates = <EvidenceItem>[
+      // 调用方显式给的证据优先：动态库能力画像这类条目只有一两条，
+      // 放到最后会被预算裁掉——而它恰好是「这个库能做什么」的唯一直答。
+      ...extraItems,
       ..._fromSecrets(secrets),
       if (security != null) ..._fromFindings(security),
       if (security?.network != null) ..._fromNetwork(security!.network),
