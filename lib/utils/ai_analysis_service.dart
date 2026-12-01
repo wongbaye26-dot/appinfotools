@@ -3,6 +3,8 @@ import 'package:ai_evidence/ai_evidence.dart';
 import 'package:ai_provider/ai_provider.dart';
 import 'package:analysis_model/analysis_model.dart';
 
+import 'package:apk_info_tool/gen/strings.g.dart';
+
 import '../models/ai/ai_provider_settings.dart';
 import '../models/analysis/package_analysis_result.dart';
 
@@ -12,6 +14,13 @@ import '../models/analysis/package_analysis_result.dart';
 /// `packages/ai_analysis` 里 —— 界面层不再复制一套规则，否则 GUI 与
 /// CLI/测试会给出不同结论。
 class AiAnalysisService {
+  /// 当前界面语言 → 报告语言。`zh-HK`/`zh-TW` 也走简体，因为模型侧
+  /// 只接受「中文」这一档；界面文案本身仍按地区显示。
+  static String get _reportLanguage {
+    final code = LocaleSettings.currentLocale.languageCode;
+    return code == 'zh' ? 'zh-Hans' : 'en';
+  }
+
   AiAnalysisService({
     required this.settings,
     required this.apiKey,
@@ -47,7 +56,11 @@ class AiAnalysisService {
       artifacts: artifacts,
       hardened: result.android?.hardeningHints.isNotEmpty ?? false,
     );
-    return AiAnalysisOrchestrator(provider: provider).analyze(
+    return AiAnalysisOrchestrator(
+      provider: provider,
+      // 报告语言跟随界面语言：中文界面产出中文 rationale/报告，英文界面保持英文。
+      language: _reportLanguage,
+    ).analyze(
       package: package,
       engineVersion: security?.engineVersion ?? 'unknown',
       rulesVersion: security?.rulesVersion ?? 'unknown',
@@ -75,6 +88,7 @@ class AiAnalysisService {
     );
     return AiAnalysisOrchestrator(
       provider: provider,
+      language: _reportLanguage,
       mode: AiAnalysisMode.diff,
       comparison: AiComparison(
         baseArtifactId: baseId,

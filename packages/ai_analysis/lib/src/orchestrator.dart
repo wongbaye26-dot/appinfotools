@@ -14,6 +14,7 @@ class AiAnalysisOrchestrator {
     this.maxBatches = 6,
     this.mode = AiAnalysisMode.singlePackage,
     this.comparison,
+    this.language = 'zh-Hans',
   });
 
   final AiProvider provider;
@@ -22,6 +23,10 @@ class AiAnalysisOrchestrator {
 
   /// 对比模式下的两侧标识（`mode == singlePackage` 时必须为 null）。
   final AiComparison? comparison;
+
+  /// 自然语言字段的产出语言。只影响 rationale / counterEvidence / gaps；
+  /// 契约里的 id 与枚举永远是英文。
+  final String language;
 
   static const _familyIds = {
     'permission_exposure',
@@ -136,8 +141,13 @@ class AiAnalysisOrchestrator {
             jsonMode: true,
             messages: [
               AiMessage(AiRole.system, _systemPrompt),
-              AiMessage(AiRole.user,
-                  buildAiAnalysisUserPrompt(renderEvidencePrompt(batch))),
+              AiMessage(
+                AiRole.user,
+                buildAiAnalysisUserPrompt(
+                  renderEvidencePrompt(batch),
+                  language: language,
+                ),
+              ),
             ],
           ),
         );
@@ -187,6 +197,20 @@ class AiAnalysisOrchestrator {
               _statusRank(next) > _statusRank(current) ? next : current,
         );
 
+    // 报告要能列出「引用了哪些证据」，而模型只回 id。
+    // 这里把已发送批次的条目摊平成索引（去重），供 Markdown 附录使用。
+    final evidenceRefs = <String, AiEvidenceRef>{};
+    for (final batch in batches) {
+      for (final item in batch.items) {
+        evidenceRefs[item.id] = AiEvidenceRef(
+          id: item.id,
+          kind: item.kind.name,
+          summary: item.summary,
+          artifactId: item.artifactId,
+        );
+      }
+    }
+
     return AiAnalysisResult(
       metadata: metadata,
       coverage: coverage,
@@ -203,6 +227,7 @@ class AiAnalysisOrchestrator {
       promptTokens: promptTokens,
       completionTokens: completionTokens,
       comparison: comparison,
+      evidence: evidenceRefs.values.toList(),
     );
   }
 

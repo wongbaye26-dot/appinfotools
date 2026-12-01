@@ -241,7 +241,14 @@ class _ExportBar extends StatelessWidget {
               allowedExtensions: const ['md'],
             );
             if (path == null) return;
-            await File(path).writeAsString(AiReportText.markdown(result));
+            await File(path).writeAsString(
+              AiReportText.markdown(
+                result,
+                language: LocaleSettings.currentLocale.languageCode == 'zh'
+                    ? 'zh-Hans'
+                    : 'en',
+              ),
+            );
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(t.ai.exported(path: path))),

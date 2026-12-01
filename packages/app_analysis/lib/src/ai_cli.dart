@@ -171,11 +171,15 @@ class AiCli {
     AnalysisOutcome outcome, {
     required AiProvider provider,
     String format = 'json',
+    String language = 'zh-Hans',
   }) async {
     final json = outcome.json;
     final evidence = buildEvidence(json);
     final artifact = (json['inputArtifact'] as Map?)?.cast<String, dynamic>();
-    final orchestrator = AiAnalysisOrchestrator(provider: provider);
+    final orchestrator = AiAnalysisOrchestrator(
+      provider: provider,
+      language: language,
+    );
     final result = await orchestrator.analyze(
       package: evidence,
       engineVersion:
@@ -187,7 +191,7 @@ class AiCli {
     assert(result.metadata.packageId == evidence.artifactId);
     assert(artifact == null || artifact['fileName'] != null);
     return format == 'markdown'
-        ? AiReportText.markdown(result)
+        ? AiReportText.markdown(result, language: language)
         : AiReportText.json(result);
   }
 

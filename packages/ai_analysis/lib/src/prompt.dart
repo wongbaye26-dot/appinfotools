@@ -21,11 +21,30 @@ Rules you must follow:
 Omit families that the evidence does not support; an empty list is valid.
 ''';
 
-String buildAiAnalysisUserPrompt(String evidencePrompt) => '''
+/// 用户消息：证据包 + 输出约束。
+///
+/// `language` 只影响**自然语言字段**（rationale / counterEvidence / gaps 与
+/// 摘要），不改 id、枚举与 JSON 键 —— 那些是契约，翻译会让下游校验失败。
+String buildAiAnalysisUserPrompt(
+  String evidencePrompt, {
+  String language = 'zh-Hans',
+}) {
+  final languageRule = language.toLowerCase().startsWith('zh')
+      ? '''
+用简体中文写 rationale、counterEvidence、gaps 这三个自然语言字段。
+证据 id、status/severity/confidence 枚举值、JSON 键名必须保持原样，不要翻译。
+'''
+      : '''
+Write rationale, counterEvidence and gaps in English.
+Keep evidence ids, status/severity/confidence values and JSON keys unchanged.
+''';
+  return '''
 $evidencePrompt
 
+$languageRule
 Return the JSON object described in the system message.
 ''';
+}
 
 /// 双包对比的系统提示。
 ///

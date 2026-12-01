@@ -44,6 +44,29 @@ class AiFamilyAssessment {
       };
 }
 
+/// 一条被发送给模型的证据引用。只存渲染报告需要的字段：
+/// 完整 payload 可能含脱敏后的密钥摘要，报告里不该出现。
+class AiEvidenceRef {
+  const AiEvidenceRef({
+    required this.id,
+    required this.kind,
+    required this.summary,
+    this.artifactId,
+  });
+
+  final String id;
+  final String kind;
+  final String summary;
+  final String? artifactId;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'kind': kind,
+        'summary': summary,
+        if (artifactId != null) 'artifactId': artifactId,
+      };
+}
+
 class AiAnalysisMetadata {
   const AiAnalysisMetadata({
     required this.packageId,
@@ -147,6 +170,7 @@ class AiAnalysisResult {
     this.promptTokens,
     this.completionTokens,
     this.comparison,
+    this.evidence = const [],
   });
 
   final AiAnalysisMetadata metadata;
@@ -161,6 +185,9 @@ class AiAnalysisResult {
 
   /// 对比模式下两侧的标识（单包模式为 null）。
   final AiComparison? comparison;
+
+  /// 本次实际发送给模型的证据（去重）。报告里的证据附录来自这里。
+  final List<AiEvidenceRef> evidence;
 
   bool get refused => refusal != null;
 
@@ -184,6 +211,8 @@ class AiAnalysisResult {
         ...toJson(),
         if (refusal != null) 'refusal': refusal!.toJson(),
         if (comparison != null) 'comparison': comparison!.toJson(),
+        if (evidence.isNotEmpty)
+          'evidence': [for (final e in evidence) e.toJson()],
         'execution': {
           'batchesSucceeded': batchesSucceeded,
           'batchesFailed': batchesFailed,

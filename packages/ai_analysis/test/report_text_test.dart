@@ -53,11 +53,24 @@ void main() {
   test('Markdown 保留证据 id 与原文，不翻译', () {
     final text = AiReportText.markdown(_result());
     expect(text, contains('### secrets_exposure'));
-    expect(text, contains('Evidence: ev_cli_secret_1'));
-    expect(text, contains('Counter-evidence: Key may be a test fixture.'));
+    expect(text, contains('ev_cli_secret_1'));
+    expect(text, contains('**Counter-evidence:** Key may be a test fixture.'));
     expect(text, contains('- Severity: `HIGH`'));
     expect(text, contains('No runtime evidence.'));
     expect(text, contains('Absence of a finding is not proof of safety.'));
+  });
+
+  test('中文报告：标题、枚举旁注、证据附录都是中文', () {
+    final text = AiReportText.markdown(_result(), language: 'zh-Hans');
+    expect(text, contains('# AI 安全分析报告'));
+    expect(text, contains('## 总结'));
+    expect(text, contains('## 风险族'));
+    expect(text, contains('### secrets_exposure（密钥与凭据暴露）'));
+    expect(text, contains('疑似（suspected）'));
+    expect(text, contains("高（`HIGH`）"));
+    expect(text, contains('**证据（1）**'));
+    expect(text, contains('ev_cli_secret_1'));
+    expect(text, contains('没有发现某项问题，不等于样本安全'));
   });
 
   test('拒绝态写明原因，而不是写成「无风险」', () {

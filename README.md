@@ -113,7 +113,7 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 | `--vuln <file>` | 用本地 OSV 库（JSON / NDJSON）匹配 Maven / npm / PyPI 坐标 |
 | `--ai` | 运行 AI 研判（证据包 → 模型 → 引用校验），需要 `--ai-key` 或 `APPINFOTOOL_AI_KEY` |
 | `--ai-provider` / `--ai-model` / `--ai-base-url` | 服务商与端点（openai / deepseek / gemini / compatible） |
-| `--ai-format` / `--ai-out` | `json` 或 `markdown`；缺省写 stdout |
+| `--ai-format` / `--ai-out` / `--ai-lang` | `json` 或 `markdown`；`--ai-lang zh/en` 控制报告语言（默认 zh）|
 | `--compact` / `--quiet` | 不缩进 / 不打印摘要 |
 
 `--ai` 的例子：

@@ -32,6 +32,7 @@ AppInfoTool CLI — 无头分析 APK/XAPK
   --ai-model <name>  模型名（缺省用该服务商的默认值）
   --ai-key <key>     API Key；更推荐放环境变量，避免进 shell 历史
   --ai-out <路径>    AI 报告写入文件；缺省输出到 stdout
+  --ai-lang <zh|en>  AI 报告语言（默认 zh；只影响 Markdown 的标题与旁注）
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
 
@@ -55,6 +56,7 @@ Future<int> main(List<String> args) async {
   String? aiModel;
   String? aiKey;
   String? aiOut;
+  var aiLang = 'zh';
 
   for (var index = 0; index < args.length; index++) {
     final arg = args[index];
@@ -116,6 +118,16 @@ Future<int> main(List<String> args) async {
           return 2;
         }
         aiKey = args[++index];
+      case '--ai-lang':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--ai-lang 需要 zh 或 en');
+          return 2;
+        }
+        aiLang = args[++index];
+        if (aiLang != 'zh' && aiLang != 'en') {
+          stderr.writeln('未知 AI 报告语言：$aiLang（支持 zh / en）');
+          return 2;
+        }
       case '--ai-out':
         if (index + 1 >= args.length) {
           stderr.writeln('--ai-out 需要一个路径');
@@ -213,6 +225,7 @@ Future<int> main(List<String> args) async {
         outcome,
         provider: provider,
         format: aiFormat,
+        language: aiLang == 'zh' ? 'zh-Hans' : 'en',
       );
       await AiCli.write(aiText, outPath: aiOut);
       if (!quiet) {
