@@ -2285,5 +2285,10 @@
     "copy": "Copy report",
     "copied": "Report copied",
     "evidence_count": "{count} pieces of evidence"
+  },
+  "trace": {
+    "unclean_title": "Previous run did not exit cleanly",
+    "unclean_hint": "The app stopped at the stage below. If this repeats, send this text with the build version.",
+    "unclean_path": "Trace file: {path}"
   }
 }

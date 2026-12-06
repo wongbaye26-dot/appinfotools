@@ -2285,5 +2285,10 @@
     "copy": "보고서 복사",
     "copied": "보고서를 복사했습니다",
     "evidence_count": "증거 {count}건"
+  },
+  "trace": {
+    "unclean_title": "이전 실행이 정상 종료되지 않았습니다",
+    "unclean_hint": "아래는 마지막으로 도달한 단계입니다. 반복되면 이 내용과 버전을 보내 주세요.",
+    "unclean_path": "추적 파일: {path}"
   }
 }

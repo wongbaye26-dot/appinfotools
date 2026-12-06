@@ -2285,5 +2285,10 @@
     "copy": "複製報告",
     "copied": "報告已複製",
     "evidence_count": "{count} 筆證據"
+  },
+  "trace": {
+    "unclean_title": "上次執行沒有正常結束",
+    "unclean_hint": "以下是最後到達的階段。如果反覆出現，請把這段內容和版本號一起發給我。",
+    "unclean_path": "軌跡檔案：{path}"
   }
 }

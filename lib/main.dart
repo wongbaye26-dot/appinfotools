@@ -8,6 +8,7 @@ import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/file_association.dart';
 import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:apk_info_tool/utils/tool_paths.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -57,11 +58,16 @@ void _installErrorLogging() {
 void main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 尽量早：后面任何一步崩溃，轨迹里都能看到「到了哪」。
+  await RunTrace.init();
+  RunTrace.mark('main.start');
+
   await ToolPaths.init();
   await Config.init();
   await Config.loadConfig();
 
   packageInfo = await PackageInfo.fromPlatform();
+  RunTrace.mark('main.config-loaded');
 
   await LoggerInit.instance.init();
   _installErrorLogging();
@@ -122,6 +128,7 @@ void main(List<String> arguments) async {
       // 居中必须在 show 之前 —— show 之后再挪，用户会看到窗口跳一下。
       await windowManager.center();
       await windowManager.show();
+      RunTrace.mark('main.window-shown');
       // await windowManager.setPreventClose(true);
     });
   }
@@ -137,7 +144,12 @@ void main(List<String> arguments) async {
     onInactive: () => Config.flushAll(),
     onPause: () => Config.flushAll(),
     onHide: () => Config.flushAll(),
-    onDetach: () => Config.flushAll(),
+    onDetach: () {
+      Config.flushAll();
+      // 只有走到这里才算「正常退出」；崩溃/被杀进程不会执行，下次启动
+      // 就能据此判断上次的轨迹需要展示。
+      RunTrace.markCleanExit();
+    },
   );
 
   // 语言包是 **deferred（懒加载）** 的：`setLocaleRawSync` 会因为

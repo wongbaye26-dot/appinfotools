@@ -351,7 +351,10 @@ class ApkReader {
     // **有界前缀读取**（V3.1.1）：清单被零填充到几十甚至几百 MB 是加固包的
     // 常见形态（实测样本声明 52 MB / 441 MB，压缩后仅 59 KB / 958 KB）。
     // 完整解压会把峰值内存交给攻击者；解析只需要开头，因此按前缀读。
-    const manifestPrefixBytes = 64 * 1024 * 1024;
+    // 32 MiB 足够覆盖真实清单（实测最大的正常清单 < 2 MiB）；再大只会
+    // 在 Windows 上把峰值内存推高，而填充块的真实长度靠声明值即可跳过，
+    // 不需要先把它读进内存。
+    const manifestPrefixBytes = 32 * 1024 * 1024;
     var manifestRead = readEntryPrefix(
       manifestFile,
       maxBytes: manifestPrefixBytes,

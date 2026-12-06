@@ -27,6 +27,7 @@ import 'package:apk_info_tool/utils/architecture_label.dart';
 import 'package:apk_info_tool/utils/cancellable_task.dart';
 import 'package:apk_info_tool/utils/analysis_page_status.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:apk_info_tool/utils/custom_rule_scanner.dart';
 import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/detail_renderer.dart';
@@ -342,6 +343,9 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     }
 
     final gen = ++_loadGeneration;
+    // 崩溃诊断：Windows 上出现过「解析完成后进程消失」且没有 Dart 异常，
+    // 只能靠同步落盘的阶段轨迹判断断点。
+    RunTrace.mark('parse.start ${filePath.split(Platform.pathSeparator).last}');
     // 新文件开始解析时丢掉上一个包的 AI 结果：否则导出会把 A 的研判
     // 附到 B 的报告后面。
     if (_lastAiResult != null) _lastAiResult = null;
@@ -441,6 +445,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           if (_loadGeneration == gen) _currentTask = task;
         },
       );
+      RunTrace.mark('parse.result ${apkInfo == null ? 'null' : 'ok'}');
       if (apkInfo == null) {
         if (_loadGeneration == gen) {
           _setFailure(t.parse.parse_apk_info_fail);
@@ -490,6 +495,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           if (enableSecurityAudit) {
             await _applyCustomRules(apkInfo);
           }
+          RunTrace.mark('analysis.done');
           apkInfoState.update(apkInfo);
           // 更新 FileState 中的 apkInfo（保留哈希值）
           final currentState = ref.read(currentFileStateProvider);
@@ -511,6 +517,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           // `RecentFilesManager.add` 抛出的 `UnsupportedError`（空列表返回
           // `const []` 导致 `removeWhere` 失败）被彻底吞掉，用户看到的是
           // 「最近文件永远为空」而日志里什么都没有。失败至少要说出来。
+          RunTrace.mark('ui.state-updated');
           unawaited(_recordRecentFile(
             path: currentState.filePath ?? '',
             size: currentState.fileSize ?? 0,
