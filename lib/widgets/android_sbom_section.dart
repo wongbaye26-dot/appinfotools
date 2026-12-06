@@ -1,17 +1,10 @@
 import 'package:apk_parser/apk_parser.dart'
-    show
-        AndroidComponent,
-        ApkReader,
-        ContainerStructure,
-        DexLibraryScanner,
-        DexLibrarySignals,
-        LibraryDetector,
-        LibraryReport;
+    show AndroidComponent, ContainerStructure, LibraryReport;
 import 'package:flutter/material.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/component_catalog.dart';
-import 'package:apk_info_tool/utils/libchecker_data.dart';
+import 'package:apk_info_tool/utils/library_scan_service.dart';
 import 'package:apk_info_tool/widgets/sbom_panel.dart';
 
 /// Android 的 SBOM 组件视图。
@@ -52,42 +45,12 @@ class _AndroidSbomSectionState extends State<AndroidSbomSection> {
     _future = _scan();
   }
 
-  Future<LibraryReport> _scan() async {
-    final rules = await LibCheckerData.ensureLoaded();
-    await LibCheckerData.ensureIconsLoaded();
-    final reader = ApkReader();
-    try {
-      final opened = await reader.open(widget.apkPath);
-      if (!opened.isOk) {
-        throw StateError('open failed: ${opened.description}');
-      }
-      final entryNames = reader.listFiles();
-      final dexPattern = RegExp(r'^classes\d*\.dex$');
-      var signals = DexLibrarySignals.empty;
-      var scannedBytes = 0;
-      const maxTotalDexBytes = 96 * 1024 * 1024;
-      for (final name in entryNames.where(dexPattern.hasMatch)) {
-        final bytes = reader.readFile(name);
-        if (bytes == null) continue;
-        if (scannedBytes + bytes.length > maxTotalDexBytes) {
-          signals = signals.merge(DexLibrarySignals.truncatedMarker);
-          break;
-        }
-        scannedBytes += bytes.length;
-        signals = signals.merge(DexLibraryScanner.scan(bytes));
-      }
-      return LibraryDetector.detect(
-        rules: rules,
-        packageName: widget.packageName ?? '',
-        nativeLibraries: widget.structure.nativeLibraries,
+  Future<LibraryReport> _scan() => LibraryScanService.load(
+        apkPath: widget.apkPath,
+        packageName: widget.packageName,
         components: widget.components,
-        dex: signals,
-        archiveEntries: entryNames.toSet(),
+        structure: widget.structure,
       );
-    } finally {
-      reader.close();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

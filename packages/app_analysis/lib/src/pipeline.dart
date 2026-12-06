@@ -27,6 +27,18 @@ class AnalysisOutcome {
 }
 
 /// 分析入口。
+/// 只保留最后一个摘要的 `Sink`：`crypto` 的分块 API 需要一个 Sink，
+/// 而包内没有 `package:convert` 的 `AccumulatorSink`。
+class _DigestSink implements Sink<Digest> {
+  Digest? value;
+
+  @override
+  void add(Digest data) => value = data;
+
+  @override
+  void close() {}
+}
+
 class HeadlessAnalyzer {
   HeadlessAnalyzer._();
 
@@ -56,10 +68,16 @@ class HeadlessAnalyzer {
       return _analyzeAab(file, generatedAt);
     }
 
-    final bytes = file.readAsBytesSync();
-    final sha256Hex = sha256.convert(bytes).toString();
-    final archive = ZipDecoder().decodeBytes(bytes, verify: false);
-    final baseBytes = _baseApkBytes(archive);
+    final sha256Hex = _sha256OfFile(file);
+    // 只有分包容器才需要先解压出 base APK；普通 APK 直接交给 ApkReader，
+    // 避免把几十 MB 的整包再读一遍、再解码一遍（大包上这是数百毫秒和
+    // 一整份堆内存）。
+    Archive? archive;
+    Uint8List? baseBytes;
+    if (_isSplitArchive(filePath)) {
+      archive = ZipDecoder().decodeBytes(file.readAsBytesSync(), verify: false);
+      baseBytes = _baseApkBytes(archive);
+    }
 
     final reader = ApkReader();
     final ArchiveOpenResult open;
@@ -197,7 +215,7 @@ class HeadlessAnalyzer {
         'tool': {'name': 'AppInfoTool CLI', 'version': '0.1.0'},
         'file': {
           'path': filePath,
-          'size': bytes.length,
+          'size': file.lengthSync(),
           'sha256': sha256Hex,
           'archiveEntries': reader.archive?.files.where((e) => e.isFile).length,
         },
@@ -277,6 +295,12 @@ class HeadlessAnalyzer {
               },
       };
       if (scanSecrets) {
+        // 只有显式要求扫敏感信息时才解码整包：zip 的条目表需要完整归档，
+        // 而这一步在普通分析里用不到。
+        archive ??= ZipDecoder().decodeBytes(
+          file.readAsBytesSync(),
+          verify: false,
+        );
         json['secrets'] = SecretCli.scanArchive(archive);
       }
       if (callGraph) {
@@ -297,12 +321,45 @@ class HeadlessAnalyzer {
   /// 与 GUI 保持同一取舍：**不做安全审计、不做库识别** —— AAB 没有签名块，
   /// 库识别需要 DEX 类集合而 AAB 的 DEX 在模块目录里；这两项硬凑会给出
   /// 看起来完整但不可信的结论。
+  /// 流式算 SHA-256：分块读，避免把整个安装包读进内存再算。
+  ///
+  /// `sha256.convert` 需要完整字节，但哈希值只依赖顺序；大包（>100 MB）
+  /// 上一次整读会让峰值内存翻倍，而这一步对结论没有额外信息。
+  static String _sha256OfFile(File file) {
+    final output = _DigestSink();
+    final input = sha256.startChunkedConversion(output);
+    final raf = file.openSync();
+    try {
+      final buffer = Uint8List(512 * 1024);
+      while (true) {
+        final read = raf.readIntoSync(buffer);
+        if (read <= 0) break;
+        input.add(
+          read == buffer.length
+              ? buffer
+              : Uint8List.sublistView(buffer, 0, read),
+        );
+      }
+    } finally {
+      raf.closeSync();
+    }
+    input.close();
+    return output.value!.toString();
+  }
+
+  /// 分包容器：需要先解出 base APK 才能读清单。
+  static bool _isSplitArchive(String path) {
+    final lower = path.toLowerCase();
+    return lower.endsWith('.xapk') ||
+        lower.endsWith('.apks') ||
+        lower.endsWith('.apkm');
+  }
+
   static Future<AnalysisOutcome?> _analyzeAab(
     File file,
     DateTime? generatedAt,
   ) async {
-    final bytes = file.readAsBytesSync();
-    final sha256Hex = sha256.convert(bytes).toString();
+    final sha256Hex = _sha256OfFile(file);
     final info = await AabReader().read(file.path);
     if (info == null) {
       throw const SignalException('无法读取 AAB：bundle 清单缺失或损坏');
@@ -362,9 +419,11 @@ class HeadlessAnalyzer {
   }
 
   static AnalysisOutcome _analyzeIpa(File file, DateTime? generatedAt) {
-    final bytes = file.readAsBytesSync();
-    final sha256Hex = sha256.convert(bytes).toString();
-    final archive = ZipDecoder().decodeBytes(bytes, verify: false);
+    final sha256Hex = _sha256OfFile(file);
+    final archive = ZipDecoder().decodeBytes(
+      file.readAsBytesSync(),
+      verify: false,
+    );
     final container = IpaContainerReader.read(archive);
     final mainApp = container.bundles
         .where((bundle) => bundle.kind == IosBundleKind.mainApp)
@@ -383,7 +442,7 @@ class HeadlessAnalyzer {
       'tool': {'name': 'AppInfoTool CLI', 'version': '0.1.0'},
       'file': {
         'path': file.path,
-        'size': bytes.length,
+        'size': file.lengthSync(),
         'sha256': sha256Hex,
         'archiveEntries': container.fileEntryCount,
       },

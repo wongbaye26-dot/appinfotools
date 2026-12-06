@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 3.1.0-rc.2 — 2026-12-06
+
+### 解析性能
+
+- CLI 不再把整包读进内存再算 SHA-256：改为 512 KiB 分块流式哈希；
+  普通 APK 不再先解压一遍归档表再交给 `ApkReader`，只有 XAPK/APKS/APKM
+  才解出 base APK，`--secrets` 才解码整包。大包上少一次完整读与一份堆内存。
+- 库识别与 SBOM 共用 `LibraryScanService` 缓存（路径 + 大小 + 修改时间），
+  同一份 APK 只扫一次 DEX：实测 17 MB DEX 首次 196 ms、切 Tab 命中缓存 0 ms。
+- 新增回归：`test/library_scan_service_test.dart`（命中缓存不重扫、清缓存后重扫）。
+
 
 ### 动态库能力分析（越权 / 盗 U）
 

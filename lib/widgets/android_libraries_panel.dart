@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:apk_parser/apk_parser.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
+import 'package:apk_info_tool/utils/library_scan_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,10 +32,6 @@ class AndroidLibrariesSection extends StatefulWidget {
 }
 
 class _AndroidLibrariesSectionState extends State<AndroidLibrariesSection> {
-  /// 按路径缓存：切 Tab 会重建 widget，但没必要重扫同一份 APK。
-  /// 键里带文件大小与修改时间，同一路径被替换后会自动重扫。
-  static final Map<String, _LibraryScanOutcome> _cache = {};
-
   _LibraryScanOutcome? _outcome;
 
   @override
@@ -52,12 +47,6 @@ class _AndroidLibrariesSectionState extends State<AndroidLibrariesSection> {
   }
 
   Future<void> _start() async {
-    final key = _cacheKey(widget.apkPath);
-    final cached = _cache[key];
-    if (cached != null) {
-      setState(() => _outcome = cached);
-      return;
-    }
     setState(() => _outcome = null);
     _LibraryScanOutcome outcome;
     try {
@@ -69,66 +58,15 @@ class _AndroidLibrariesSectionState extends State<AndroidLibrariesSection> {
       outcome = _LibraryScanOutcome(error: error.toString());
     }
     if (!mounted) return;
-    _cache[key] = outcome;
-    // 只保留最近几份：报告本身不大，但用户可能连着打开几十个包，
-    // 无上限的静态缓存会把内存一直攥着。Map 保持插入顺序，删最早的那份。
-    while (_cache.length > 8) {
-      _cache.remove(_cache.keys.first);
-    }
     setState(() => _outcome = outcome);
   }
 
-  Future<LibraryReport> _scan() async {
-    final rules = await LibCheckerData.ensureLoaded();
-    // 图标表与规则分开加载：读不到图标只影响观感，不影响识别结论。
-    await LibCheckerData.ensureIconsLoaded();
-    final reader = ApkReader();
-    try {
-      final opened = await reader.open(widget.apkPath);
-      if (!opened.isOk) {
-        throw StateError('open failed: ${opened.description}');
-      }
-      final entryNames = reader.listFiles();
-      final dexPattern = RegExp(r'^classes\d*\.dex$');
-      var signals = DexLibrarySignals.empty;
-      var scannedBytes = 0;
-      // 总量上限：DEX 扫的是类定义表，几十 MB 的包在桌面端也能接受，
-      // 但畸形/超大包会把「打开 Tab」变成一次无上限的读取。超限后
-      // 停止扫描并标记 truncated —— 结论宁可不全，也不能卡死界面。
-      const maxTotalDexBytes = 96 * 1024 * 1024;
-      for (final name in entryNames.where(dexPattern.hasMatch)) {
-        final bytes = reader.readFile(name);
-        if (bytes == null) continue;
-        if (scannedBytes + bytes.length > maxTotalDexBytes) {
-          signals = signals.merge(DexLibrarySignals.truncatedMarker);
-          break;
-        }
-        scannedBytes += bytes.length;
-        signals = signals.merge(DexLibraryScanner.scan(bytes));
-      }
-      return LibraryDetector.detect(
-        rules: rules,
-        packageName: widget.packageName ?? '',
-        nativeLibraries: widget.structure.nativeLibraries,
+  Future<LibraryReport> _scan() => LibraryScanService.load(
+        apkPath: widget.apkPath,
+        packageName: widget.packageName,
         components: widget.components,
-        dex: signals,
-        archiveEntries: entryNames.toSet(),
+        structure: widget.structure,
       );
-    } finally {
-      reader.close();
-    }
-  }
-
-  /// 文件大小 + 修改时间。取不到 stat 时退回路径本身（宁可多扫一次，
-  /// 也不要因为拿不到时间戳就永久用旧结果）。
-  static String _cacheKey(String path) {
-    try {
-      final stat = File(path).statSync();
-      return '$path|${stat.size}|${stat.modified.millisecondsSinceEpoch}';
-    } on FileSystemException {
-      return path;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
