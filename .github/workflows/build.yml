@@ -20,14 +20,15 @@ on:
 #   Because freezed >=3.2.3 <4.0.0-dev.1 requires analyzer >=7.5.9 <9.0.0 …
 #   You can try … flutter pub add dev:freezed:^4.0.3
 #
-# 本地开发用的是 3.47.7，而 CI 是唯一的产物构建方 —— 两边版本必须一致，
-# 否则「本地全绿」这句话对发布没有意义。
+# 本地开发与 CI 必须同版：2026-12-06 两边一起升到 3.50.2（Windows 最大化
+# 崩溃的修复在 3.50 的 Windows 嵌入层），依赖同时做了 freezed 4 /
+# material_ui 的迁移。
 #
 # **升级这个版本是一次独立的依赖升级任务**：要先在本地装上新 Flutter、
 # 跑 `flutter pub upgrade --major-versions`（freezed / riverpod_generator
 # 的 analyzer 约束会一起变）、重跑全量门禁，再改这里。
 env:
-  FLUTTER_VERSION: '3.47.7'
+  FLUTTER_VERSION: '3.50.2'
 
 jobs:
   # 代码质量闸门：格式化、静态分析、单元测试。
