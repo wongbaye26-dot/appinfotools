@@ -4,6 +4,8 @@ import 'package:apk_info_tool/providers/info_page_provider.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:apk_info_tool/ui/shell/v4_command_palette.dart';
 import 'package:apk_info_tool/widgets/app_logo.dart';
+import 'dart:ui' show PointMode;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -268,15 +270,42 @@ class V4DotGridPainter extends CustomPainter {
 
   const V4DotGridPainter(this.color);
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
+  /// 每个尺寸只算一次点位。
+  ///
+  /// 拖拽缩放时 painter 会被重建几十次，逐帧重算 4 千多个 `Offset` 纯属浪费；
+  /// 缓存最多保留 8 个尺寸，超出直接清空（尺寸种类本来就不多）。
+  static final Map<int, List<Offset>> _pointsBySize = <int, List<Offset>>{};
+
+  static List<Offset> _pointsFor(Size size) {
+    final key = (size.width.round() << 20) ^ size.height.round();
+    final cached = _pointsBySize[key];
+    if (cached != null) return cached;
+    if (_pointsBySize.length >= 8) _pointsBySize.clear();
     const gap = 22.0;
+    final points = <Offset>[];
     for (var y = 0.0; y < size.height; y += gap) {
       for (var x = 0.0; x < size.width; x += gap) {
-        canvas.drawCircle(Offset(x, y), 0.7, paint);
+        points.add(Offset(x, y));
       }
     }
+    _pointsBySize[key] = points;
+    return points;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = _pointsFor(size);
+    if (points.isEmpty) return;
+    // 用一次 `drawPoints` 代替数千次 `drawCircle`。
+    //
+    // 为什么：最大化到 2048×1089 时点阵有约 4,650 个圆，每帧 4,650 个
+    // 独立绘制调用在部分 Windows 显卡驱动上会直接崩掉进程（Dart 层无异常）。
+    // 单次调用把同样的点交给同一批几何，绘制量降两个数量级。
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPoints(PointMode.points, points, paint);
   }
 
   @override
