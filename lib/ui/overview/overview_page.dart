@@ -178,7 +178,7 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
     // 一次拖放会扇出给所有 DropTarget；IndexedStack 里被遮住的页必须关门。
     final visible = Visibility.of(context);
 
-    return DropTarget(
+    final page = DropTarget(
       enable: visible,
       onDragEntered: (_) => _beginDrag(),
       onDragUpdated: (_) => _touchDrag(),
@@ -241,6 +241,10 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
         ),
       ),
     );
+    // 能走到这里说明整棵子树已经构造完成；之后的崩溃发生在布局/绘制。
+    RunTrace.markOnce(
+        'overview.build.done ${traceSize.width.round()}x${traceSize.height.round()}');
+    return page;
   }
 
   List<Widget> _headerActions(FileState fileState, bool compact) => [
@@ -297,6 +301,7 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
     bool compact,
     List<RecentFileEntry> recentFiles,
   ) {
+    RunTrace.markOnce('overview.empty-body');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -335,6 +340,7 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
   }
 
   Widget _buildWelcomeCard(BuildContext context, bool compact) {
+    RunTrace.markOnce('overview.section.welcome');
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -564,6 +570,15 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
   }
 
   Widget _buildEmptyStats(
+    BuildContext context,
+    bool compact,
+    List<RecentFileEntry> recentFiles,
+  ) {
+    RunTrace.markOnce('overview.section.stats');
+    return _buildEmptyStatsBody(context, compact, recentFiles);
+  }
+
+  Widget _buildEmptyStatsBody(
     BuildContext context,
     bool compact,
     List<RecentFileEntry> recentFiles,

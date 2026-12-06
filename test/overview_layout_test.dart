@@ -109,6 +109,8 @@ void main() {
       '最小窗口': _minWindow,
       '默认窗口': _defaultWindow,
       '宽窗口': _wideWindow,
+      // 用户报告的崩溃尺寸：Windows 最大化后 2048x1089。
+      '最大化窗口': const Size(2048, 1089),
     }.entries) {
       testWidgets(entry.key, (tester) async {
         await _pump(tester, entry.value, state: _fullState());

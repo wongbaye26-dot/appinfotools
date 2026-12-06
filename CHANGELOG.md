@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0-rc.8 — 2026-12-06
+
+继续定位最大化闪退（关闭 Impeller 后仍复现，排除 Impeller）。
+
+- 原生侧记录 `WM_SIZE` / `WM_DPICHANGED` 进出，写入
+  `%TEMP%\AppInfoTool-native.log`：用来区分「窗口过程里崩」和
+  「Flutter 重绘时崩」。
+- 概览空态分节标记（welcome/stats/empty-body）与 `overview.build.done`，
+  下一份轨迹能直接指出崩溃发生在构建还是布局/绘制。
+
 ## 3.1.0-rc.7 — 2026-12-06
 
 修复 Windows 最大化窗口闪退。

@@ -21,6 +21,28 @@ void CreateAndAttachConsole() {
   }
 }
 
+void AppendNativeTrace(const char* message) {
+  wchar_t temp_path[MAX_PATH] = {};
+  const DWORD temp_len = ::GetTempPathW(MAX_PATH, temp_path);
+  if (temp_len == 0 || temp_len >= MAX_PATH) {
+    return;
+  }
+  std::wstring file_path(temp_path);
+  file_path += L"AppInfoTool-native.log";
+
+  FILE* file = nullptr;
+  if (::_wfopen_s(&file, file_path.c_str(), L"a, ccs=UTF-8") != 0 ||
+      file == nullptr) {
+    return;
+  }
+  SYSTEMTIME now;
+  ::GetLocalTime(&now);
+  std::fprintf(file, "%04d-%02d-%02d %02d:%02d:%02d.%03d %s\n", now.wYear,
+               now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
+               now.wMilliseconds, message);
+  std::fclose(file);
+}
+
 std::vector<std::string> GetCommandLineArguments() {
   // Convert the UTF-16 command line arguments to UTF-8 for the Engine to use.
   int argc;

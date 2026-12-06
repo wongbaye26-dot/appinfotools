@@ -1,5 +1,7 @@
 #include "win32_window.h"
 
+#include "utils.h"
+
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
@@ -188,12 +190,14 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
 
     case WM_DPICHANGED: {
+      AppendNativeTrace("WM_DPICHANGED enter");
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;
       LONG newHeight = newRectSize->bottom - newRectSize->top;
 
       SetWindowPos(hwnd, nullptr, newRectSize->left, newRectSize->top, newWidth,
                    newHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+      AppendNativeTrace("WM_DPICHANGED done");
 
       return 0;
     }
@@ -204,6 +208,7 @@ Win32Window::MessageHandler(HWND hwnd,
         MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
                    rect.bottom - rect.top, TRUE);
       }
+      AppendNativeTrace("WM_SIZE done");
       return 0;
     }
 
