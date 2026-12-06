@@ -11,6 +11,7 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/cancellable_task.dart';
 import 'package:apk_info_tool/utils/command_tools.dart';
 import 'package:apk_info_tool/utils/content_digest.dart';
+import 'package:apk_info_tool/utils/image_guard.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/official_baseline_store.dart';
 import 'package:apk_info_tool/utils/vector_to_svg.dart';
@@ -2055,8 +2056,13 @@ class ApkInfo {
   }
 
   Future<Image?> _decodeImageData(Uint8List data) async {
+    // 病态图标的尺寸检查必须在交给引擎之前做：Skia 在超尺寸图片上崩溃时，
+    // Dart 侧的 try/catch 接不到（Windows 上表现为整个进程消失）。
+    if (!ImageGuard.isSafe(data)) return null;
     try {
-      final codec = await instantiateImageCodec(data);
+      // 图标显示最大 96pt，512 物理像素足够；限制解码目标宽度可把
+      // 峰值内存从"原图尺寸"降到"显示需要"。
+      final codec = await instantiateImageCodec(data, targetWidth: 512);
       final frame = await codec.getNextFrame();
       codec.dispose();
       return frame.image;

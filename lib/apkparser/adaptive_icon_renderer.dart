@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:apk_parser/apk_parser.dart';
+import 'package:apk_info_tool/utils/image_guard.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/zip_helper.dart';
 import 'package:apk_parser/apk_parser.dart' as apk_parser;
@@ -1720,7 +1721,12 @@ class AdaptiveIconRenderer {
     }
 
     try {
-      final codec = await instantiateImageCodec(bytes);
+      // 同上：超尺寸/伪造头部的图片在 Skia 里会直接崩进程。
+      if (!ImageGuard.isSafe(bytes)) {
+        _failedBitmapPath.add(normalized);
+        return null;
+      }
+      final codec = await instantiateImageCodec(bytes, targetWidth: 512);
       final frame = await codec.getNextFrame();
       codec.dispose();
       _bitmapCache[normalized] = frame.image;

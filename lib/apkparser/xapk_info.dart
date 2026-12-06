@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:apk_info_tool/utils/image_guard.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/zip_helper.dart';
 import 'package:path/path.dart' as path;
@@ -164,7 +165,8 @@ Future<Image?> loadXapkIcon(String xapkPath,
     }
     if (iconData == null) return null;
 
-    final codec = await instantiateImageCodec(iconData);
+    if (!ImageGuard.isSafe(iconData)) return null;
+    final codec = await instantiateImageCodec(iconData, targetWidth: 512);
     final frame = await codec.getNextFrame();
     codec.dispose();
     return frame.image;

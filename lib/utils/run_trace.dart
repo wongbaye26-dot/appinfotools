@@ -57,6 +57,16 @@ class RunTrace {
   static String? get filePath => _file?.path;
 
   /// 记录一个阶段。同步写，且吞掉所有异常。
+  /// 每个进程只记一次。用于 build 这类每帧都会执行、又必须在崩溃前
+  /// 留下证据的位置；重复写会把 300 行环形缓冲冲掉真正的断点。
+  static void markOnce(String stage) {
+    if (_once.add(stage)) mark(stage);
+  }
+
+  static final Set<String> _once = <String>{};
+
+  static void resetOnceForTest() => _once.clear();
+
   static void mark(String stage) {
     if (!_enabled) return;
     final file = _file;

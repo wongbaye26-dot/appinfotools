@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'image_guard.dart';
+
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:ipa_parser/ipa_parser.dart'
     show IosIconCandidate, IosImageFormat, isCgbiPng, normalizeCgbiPng;
@@ -113,7 +115,12 @@ class IosIconDecoder {
 
     ui.Codec? codec;
     try {
-      codec = await ui.instantiateImageCodec(bytes);
+      if (!ImageGuard.isSafe(bytes)) {
+        return IosIconDecodeResult.failure(
+          'the image header declares an implausible size and was not decoded',
+        );
+      }
+      codec = await ui.instantiateImageCodec(bytes, targetWidth: 512);
       final frame = await codec.getNextFrame();
       return IosIconDecodeResult.success(frame.image);
     } catch (e) {

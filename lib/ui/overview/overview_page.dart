@@ -19,6 +19,7 @@ import 'package:apk_info_tool/utils/detail_renderer.dart';
 import 'package:apk_info_tool/utils/format.dart';
 import 'package:apk_info_tool/utils/ios_icon_decoder.dart';
 import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:apk_info_tool/utils/package_file_type.dart';
 import 'package:apk_info_tool/utils/recent_files.dart';
 import 'package:apk_info_tool/widgets/batch_rename_dialog.dart';
@@ -147,6 +148,7 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    RunTrace.markOnce('overview.build');
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -1626,12 +1628,18 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
                   size: double.infinity,
                 )
               : (apkInfo?.mainIconImage != null
-                  ? RawImage(
-                      image: apkInfo!.mainIconImage,
-                      fit: BoxFit.cover,
-                      // 加固包常见 192px 图标被放大到 96pt@2x 以上；默认 low 会让
-                      // 边缘发硬/发糊，high 更接近系统启动器的观感。
-                      filterQuality: FilterQuality.high,
+                  ? Builder(
+                      builder: (_) {
+                        // 桌面端崩溃只能靠这些一次性标记定位到具体控件。
+                        RunTrace.markOnce('overview.hero-icon');
+                        return RawImage(
+                          image: apkInfo!.mainIconImage,
+                          fit: BoxFit.cover,
+                          // 加固包常见 192px 图标被放大到 96pt@2x 以上；
+                          // 默认 low 会让边缘发硬/发糊。
+                          filterQuality: FilterQuality.high,
+                        );
+                      },
                     )
                   : Center(
                       child: Icon(
