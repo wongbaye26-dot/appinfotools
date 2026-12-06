@@ -30,9 +30,10 @@ void AppendNativeTrace(const char* message) {
   std::wstring file_path(temp_path);
   file_path += L"AppInfoTool-native.log";
 
+  // 只用最朴素的 "a" 模式：带 `ccs=UTF-8` 的模式串在部分 CRT 上会走到
+  // 无效参数处理（fast-fail 0xC0000409），而这里写出的本来就只有 ASCII。
   FILE* file = nullptr;
-  if (::_wfopen_s(&file, file_path.c_str(), L"a, ccs=UTF-8") != 0 ||
-      file == nullptr) {
+  if (::_wfopen_s(&file, file_path.c_str(), L"a") != 0 || file == nullptr) {
     return;
   }
   SYSTEMTIME now;
