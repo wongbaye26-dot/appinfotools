@@ -18,6 +18,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // 不会留下 Dart 堆栈，只能靠这里把异常码与模块名写进轨迹文件。
   InstallCrashDiagnostics();
   AppendNativeTrace("native.diagnostics-installed");
+  ApplyGpuFallbackIfLastRunCrashed();
 
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.

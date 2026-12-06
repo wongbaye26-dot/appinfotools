@@ -4,7 +4,7 @@ homepage: https://feng.to
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # Git release 时会自动从tag同步
-version: 3.1.0-rc.12
+version: 3.1.0-rc.13
 
 environment:
   sdk: ">=3.0.6 <4.0.0"

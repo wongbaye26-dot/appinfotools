@@ -106,6 +106,48 @@ void InvalidParameterHandler(const wchar_t* expression, const wchar_t* function,
 
 }  // namespace
 
+void ApplyGpuFallbackIfLastRunCrashed() {
+  wchar_t temp_path[MAX_PATH] = {};
+  const DWORD temp_len = ::GetTempPathW(MAX_PATH, temp_path);
+  if (temp_len == 0 || temp_len >= MAX_PATH) return;
+
+  std::wstring marker(temp_path);
+  marker += L"AppInfoTool-inflight.flag";
+
+  WIN32_FILE_ATTRIBUTE_DATA attributes = {};
+  if (!::GetFileAttributesExW(marker.c_str(), GetFileExInfoStandard,
+                              &attributes)) {
+    return;
+  }
+
+  // 只看最近 24 小时：更早的标记更可能是任务管理器强杀留下的，不该永久
+  // 把用户按在软件渲染上。
+  FILETIME now = {};
+  ::GetSystemTimeAsFileTime(&now);
+  ULARGE_INTEGER now_value = {};
+  now_value.LowPart = now.dwLowDateTime;
+  now_value.HighPart = now.dwHighDateTime;
+  ULARGE_INTEGER marker_value = {};
+  marker_value.LowPart = attributes.ftLastWriteTime.dwLowDateTime;
+  marker_value.HighPart = attributes.ftLastWriteTime.dwHighDateTime;
+  const ULONGLONG one_day = 24ULL * 60 * 60 * 10 * 1000 * 1000;
+  if (now_value.QuadPart > marker_value.QuadPart &&
+      now_value.QuadPart - marker_value.QuadPart > one_day) {
+    return;
+  }
+
+  // 用户显式设过引擎开关就尊重用户。
+  wchar_t existing[16] = {};
+  if (::GetEnvironmentVariableW(L"FLUTTER_ENGINE_SWITCHES", existing, 16) > 0) {
+    AppendNativeTrace("native.gpu-fallback-skipped-user-switch");
+    return;
+  }
+
+  _wputenv_s(L"FLUTTER_ENGINE_SWITCHES", L"1");
+  _wputenv_s(L"FLUTTER_ENGINE_SWITCH_1", L"enable-software-rendering");
+  AppendNativeTrace("native.gpu-fallback-software-rendering");
+}
+
 void InstallCrashDiagnostics() {
   ::AddVectoredExceptionHandler(1, FirstChanceHandler);
   ::SetUnhandledExceptionFilter(UnhandledHandler);

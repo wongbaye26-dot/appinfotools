@@ -30,4 +30,13 @@ void AppendNativeTrace(const char* message);
 // 故障地址和**所在模块**写进同一个日志；没有模块名就只能猜是显卡还是引擎。
 void InstallCrashDiagnostics();
 
+// 上次运行没干净退出时，本次强制软件渲染。
+//
+// 为什么：最大化闪退发生在引擎的 GPU 路径上，进程直接消失，Dart 层无法在
+// 下一次启动前做决定。Dart 在会话开始写 `%TEMP%\AppInfoTool-inflight.flag`，
+// 干净退出删除；这里在引擎创建前检查该标记，命中就把引擎开关设成
+// `enable-software-rendering`。这样用户不需要记任何命令，崩一次之后
+// 再打开会自动走 CPU 渲染。
+void ApplyGpuFallbackIfLastRunCrashed();
+
 #endif  // RUNNER_UTILS_H_

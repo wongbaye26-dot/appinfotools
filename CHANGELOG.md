@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0-rc.13 — 2026-12-06
+
+自动降级：会话开始写 `%TEMP%\AppInfoTool-inflight.flag`，干净退出删除。
+若上次没走到干净退出（进程消失），本次启动在引擎创建前把 `FLUTTER_ENGINE_SWITCH_1`
+设为 `enable-software-rendering`，即自动改用 CPU 渲染；标记超过 24 小时或被
+用户显式设置引擎开关时不生效。目的是在拿不到崩溃模块的情况下，先让用户能
+正常使用，同时验证「是否 GPU 路径」。
+
 ## 3.1.0-rc.12 — 2026-12-06
 
 - 崩溃提示弹窗直接展示原生层轨迹（`%TEMP%\AppInfoTool-native.log` 末几行），

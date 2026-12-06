@@ -25,6 +25,21 @@ class RunTrace {
   static String? _sessionId;
   static bool _enabled = false;
 
+  /// 「上次运行没走到干净退出」的标记文件。
+  ///
+  /// 为什么放在 `%TEMP%`：原生层的 `wWinMain` 要在引擎启动前读到它，才能
+  /// 决定是否退回软件渲染；Dart 的 application support 目录路径由
+  /// path_provider 计算，原生侧算不出来。启动时写入、干净退出时删除，
+  /// 崩溃时文件就留下来了。
+  static File? _inflightMarker;
+
+  static File? _markerFile() {
+    if (!Platform.isWindows) return null;
+    final temp = Platform.environment['TEMP'] ?? Platform.environment['TMP'];
+    if (temp == null || temp.isEmpty) return null;
+    return File(path.join(temp, 'AppInfoTool-inflight.flag'));
+  }
+
   /// 初始化。失败时静默禁用 —— 追踪本身不能影响应用启动。
   static Future<void> init() async {
     try {
@@ -45,6 +60,15 @@ class RunTrace {
       _file = File(path.join(dir.path, _fileName));
       _sessionId = DateTime.now().toUtc().toIso8601String();
       _enabled = true;
+      _inflightMarker = _markerFile();
+      try {
+        _inflightMarker?.writeAsStringSync(
+          DateTime.now().toUtc().toIso8601String(),
+          flush: true,
+        );
+      } catch (_) {
+        // 标记写不进去只影响自动降级，不影响轨迹本身。
+      }
       await _trim();
       mark('session.start');
     } catch (error) {
@@ -102,7 +126,14 @@ class RunTrace {
   }
 
   /// 正常退出标记。只有看到它，下次启动才认为上次是干净退出。
-  static void markCleanExit() => mark('session.clean');
+  static void markCleanExit() {
+    mark('session.clean');
+    try {
+      _inflightMarker?.deleteSync();
+    } catch (_) {
+      // 文件可能已被清理；删除失败不影响退出。
+    }
+  }
 
   /// 上次会话未正常退出时，返回最后几个阶段；干净退出返回 null。
   ///
