@@ -2289,6 +2289,9 @@
   "trace": {
     "unclean_title": "前回の実行は正常終了しませんでした",
     "unclean_hint": "以下が最後に到達した段階です。再発する場合はこの内容とバージョンを送ってください。",
-    "unclean_path": "トレース: {path}"
+    "unclean_path": "トレース: {path}",
+    "native_title": "ネイティブ層のトレース（末尾）",
+    "copy_all": "診断情報をコピー",
+    "copied": "診断情報をコピーしました"
   }
 }

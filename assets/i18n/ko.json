@@ -2289,6 +2289,9 @@
   "trace": {
     "unclean_title": "이전 실행이 정상 종료되지 않았습니다",
     "unclean_hint": "아래는 마지막으로 도달한 단계입니다. 반복되면 이 내용과 버전을 보내 주세요.",
-    "unclean_path": "추적 파일: {path}"
+    "unclean_path": "추적 파일: {path}",
+    "native_title": "네이티브 계층 추적(마지막 줄)",
+    "copy_all": "진단 정보 복사",
+    "copied": "진단 정보를 복사했습니다"
   }
 }

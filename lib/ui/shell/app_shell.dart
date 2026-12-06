@@ -11,6 +11,7 @@ import 'package:apk_info_tool/ui/shell/sidebar.dart';
 import 'package:apk_info_tool/ui/shell/v4_top_bar.dart';
 import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 应用全局外壳（V4 · Paper & Signal）。
@@ -87,6 +88,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     _checkedCrashTrace = true;
     final report = await RunTrace.lastUncleanReport();
     if (report == null || report.isEmpty || !mounted) return;
+    final nativeLines = await RunTrace.nativeTraceTail();
+    if (!mounted) return;
     final t = Translations.of(context);
     final path = RunTrace.filePath ?? '';
     await showDialog<void>(
@@ -126,6 +129,33 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                 ),
               ),
+              if (nativeLines.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  t.trace.native_title,
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 140),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color:
+                        Theme.of(dialogContext).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      nativeLines.join('\n'),
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               if (path.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 SelectableText(
@@ -137,6 +167,25 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         ),
         actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.copy_all_outlined, size: 16),
+            onPressed: () async {
+              // Dart 与原生两段一起复制：只发一段时我还得再问一次。
+              final buffer = StringBuffer(report);
+              if (nativeLines.isNotEmpty) {
+                buffer
+                  ..writeln()
+                  ..writeln('--- ${t.trace.native_title} ---')
+                  ..writeln(nativeLines.join('\n'));
+              }
+              await Clipboard.setData(ClipboardData(text: buffer.toString()));
+              if (!dialogContext.mounted) return;
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(t.trace.copied)),
+              );
+            },
+            label: Text(t.trace.copy_all),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(t.base.close),

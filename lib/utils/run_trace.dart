@@ -53,6 +53,26 @@ class RunTrace {
     }
   }
 
+  /// 原生层轨迹（`%TEMP%\AppInfoTool-native.log`）的最后几行。
+  ///
+  /// 为什么由 Dart 读：崩溃发生在引擎里时，用户找不到 `%TEMP%` 下的文件，
+  /// 而崩溃提示弹窗是唯一还会被看到的界面。把两端轨迹放在一起，用户截一张
+  /// 图就够，不需要敲命令。
+  static Future<List<String>> nativeTraceTail({int maxLines = 24}) async {
+    if (!Platform.isWindows) return const [];
+    final temp = Platform.environment['TEMP'] ?? Platform.environment['TMP'];
+    if (temp == null || temp.isEmpty) return const [];
+    try {
+      final file = File(path.join(temp, 'AppInfoTool-native.log'));
+      if (!file.existsSync()) return const [];
+      final lines = file.readAsLinesSync();
+      if (lines.length <= maxLines) return lines;
+      return lines.sublist(lines.length - maxLines);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// 轨迹文件路径，供「打开日志目录」与崩溃提示使用。
   static String? get filePath => _file?.path;
 

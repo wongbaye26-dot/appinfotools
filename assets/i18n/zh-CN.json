@@ -2289,6 +2289,9 @@
   "trace": {
     "unclean_title": "上次运行没有正常退出",
     "unclean_hint": "下面是最后到达的阶段。如果反复出现，请把这行内容和版本号一起发给我。",
-    "unclean_path": "轨迹文件：{path}"
+    "unclean_path": "轨迹文件：{path}",
+    "native_title": "原生层轨迹（最后几行）",
+    "copy_all": "复制诊断",
+    "copied": "诊断已复制"
   }
 }

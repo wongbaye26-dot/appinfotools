@@ -2289,6 +2289,9 @@
   "trace": {
     "unclean_title": "Previous run did not exit cleanly",
     "unclean_hint": "The app stopped at the stage below. If this repeats, send this text with the build version.",
-    "unclean_path": "Trace file: {path}"
+    "unclean_path": "Trace file: {path}",
+    "native_title": "Native-layer trace (last lines)",
+    "copy_all": "Copy diagnostics",
+    "copied": "Diagnostics copied"
   }
 }

@@ -2289,6 +2289,9 @@
   "trace": {
     "unclean_title": "上次執行沒有正常退出",
     "unclean_hint": "以下是最后到達的階段。如果反覆出現，請把這段內容和版本號一起發給我。",
-    "unclean_path": "軌跡檔案：{path}"
+    "unclean_path": "軌跡檔案：{path}",
+    "native_title": "原生層軌跡（最後幾行）",
+    "copy_all": "複製診斷",
+    "copied": "診斷已複製"
   }
 }

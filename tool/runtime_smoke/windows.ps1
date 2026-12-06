@@ -51,6 +51,14 @@ public static class AppInfoToolWinSmoke {
     [AppInfoToolWinSmoke]::ShowWindow($hwnd, 3) | Out-Null  # SW_MAXIMIZE
     Start-Sleep -Seconds 6
     $p.Refresh()
+    $nativePath = Join-Path $env:TEMP 'AppInfoTool-native.log'
+    $nativeLines = @()
+    if (Test-Path $nativePath) { $nativeLines = Get-Content $nativePath -Tail 12 }
+    $nativeBrief = ($nativeLines -join ' | ')
+    if ($nativeBrief.Length -gt 700) { $nativeBrief = $nativeBrief.Substring($nativeBrief.Length - 700) }
+    # 无论成败都写一条 notice：这样即使没有崩溃，也能从公共的 check-run
+    # annotations 里确认「最大化这一步真的执行了」以及原生层到了哪。
+    Write-Host "::notice title=Windows maximize smoke::hwnd=$hwnd alive=$(-not $p.HasExited) native=$nativeBrief"
     if ($p.HasExited) {
       $native = Join-Path $env:TEMP 'AppInfoTool-native.log'
       $nativeTail = ''
