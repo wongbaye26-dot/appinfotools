@@ -23,4 +23,11 @@ std::vector<std::string> GetCommandLineArguments();
 // 和「Flutter 自己重绘时崩」。这两者要修的地方完全不同。
 void AppendNativeTrace(const char* message);
 
+// 装一层「崩溃时把原因写进轨迹文件」的兜底。
+//
+// 为什么：Windows 上 0xC0000409 / 访问冲突可能发生在引擎里，Dart 层既不会
+// 抛异常也看不到堆栈。这里注册向量化异常处理器与未处理异常过滤器，把异常码、
+// 故障地址和**所在模块**写进同一个日志；没有模块名就只能猜是显卡还是引擎。
+void InstallCrashDiagnostics();
+
 #endif  // RUNNER_UTILS_H_

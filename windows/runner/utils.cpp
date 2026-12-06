@@ -5,6 +5,12 @@
 #include <stdio.h>
 #include <windows.h>
 
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cwchar>
+#include <string>
+
 #include <iostream>
 
 void CreateAndAttachConsole() {
@@ -19,6 +25,91 @@ void CreateAndAttachConsole() {
     std::ios::sync_with_stdio();
     FlutterDesktopResyncOutputStreams();
   }
+}
+
+namespace {
+
+// 只记录会让进程消失的几类异常，避免把 C++ 的正常异常/调试断点写成噪音。
+bool IsFatalCode(DWORD code) {
+  switch (code) {
+    case EXCEPTION_ACCESS_VIOLATION:
+    case EXCEPTION_STACK_OVERFLOW:
+    case EXCEPTION_ILLEGAL_INSTRUCTION:
+    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+    case EXCEPTION_IN_PAGE_ERROR:
+    case 0xC0000409:  // STATUS_STACK_BUFFER_OVERRUN / fail-fast
+    case 0xC0000374:  // STATUS_HEAP_CORRUPTION
+      return true;
+    default:
+      return false;
+  }
+}
+
+std::string ModuleNameOf(void* address) {
+  HMODULE module = nullptr;
+  if (address == nullptr ||
+      !::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(address), &module) ||
+      module == nullptr) {
+    return "<unknown>";
+  }
+  wchar_t path[MAX_PATH] = {};
+  if (::GetModuleFileNameW(module, path, MAX_PATH) == 0) {
+    return "<unknown>";
+  }
+  const wchar_t* base = ::wcsrchr(path, L'\\');
+  return Utf8FromUtf16(base == nullptr ? path : base + 1);
+}
+
+void LogException(const char* prefix, EXCEPTION_POINTERS* info) {
+  if (info == nullptr || info->ExceptionRecord == nullptr) {
+    return;
+  }
+  const EXCEPTION_RECORD* record = info->ExceptionRecord;
+  char buffer[512] = {};
+  std::snprintf(buffer, sizeof(buffer), "%s code=0x%08lX addr=%p module=%s",
+                prefix, static_cast<unsigned long>(record->ExceptionCode),
+                record->ExceptionAddress,
+                ModuleNameOf(record->ExceptionAddress).c_str());
+  AppendNativeTrace(buffer);
+}
+
+LONG WINAPI FirstChanceHandler(EXCEPTION_POINTERS* info) {
+  if (info != nullptr && info->ExceptionRecord != nullptr &&
+      IsFatalCode(info->ExceptionRecord->ExceptionCode)) {
+    LogException("crash.first-chance", info);
+  }
+  return EXCEPTION_CONTINUE_SEARCH;
+}
+
+LONG WINAPI UnhandledHandler(EXCEPTION_POINTERS* info) {
+  LogException("crash.unhandled", info);
+  AppendNativeTrace("crash.process-exit");
+  // 交回系统：保留用户熟悉的「程序已停止工作」行为，不用我们自己吞掉。
+  return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void InvalidParameterHandler(const wchar_t* expression, const wchar_t* function,
+                             const wchar_t* file, unsigned int line,
+                             uintptr_t /*pReserved*/) {
+  char buffer[512] = {};
+  std::snprintf(buffer, sizeof(buffer),
+                "crash.invalid-parameter function=%s file=%s line=%u",
+                function == nullptr ? "?" : Utf8FromUtf16(function).c_str(),
+                file == nullptr ? "?" : Utf8FromUtf16(file).c_str(), line);
+  AppendNativeTrace(buffer);
+  AppendNativeTrace("crash.process-exit");
+  // CRT 的无效参数约定是终止进程；记录之后仍照做，避免半死状态。
+  std::abort();
+}
+
+}  // namespace
+
+void InstallCrashDiagnostics() {
+  ::AddVectoredExceptionHandler(1, FirstChanceHandler);
+  ::SetUnhandledExceptionFilter(UnhandledHandler);
+  _set_invalid_parameter_handler(InvalidParameterHandler);
 }
 
 void AppendNativeTrace(const char* message) {

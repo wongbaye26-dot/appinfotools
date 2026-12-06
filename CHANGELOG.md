@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.0-rc.10 — 2026-12-06
+
+Windows 最大化闪退的第二轮修复：
+
+- `WM_SIZE` 改为 `SetWindowPos(..., SWP_ASYNCWINDOWPOS)` + `InvalidateRect`，
+  不再在窗口过程里同步 `MoveWindow(..., TRUE)`。同步重绘会让引擎在一帧
+  布局/栅格之间收到嵌套的尺寸变更，而 Dart 层拿不到任何异常。
+- 原生层安装崩溃诊断（向量化异常处理器 + 未处理异常过滤器 + CRT 无效参数
+  处理器），把异常码、故障地址与**所在模块名**写进
+  `%TEMP%\AppInfoTool-native.log`；之前只有 Dart 阶段，分不清是引擎还是显卡。
+- Dart 侧新增 `shell.painted <w>x<h>` 帧完成标记，配合 `overview.build.done`
+  可区分「布局期崩溃」与「栅格期崩溃」。
+
 ## 3.1.0-rc.9 — 2026-12-06
 
 修复 rc.8 引入的 Windows 启动崩溃（CI 冒烟抓到）：原生轨迹文件的

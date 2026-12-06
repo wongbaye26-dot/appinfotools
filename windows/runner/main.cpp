@@ -14,6 +14,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // 在创建窗口和 Flutter 引擎之前装好崩溃诊断：最大化时引擎里的崩溃
+  // 不会留下 Dart 堆栈，只能靠这里把异常码与模块名写进轨迹文件。
+  InstallCrashDiagnostics();
+  AppendNativeTrace("native.diagnostics-installed");
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

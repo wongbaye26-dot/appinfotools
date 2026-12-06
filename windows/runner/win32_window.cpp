@@ -204,11 +204,19 @@ Win32Window::MessageHandler(HWND hwnd,
     case WM_SIZE: {
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {
-        // Size and position the child window.
-        MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
-                   rect.bottom - rect.top, TRUE);
+        // 用 SWP_ASYNCWINDOWPOS + 延迟重绘，而不是 MoveWindow(..., TRUE)。
+        //
+        // 为什么：最大化时 Flutter 正处在一帧布局/栅格之间，同步 MoveWindow
+        // 会在窗口过程里嵌套触发子窗口的 WM_PAINT，引擎会在重入的尺寸变更
+        // 上直接崩掉（用户机器上表现为「overview.build.done 之后立刻消失」，
+        // Dart 层没有异常）。异步投递让引擎在自己的消息循环里处理新尺寸。
+        ::SetWindowPos(child_content_, nullptr, rect.left, rect.top,
+                       rect.right - rect.left, rect.bottom - rect.top,
+                       SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS |
+                           SWP_ASYNCWINDOWPOS);
+        ::InvalidateRect(child_content_, nullptr, FALSE);
       }
-      AppendNativeTrace("WM_SIZE done");
+      AppendNativeTrace("WM_SIZE queued");
       return 0;
     }
 

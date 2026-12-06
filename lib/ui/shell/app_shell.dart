@@ -148,6 +148,14 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    // 标记「这一帧已经画完」：与 overview.build.done 配合，能把崩溃分成
+    // 「布局期（只到 build.done）」和「栅格期（painted 之后）」两段。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final size = MediaQuery.sizeOf(context);
+      RunTrace.markOnce(
+          'shell.painted ${size.width.toInt()}x${size.height.toInt()}');
+    });
+
     ref.listen(shellNavigationProvider, (prev, next) {
       if (prev != null && prev.seq == next.seq) return;
       if (_pageKeys.contains(next.target) && _selectedNavId != next.target) {
