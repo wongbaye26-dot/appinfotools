@@ -176,7 +176,7 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,140 passed / 21 skipped
+flutter test                       # 2,151 passed / 25 skipped
 (cd packages/apk_parser && dart test)
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

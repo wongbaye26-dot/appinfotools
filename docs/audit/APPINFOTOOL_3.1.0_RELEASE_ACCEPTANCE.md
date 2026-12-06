@@ -1,6 +1,6 @@
 # AppInfoTool 3.1.0 发布验收
 
-日期：2026-11-30 · 分支 `feature/3.1.0-ai-security` · 基线 `main @ bb90766` · 候选版本 `3.1.0-rc.1`
+日期：2026-12-06（rc.2 复核） · 分支 `feature/3.1.0-ai-security` · 基线 `main @ bb90766` · 候选版本 `3.1.0-rc.2`
 
 ## 结论
 
@@ -44,7 +44,7 @@
 | A18 | i18n | PASS | 六语言键一致、占位符、非英文复制白名单 |
 | A19 | 性能 | PARTIAL | 无 AI 路径基准；证据包估算 6000 token 上限 |
 | A20 | 注入防护 | PASS | 围栏不可闭合、样本文本声明为数据；无真实对抗模型测试 |
-| A21 | 回归 | PASS | 根 2,151 passed / 21 skipped；8 个包全绿 |
+| A21 | 回归 | PASS | 根 2,151 passed / 25 skipped；8 个包全绿 |
 | A22 | 构建 | PASS | macOS 本地构建；CI windows/macos 绿，linux 为 apt 依赖抖动 |
 | A23 | 文档 | PASS | 9 份阶段报告 + README + CHANGELOG |
 | A24 | 三平台兼容声明 | UNVERIFIED | 未做 Windows/Linux 实机；不宣称 |
@@ -54,7 +54,7 @@
 ```
 flutter analyze                          No issues found
 dart format --set-exit-if-changed        0 changed / 694 files
-flutter test                             2151 passed / 21 skipped
+flutter test                             2151 passed / 25 skipped
 analysis_model                           209
 apk_parser                               326 passed / 1 skipped
 ipa_parser                               263
