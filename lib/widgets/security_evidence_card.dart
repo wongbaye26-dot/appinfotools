@@ -1,6 +1,6 @@
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Android 安全 Tab 的「结构化证据」卡片：制品清单与加载链。
 ///

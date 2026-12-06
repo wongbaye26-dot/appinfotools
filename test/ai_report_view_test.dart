@@ -1,7 +1,7 @@
 import 'package:ai_analysis/ai_analysis.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/widgets/ai_report_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AiAnalysisResult _result() => AiAnalysisResult(

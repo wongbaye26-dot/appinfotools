@@ -16,7 +16,7 @@ import 'package:apk_info_tool/providers/info_page_provider.dart';
 import 'package:apk_info_tool/ui/diff/diff_page.dart';
 import 'package:apk_parser/apk_parser.dart'
     show AndroidComponent, ComponentType;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -1,6 +1,6 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/system_thumbnail.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 「系统文件图标」的设置区块。
 ///

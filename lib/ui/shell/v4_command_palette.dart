@@ -4,7 +4,7 @@ import 'package:apk_info_tool/ui/shell/navigation_item.dart';
 import 'package:apk_info_tool/ui/shell/shell_navigation.dart';
 import 'package:apk_info_tool/utils/recent_files.dart';
 import 'package:apk_info_tool/widgets/recent_app_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 顶栏搜索入口：跳页面 + 重新打开最近分析过的包。

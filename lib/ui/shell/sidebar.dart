@@ -7,7 +7,7 @@ import 'package:apk_info_tool/ui/shell/shell_navigation.dart';
 import 'package:apk_info_tool/utils/recent_files.dart';
 import 'package:apk_info_tool/widgets/app_logo.dart';
 import 'package:apk_info_tool/widgets/recent_app_icon.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 侧边栏展开宽度（V4：浮动白面板）。

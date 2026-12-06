@@ -4,7 +4,7 @@ homepage: https://feng.to
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # Git release 时会自动从tag同步
-version: 3.1.0-rc.13
+version: 3.1.0-rc.14
 
 environment:
   sdk: ">=3.0.6 <4.0.0"
@@ -64,6 +64,7 @@ dependencies:
     path: packages/ai_evidence
   ai_analysis:
     path: packages/ai_analysis
+  material_ui: ^1.12.0
 
 dev_dependencies:
   flutter_test:
@@ -73,7 +74,7 @@ dev_dependencies:
   riverpod_lint: ^3.0.3
   riverpod_generator: ^4.0.0+1
   build_runner: ^2.4.13
-  freezed: ^3.2.3
+  freezed: ^4.0.3
 
 flutter:
   uses-material-design: true

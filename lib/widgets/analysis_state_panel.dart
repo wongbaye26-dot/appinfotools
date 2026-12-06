@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 分析页的空态 / 加载态 / 失败态面板。
 ///

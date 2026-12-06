@@ -22,7 +22,7 @@ import 'package:apk_info_tool/ui/overview/overview_page.dart';
 import 'package:apk_info_tool/ui/shell/app_shell.dart';
 import 'package:apk_info_tool/ui/shell/sidebar.dart';
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

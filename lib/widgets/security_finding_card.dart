@@ -3,7 +3,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/utils/disposition_store.dart';
 import 'package:apk_info_tool/utils/finding_identity.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 单条安全发现项的展示卡片。
 ///

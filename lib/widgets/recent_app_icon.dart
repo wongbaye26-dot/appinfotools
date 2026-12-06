@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:apk_info_tool/utils/recent_icon_cache.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 最近文件条目里的应用图标。
 ///

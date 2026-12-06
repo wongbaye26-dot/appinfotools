@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/ios_icon_decoder.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ipa_parser/ipa_parser.dart'
     show IosIconCandidate, IosIconResolution;
 

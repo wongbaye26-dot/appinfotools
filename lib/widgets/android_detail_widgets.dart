@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/widgets/arch_badge.dart';
 import 'package:apk_info_tool/widgets/package_icon_metrics.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Android 系统强调色。
 ///

@@ -1,7 +1,7 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/privacy_inventory.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 隐私概览卡：权限风险分布 + 高敏权限 + iOS 用途声明。
 ///

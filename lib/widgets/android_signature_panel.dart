@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ipa_parser/ipa_parser.dart'
     show X509CertificateInfo, X509Parser;
 

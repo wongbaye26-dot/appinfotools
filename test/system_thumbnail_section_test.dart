@@ -13,7 +13,7 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/system_thumbnail.dart';
 import 'package:apk_info_tool/widgets/system_icon_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SystemThumbnailStatus _status({

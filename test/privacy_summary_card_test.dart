@@ -2,7 +2,7 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/privacy_inventory.dart';
 import 'package:apk_info_tool/widgets/privacy_summary_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PrivacyInventory _inventory({bool librariesRead = false}) => PrivacyInventory(

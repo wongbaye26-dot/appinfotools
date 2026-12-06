@@ -10,7 +10,7 @@ import 'package:apk_info_tool/ui/shell/shell_navigation.dart';
 import 'package:apk_info_tool/ui/shell/sidebar.dart';
 import 'package:apk_info_tool/ui/shell/v4_top_bar.dart';
 import 'package:apk_info_tool/utils/run_trace.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -1,6 +1,6 @@
 import 'package:apk_parser/apk_parser.dart'
     show AndroidComponent, ContainerStructure, LibraryReport;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/component_catalog.dart';

@@ -2,7 +2,7 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:apk_info_tool/ui/shell/app_shell.dart';
 import 'package:apk_info_tool/ui/shell/sidebar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

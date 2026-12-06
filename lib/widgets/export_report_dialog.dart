@@ -10,7 +10,7 @@ import 'package:apk_info_tool/utils/disposition_store.dart';
 import 'package:apk_info_tool/utils/finding_identity.dart';
 import 'package:apk_info_tool/utils/sbom_builder.dart';
 import 'package:apk_info_tool/utils/spdx_builder.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 
 /// 导出格式。

@@ -1,6 +1,6 @@
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 平台标签：文字 + 颜色的小徽章。
 ///

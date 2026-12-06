@@ -3,7 +3,7 @@
 // 明文永不进 UI 树：这里拿到的是 `SecretMatch.redactedValue` 与哈希，
 // 「显式查看明文」属于后续阶段的危险操作，需要二次确认与单独流程。
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:analysis_model/analysis_model.dart';

@@ -1,5 +1,5 @@
 import 'package:analysis_model/analysis_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';

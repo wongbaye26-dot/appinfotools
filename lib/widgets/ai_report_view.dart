@@ -1,5 +1,5 @@
 import 'package:ai_analysis/ai_analysis.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../gen/strings.g.dart';
 

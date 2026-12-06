@@ -11,7 +11,7 @@ import 'dart:io';
 
 import 'package:apk_info_tool/utils/package_identity.dart';
 import 'package:apk_info_tool/widgets/batch_rename_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 

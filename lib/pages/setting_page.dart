@@ -36,7 +36,7 @@ import 'package:apk_info_tool/widgets/ai_history_dialog.dart';
 import 'package:apk_info_tool/widgets/app_logo.dart';
 import 'package:apk_info_tool/widgets/title_width_setting.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

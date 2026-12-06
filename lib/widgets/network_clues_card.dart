@@ -1,6 +1,6 @@
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 静态网络线索卡：域名 / IPv4 / IPv6 / URL / WebSocket。
 ///

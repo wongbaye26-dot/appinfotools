@@ -2,7 +2,7 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/utils/diff_report.dart';
 import 'package:apk_info_tool/utils/report_exporter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 差异报告的导出格式。
 enum DiffExportFormat { markdown, json }

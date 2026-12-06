@@ -1,6 +1,6 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ipa_parser/ipa_parser.dart' show IosBundleKind;
 
 /// IPA 内的嵌套 bundle 表格。

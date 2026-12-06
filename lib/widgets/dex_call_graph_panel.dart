@@ -1,5 +1,5 @@
 import 'package:apk_parser/apk_parser.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../gen/strings.g.dart';
 import '../theme/v4_theme.dart';

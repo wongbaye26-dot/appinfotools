@@ -2,7 +2,7 @@ import 'package:apk_parser/apk_parser.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
 import 'package:apk_info_tool/utils/library_scan_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 

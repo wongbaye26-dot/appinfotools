@@ -3,7 +3,7 @@ import 'package:apk_info_tool/utils/batch_rename.dart';
 import 'package:apk_info_tool/utils/package_file_type.dart';
 import 'package:apk_info_tool/utils/package_identity.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 /// 选择多个包，按“应用名 / 应用名-版本”批量重命名。

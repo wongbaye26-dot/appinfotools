@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 一条**信息性**的安全范围说明（不是错误，也不是风险结论）。
 ///

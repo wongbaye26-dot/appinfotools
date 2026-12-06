@@ -5,7 +5,7 @@
 // 钉住「相邻卡片的间距 = 12」，避免以后有人把 margin 改回零。
 
 import 'package:apk_info_tool/theme/v4_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

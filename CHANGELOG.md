@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.0-rc.14 — 2026-12-06
+
+- 升级 Flutter **3.50.2**（引擎 243fd893，Dart 3.13.x）：Windows 上最大化后
+  `flutter_windows.dll` 内固定地址 `0xC0000005` 的崩溃，来自窗口缩放期间
+  无障碍桥接层的空父指针解引用（release 下 assert 被编译掉），软件渲染也
+  无法绕开；3.50 的 Windows 嵌入层已重写该路径。
+- 迁移 Material 依赖到官方 `material_ui` 1.12.0（`package:flutter/material.dart`
+  在 3.47 起废弃）：118 个文件的 import 切换；`GlobalMaterialLocalizations`
+  改用 `material_ui` 版本。
+- `freezed` 升到 4.0.3 以匹配 3.50 的 SDK 约束，重新生成 14 个 freezed 文件。
+- 保留 rc.10 的崩溃诊断、rc.11 的点阵优化、rc.13 的软件渲染自动降级
+  （升级后若仍崩，降级链路仍在）。
+
 ## 3.1.0-rc.13 — 2026-12-06
 
 自动降级：会话开始写 `%TEMP%\AppInfoTool-inflight.flag`，干净退出删除。

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 架构位数徽章：`64-bit` / `32-bit` / `64/32-bit`。
 ///

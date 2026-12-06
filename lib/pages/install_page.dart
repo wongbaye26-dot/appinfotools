@@ -16,7 +16,7 @@ import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/xapk_installer.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
