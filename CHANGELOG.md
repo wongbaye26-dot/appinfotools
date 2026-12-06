@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0-rc.6 — 2026-12-06
+
+继续定位 Windows 最大化闪退。
+
+- `RunTrace` 记录窗口事件：`window.maximize` / `window.resize`；
+- `overview.build` 标记带上窗口尺寸，区分「首次构建」与「最大化后重建」；
+- 图片解码防护保留（rc.5）。
+
 ## 3.1.0-rc.5 — 2026-12-06
 
 修复 Windows 解析完成后闪退（rc.4 轨迹定位到「状态更新后、界面重建」阶段）。

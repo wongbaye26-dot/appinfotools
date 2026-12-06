@@ -148,7 +148,11 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    RunTrace.markOnce('overview.build');
+    // 窗口尺寸一起记：最大化崩溃时，能看出是「首次构建」还是
+    // 「换成最大化尺寸后的重建」出的问题。
+    final traceSize = MediaQuery.sizeOf(context);
+    RunTrace.markOnce(
+        'overview.build ${traceSize.width.round()}x${traceSize.height.round()}');
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 

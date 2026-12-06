@@ -1,4 +1,5 @@
 import 'package:apk_info_tool/pages/info_page.dart';
+import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
@@ -49,7 +50,11 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 
   @override
-  void onWindowMaximize() => setState(() {});
+  void onWindowMaximize() {
+    RunTrace.markOnce('window.maximize');
+    setState(() {});
+  }
+
   @override
   void onWindowUnmaximize() => setState(() {});
   @override
@@ -57,7 +62,12 @@ class _HomePageState extends ConsumerState<HomePage>
   @override
   void onWindowRestore() => setState(() {});
   @override
-  void onWindowResize() => setState(() {});
+  void onWindowResize() {
+    // 只记一次：拖动缩放会连发几十次，全写会把轨迹冲掉。
+    RunTrace.markOnce('window.resize');
+    setState(() {});
+  }
+
   @override
   void onWindowFocus() => setState(() {});
 }
