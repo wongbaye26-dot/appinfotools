@@ -20,6 +20,21 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Windows 最大化窗口时闪退：崩溃发生在引擎的 GPU 路径，而不是 Dart 代码
+  // —— rc.4 的阶段轨迹能走到 `overview.build 2048x1089`，之后进程直接被
+  // 杀掉，没有任何 Dart 异常。Flutter 3.47 在 Windows 默认启用 Impeller，
+  // 部分驱动在交换链重建（最大化/还原）时会崩。
+  //
+  // 默认切回 Skia + ANGLE：稳定优先。需要对比 Impeller 性能时设环境变量
+  // APPINFOTOOL_IMPELLER=1 重新打开，不需要重新发版。
+  wchar_t impeller_env[8] = {};
+  const DWORD impeller_len =
+      ::GetEnvironmentVariableW(L"APPINFOTOOL_IMPELLER", impeller_env, 8);
+  const bool use_impeller =
+      impeller_len == 1 && impeller_env[0] == L'1';
+  project.set_impeller_switch(use_impeller ? flutter::ImpellerSwitch::Enabled
+                                           : flutter::ImpellerSwitch::Disabled);
+
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 

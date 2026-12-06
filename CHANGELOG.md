@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0-rc.7 — 2026-12-06
+
+修复 Windows 最大化窗口闪退。
+
+### 渲染后端
+
+- 轨迹证明崩溃发生在 `overview.build 2048x1089` 之后、且没有任何 Dart 异常，
+  属于引擎 GPU 路径。Windows 默认关闭 Impeller，改用 Skia + ANGLE。
+- 想对比 Impeller 时设环境变量 `APPINFOTOOL_IMPELLER=1`，无需重新发版。
+
 ## 3.1.0-rc.6 — 2026-12-06
 
 继续定位 Windows 最大化闪退。
