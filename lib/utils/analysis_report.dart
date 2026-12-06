@@ -51,6 +51,7 @@ class AnalysisReport {
     required DateTime generatedAt,
     bool securityOnly = false,
     ReportExtras? extras,
+    String? aiAppendix,
   }) {
     final sb = StringBuffer();
 
@@ -88,6 +89,18 @@ class AnalysisReport {
     _coverage(sb, result, t);
     _limitations(sb, result, t);
     if (!securityOnly) _diagnostics(sb, result, t);
+    // AI 附录放在最后：它依赖模型与 Key，不是每次导出都有。
+    // JSON 不放这块——AI 结果有自己的 `ai-report-1` 契约，混进 v16 会让
+    // 消费方以为静态报告突然多了必填字段。
+    if (aiAppendix != null && aiAppendix.trim().isNotEmpty) {
+      sb
+        ..writeln()
+        ..writeln('## ${t.report.ai_appendix_title}')
+        ..writeln()
+        ..writeln(t.report.ai_appendix_hint)
+        ..writeln()
+        ..writeln(aiAppendix.trimRight());
+    }
 
     return '${sb.toString().trimRight()}\n';
   }
@@ -3052,6 +3065,7 @@ class AnalysisReport {
     bool securityOnly = false,
     AnalysisRun? analysisRun,
     ReportExtras? extras,
+    String? aiSectionHtml,
   }) =>
       HtmlReport.render(
         jsonDecode(renderJson(
@@ -3063,6 +3077,7 @@ class AnalysisReport {
           extras: extras,
         )) as Map<String, dynamic>,
         t,
+        aiSectionHtml: aiSectionHtml,
       );
 
   static String renderJson(

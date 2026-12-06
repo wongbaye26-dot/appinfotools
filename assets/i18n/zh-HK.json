@@ -907,7 +907,11 @@
     "tech_markers": "技術標記",
     "dispositions": "誤報處置",
     "disposition_count": "數量",
-    "disposition_hint": "使用者手動標記的處置（已接受 / 誤報 / 暫不修）。處置不等於已修復。"
+    "disposition_hint": "使用者手動標記的處置（已接受 / 誤報 / 暫不修）。處置不等於已修復。",
+    "ai_appendix_title": "AI 研判（附加）",
+    "ai_appendix_hint": "以下內容由所配置的模型生成，不是靜態引擎的輸出。",
+    "include_ai": "包含 AI 研判附錄",
+    "include_ai_hint": "僅影響 Markdown / HTML；JSON 仍保持 schema v16。"
   },
   "about": {
     "features": {

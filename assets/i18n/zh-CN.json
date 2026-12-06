@@ -907,7 +907,11 @@
     "tech_markers": "技术标记",
     "dispositions": "误报处置",
     "disposition_count": "数量",
-    "disposition_hint": "用户手动标记的处置（已接受 / 误报 / 暂不修）。处置不等于已修复。"
+    "disposition_hint": "用户手动标记的处置（已接受 / 误报 / 暂不修）。处置不等于已修复。",
+    "ai_appendix_title": "AI 研判（附加）",
+    "ai_appendix_hint": "以下内容由所配置的模型生成，不是静态引擎的输出。",
+    "include_ai": "包含 AI 研判附录",
+    "include_ai_hint": "仅影响 Markdown / HTML；JSON 仍保持 schema v16。"
   },
   "about": {
     "features": {

@@ -39,12 +39,23 @@ class ExportReportDialog extends StatefulWidget {
   /// 对应格式，不用再让人在对话框里翻一次。
   final ExportFormat initialFormat;
 
+  /// 本次会话里已经生成的 AI 研判附录（Markdown）。
+  ///
+  /// 只在 Markdown / HTML 导出时追加；JSON 不放——AI 结果有自己的
+  /// `ai-report-1` 契约，混进静态报告会让消费方以为 v16 多了必填字段。
+  final String? aiAppendix;
+
+  /// 同一份 AI 研判的 HTML 片段（不含 `<html>`/`<style>`）。
+  final String? aiHtmlSection;
+
   const ExportReportDialog({
     super.key,
     required this.analysis,
     this.archivePath,
     this.extraComponents = const [],
     this.initialFormat = ExportFormat.markdown,
+    this.aiAppendix,
+    this.aiHtmlSection,
   });
 
   @override
@@ -55,6 +66,10 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
   late ExportFormat _format = widget.initialFormat;
   ExportScope _scope = ExportScope.full;
   bool _exporting = false;
+  late bool _includeAi =
+      widget.aiAppendix != null || widget.aiHtmlSection != null;
+
+  bool get _hasAi => widget.aiAppendix != null || widget.aiHtmlSection != null;
 
   String get _fileExtension => switch (_format) {
         ExportFormat.markdown => 'md',
@@ -136,6 +151,7 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
           generatedAt: now,
           securityOnly: securityOnly,
           extras: extras,
+          aiAppendix: _includeAi ? widget.aiAppendix : null,
         ),
       ExportFormat.json => AnalysisReport.renderJson(
           widget.analysis,
@@ -187,6 +203,7 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
           generatedAt: now,
           securityOnly: securityOnly,
           extras: extras,
+          aiSectionHtml: _includeAi ? widget.aiHtmlSection : null,
         ),
     };
 
@@ -322,6 +339,21 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.hintColor,
                       ),
+                    ),
+                  ],
+                  if (_hasAi &&
+                      (_format == ExportFormat.markdown ||
+                          _format == ExportFormat.html)) ...[
+                    const SizedBox(height: 16),
+                    CheckboxListTile(
+                      value: _includeAi,
+                      onChanged: (value) =>
+                          setState(() => _includeAi = value ?? false),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(t.report.include_ai),
+                      subtitle: Text(t.report.include_ai_hint),
                     ),
                   ],
                   const SizedBox(height: 24),

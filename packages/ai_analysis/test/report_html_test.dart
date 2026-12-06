@@ -73,6 +73,14 @@ void main() {
     expect(html, contains('coverage_failed'));
   });
 
+  test('主报告附录片段不带 html/style，且同样转义', () {
+    final section = AiReportHtml.section(_result());
+    expect(section, contains('crypto_theft'));
+    expect(section, isNot(contains('<html')));
+    expect(section, isNot(contains('<style')));
+    expect(section, isNot(contains('<script>alert(1)</script>')));
+  });
+
   test('中文界面只改标签，不改枚举值', () {
     final html = AiReportHtml.render(_result(), language: 'zh-Hans');
     expect(html, contains('AI 安全分析报告'));

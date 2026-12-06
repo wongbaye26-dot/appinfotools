@@ -70,6 +70,7 @@ import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
 import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
 import 'package:apk_info_tool/utils/ai_analysis_service.dart';
 import 'package:apk_info_tool/utils/ai_run_persistence.dart';
+import 'package:ai_analysis/ai_analysis.dart';
 import 'package:apk_info_tool/widgets/ai_analysis_dialog.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
@@ -107,6 +108,15 @@ class APKInfoPage extends ConsumerStatefulWidget implements PageBase {
 
 class _APKInfoPageState extends ConsumerState<APKInfoPage> {
   int _loadGeneration = 0;
+
+  /// 本次会话最后一次 AI 研判结果（切换文件时清空）。
+  ///
+  /// 只存在内存里：它对应「当前这个包这一次请求」，跨文件复用会让
+  /// 导出附录张冠李戴。持久化版本在 `ai_runs/` 里，走历史对话框查看。
+  AiAnalysisResult? _lastAiResult;
+
+  String get _aiReportLanguage =>
+      LocaleSettings.currentLocale.languageCode == 'zh' ? 'zh-Hans' : 'en';
 
   /// 当前正在执行的可取消任务。
   ///
@@ -332,6 +342,9 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     }
 
     final gen = ++_loadGeneration;
+    // 新文件开始解析时丢掉上一个包的 AI 结果：否则导出会把 A 的研判
+    // 附到 B 的报告后面。
+    if (_lastAiResult != null) _lastAiResult = null;
     final apkInfoState = ref.read(currentApkInfoProvider.notifier);
     final isParsingState = ref.read(isParsingProvider.notifier);
     final parseStageState = ref.read(parseStageProvider.notifier);
@@ -1876,13 +1889,18 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         extraItems: buildDylibEvidence(fileState.ipaAnalysis),
       ),
       // 成功后自动存档：用户关掉对话框也能在设置里回看。
-      onResult: (result) => unawaited(persistAiRun(
-        result: result,
-        title: title,
-        mode: 'single',
-        language: language,
-        packagePath: fileState.filePath,
-      )),
+      onResult: (result) {
+        // 记住本次会话的 AI 结果：导出报告时作为可选附录，避免为了
+        // 附录再请求一次模型（既花钱又可能得到不同结论）。
+        setState(() => _lastAiResult = result);
+        unawaited(persistAiRun(
+          result: result,
+          title: title,
+          mode: 'single',
+          language: language,
+          packagePath: fileState.filePath,
+        ));
+      },
     );
   }
 
@@ -3703,6 +3721,15 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         analysis: analysis,
         archivePath: fileState.filePath,
         initialFormat: format,
+        aiAppendix: _lastAiResult == null
+            ? null
+            : AiReportText.markdown(
+                _lastAiResult!,
+                language: _aiReportLanguage,
+              ),
+        aiHtmlSection: _lastAiResult == null
+            ? null
+            : AiReportHtml.section(_lastAiResult!, language: _aiReportLanguage),
         extraComponents: IosComponentCatalog.fromNestedBinaries(
           fileState.ipaAnalysis?.nestedBinaries,
           artifactPath: fileState.filePath,

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 主报告 AI 附录
+
+- 导出 Markdown / HTML 时可勾选「包含 AI 研判附录」，追加本次会话的 AI 结论与风险族表。
+- JSON 契约保持 v16 不变：AI 结果仍走独立的 `ai-report-1`，不混进静态报告。
+- 切换文件会清空内存里的 AI 结果，避免把 A 的研判附到 B 的报告后面。
+
 ### AI 报告 HTML
 
 - `--ai-format html`：AI 研判结果可导出为单文件 HTML（样式内联、无外链、全部文本转义）。

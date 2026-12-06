@@ -1344,7 +1344,11 @@
     "findings_count": "발견 사항: {count}",
     "dispositions": "판정",
     "disposition_count": "개수",
-    "disposition_hint": "사용자가 지정한 판정입니다(허용 / 오탐 / 수정 안 함). 판정은 수정이 아닙니다."
+    "disposition_hint": "사용자가 지정한 판정입니다(허용 / 오탐 / 수정 안 함). 판정은 수정이 아닙니다.",
+    "ai_appendix_title": "AI 분석 부록",
+    "ai_appendix_hint": "설정된 모델 제공자가 생성한 내용이며 정적 엔진의 출력이 아닙니다.",
+    "include_ai": "AI 부록 포함",
+    "include_ai_hint": "Markdown / HTML에만 적용되며 JSON은 schema v16 그대로입니다."
   },
   "detail_tab": {
     "overview": "개요",

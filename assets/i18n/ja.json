@@ -1344,7 +1344,11 @@
     "findings_count": "所見: {count}",
     "dispositions": "判定",
     "disposition_count": "件数",
-    "disposition_hint": "利用者が付けた判定です（許容 / 誤検知 / 修正しない）。判定は修正ではありません。"
+    "disposition_hint": "利用者が付けた判定です（許容 / 誤検知 / 修正しない）。判定は修正ではありません。",
+    "ai_appendix_title": "AI 分析付録",
+    "ai_appendix_hint": "設定したモデル提供元が生成したもので、静的エンジンの出力ではありません。",
+    "include_ai": "AI 付録を含める",
+    "include_ai_hint": "Markdown / HTML のみ。JSON は schema v16 のままです。"
   },
   "detail_tab": {
     "overview": "概要",

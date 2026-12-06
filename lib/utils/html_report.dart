@@ -9,7 +9,11 @@ import '../gen/strings.g.dart';
 class HtmlReport {
   const HtmlReport._();
 
-  static String render(Map<String, dynamic> data, Translations t) {
+  static String render(
+    Map<String, dynamic> data,
+    Translations t, {
+    String? aiSectionHtml,
+  }) {
     final input = _map(data['inputArtifact']);
     final app = _map(data['application']);
     final summary = _map(data['securitySummary']);
@@ -132,6 +136,9 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     b.writeln('</div>');
 
     b.writeln('<footer>${_e(t.html_report.footer)}</footer>');
+    if (aiSectionHtml != null && aiSectionHtml.trim().isNotEmpty) {
+      b.writeln(aiSectionHtml);
+    }
     b.writeln('</main></body></html>');
     return b.toString();
   }

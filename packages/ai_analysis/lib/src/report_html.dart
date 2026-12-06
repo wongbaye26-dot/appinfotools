@@ -161,6 +161,53 @@ abstract final class AiReportHtml {
   static String _statusKey(String status) => status.toLowerCase();
   static String _severityKey(String severity) => severity.toLowerCase();
 
+  /// 主报告附录用的片段：不带 `<html>`、不带 `<style>`，样式全部内联，
+  /// 避免与主报告的 CSS 互相覆盖。
+  static String section(AiAnalysisResult result, {String language = 'en'}) {
+    final lang = languageFromCode(language);
+    final labels = _Labels.of(lang);
+    final out = StringBuffer()
+      ..writeln('<section style="margin-top:28px;padding:18px 20px;'
+          'background:#fbfbfd;border:1px solid #e5e5ea;border-radius:12px">')
+      ..writeln('<h2 style="font-size:16px;margin:0 0 6px">'
+          '${_escape(labels.title)}</h2>')
+      ..writeln('<p style="color:#6e6e73;font-size:12px;margin:0 0 12px">'
+          'schema ${_escape(AiReportText.schemaVersion)} · '
+          '${_escape(result.metadata.provider)}/${_escape(result.metadata.model)} · '
+          '${_escape(labels.generatedAt)} '
+          '${_escape(result.metadata.generatedAt.toIso8601String())}</p>');
+    if (result.refused) {
+      out.writeln('<p style="color:#b3261e"><strong>${_escape(labels.refused)}'
+          '</strong></p>');
+    }
+    out.writeln('<table style="width:100%;border-collapse:collapse">'
+        '<thead><tr>'
+        '<th style="text-align:left;padding:4px 6px;font-size:12px;color:#6e6e73">'
+        '${_escape(labels.dimension)}</th>'
+        '<th style="text-align:left;padding:4px 6px;font-size:12px;color:#6e6e73">'
+        '${_escape(labels.status)}</th>'
+        '<th style="text-align:left;padding:4px 6px;font-size:12px;color:#6e6e73">'
+        '${_escape(labels.severity)}</th>'
+        '</tr></thead><tbody>');
+    for (final family in result.families) {
+      out.writeln('<tr>'
+          '<td style="padding:4px 6px;font-family:ui-monospace,monospace;'
+          'font-size:12px">${_escape(family.id)}</td>'
+          '<td style="padding:4px 6px;font-size:12px">'
+          '${_escape(_statusLabel(family.status, labels))}</td>'
+          '<td style="padding:4px 6px;font-size:12px">'
+          '${_escape(_severityText(family.severity, labels))}</td>'
+          '</tr>');
+    }
+    out.writeln('</tbody></table>');
+    if (result.overall.summary.isNotEmpty) {
+      out.writeln('<p style="margin:10px 0 0">'
+          '${_escape(result.overall.summary)}</p>');
+    }
+    out.writeln('</section>');
+    return out.toString();
+  }
+
   static AiEvidenceRef? _evidenceById(AiAnalysisResult result, String id) {
     for (final ref in result.evidence) {
       if (ref.id == id) return ref;

@@ -7,6 +7,8 @@
 // - 结论是「无法确认」时，工具原始输出必须出现（原因只在那里）；
 // - 值里含 `|` 或换行时不会把 Markdown 表格撑破。
 
+import 'dart:convert';
+
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/models/analysis/analysis_run.dart';
@@ -165,6 +167,45 @@ PackageAnalysisResult _ios({
 
 void main() {
   // 与 detail_renderer_test 一致：直接用 slang 的全局 `t`（基准语言 en）。
+
+  group('AnalysisReport — AI 附录', () {
+    test('Markdown 附录可追加，JSON 不受影响', () {
+      final withAi = AnalysisReport.render(
+        _android(),
+        t,
+        generatedAt: _at,
+        aiAppendix: 'AI 结论示例',
+      );
+      expect(withAi, contains(t.report.ai_appendix_title));
+      expect(withAi, contains('AI 结论示例'));
+
+      final withoutAi = AnalysisReport.render(_android(), t, generatedAt: _at);
+      expect(withoutAi, isNot(contains(t.report.ai_appendix_title)));
+
+      final json = AnalysisReport.renderJson(
+        _android(),
+        generatedAt: _at,
+        t: t,
+      );
+      expect(json, isNot(contains('AI 结论示例')));
+      // JSON 契约不因附录变化：schema 仍是 16。
+      expect(jsonDecode(json)['reportSchemaVersion'], 16);
+    });
+
+    test('HTML 附录插在 main 内、页尾之前', () {
+      final html = AnalysisReport.renderHtml(
+        _android(),
+        t,
+        generatedAt: _at,
+        aiSectionHtml: '<section id="ai-appendix">AI</section>',
+      );
+      expect(html, contains('<section id="ai-appendix">'));
+      expect(
+        html.indexOf('<section id="ai-appendix">'),
+        lessThan(html.indexOf('</main>')),
+      );
+    });
+  });
 
   group('AnalysisReport — 字段的状态与来源必须保留', () {
     test('报告里每个字段都带 status 与 source 列', () {
