@@ -1,10 +1,13 @@
 # Windows runtime smoke: start the packaged executable and verify it stays alive.
 #
-# Scope: **startup only**. APK analysis / report export / Explorer thumbnail /
-# association / installer / uninstall are covered by the Stage E manual
-# acceptance checklist and (for install/uninstall) tool/windows_install_smoke.ps1.
-# The CI runner does not provide an interactive Explorer desktop, so this script
-# must not claim those checks.
+# Scope: **startup + window maximize**. APK analysis / report export / Explorer
+# thumbnail / association / installer / uninstall are covered by the Stage E
+# manual acceptance checklist and (for install/uninstall)
+# tool/windows_install_smoke.ps1.
+#
+# 为什么覆盖最大化：真实用户在 Windows 上「一最大化就闪退」，而启动冒烟一直
+# 是绿的。这里用 user32 的 ShowWindow(SW_MAXIMIZE) 复现同一条路径；CI 的
+# 无头桌面同样会走 WM_SIZE → 子窗口 resize → Flutter 重排。
 param(
   [Parameter(Mandatory = $true)][string]$ExePath
 )
@@ -29,7 +32,37 @@ try {
     Write-Host "::error title=Windows runtime smoke failed::exit=$code; $eventDetail"
     throw "windows runtime smoke: app exited during startup (exit $code)"
   }
-  Write-Host 'windows runtime smoke: OK (app stayed alive for 10s; launch-only scope)'
+  Write-Host 'windows runtime smoke: OK (app stayed alive for 10s)'
+
+  # ---- maximize pass -------------------------------------------------------
+  Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class AppInfoToolWinSmoke {
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+}
+"@ -ErrorAction Stop
+  $p.Refresh()
+  $hwnd = $p.MainWindowHandle
+  if ($hwnd -eq [IntPtr]::Zero) {
+    Write-Host '::warning title=Windows runtime smoke::main window handle is zero, skip maximize pass'
+  } else {
+    [AppInfoToolWinSmoke]::ShowWindow($hwnd, 3) | Out-Null  # SW_MAXIMIZE
+    Start-Sleep -Seconds 6
+    $p.Refresh()
+    if ($p.HasExited) {
+      $native = Join-Path $env:TEMP 'AppInfoTool-native.log'
+      $nativeTail = ''
+      if (Test-Path $native) {
+        $nativeTail = (Get-Content $native -Tail 20) -join ' | '
+      }
+      if ($nativeTail.Length -gt 1500) { $nativeTail = $nativeTail.Substring($nativeTail.Length - 1500) }
+      Write-Host "::error title=Windows maximize smoke failed::exit=$($p.ExitCode); native=$nativeTail"
+      throw "windows runtime smoke: app exited after maximize (exit $($p.ExitCode))"
+    }
+    Write-Host 'windows runtime smoke: OK (app stayed alive 6s after maximize)'
+  }
 }
 finally {
   if (-not $p.HasExited) {
