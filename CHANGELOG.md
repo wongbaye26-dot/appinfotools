@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0-rc.15 — 2026-12-06
+
+- Windows 实验性绕过：runner 不再把 `WM_ACTIVATE` 转发给 Flutter 引擎，
+  交由基类只做 `SetFocus`。针对 flutter#192220（激活后数秒在
+  `flutter_windows.dll` 空指针崩溃），崩溃点无 Dart 侧入口，3.50.2 仍未修复。
+  副作用：引擎收不到激活通知（不影响焦点与键入，IME 行为待用户确认）。
+
 ## 3.1.0-rc.14 — 2026-12-06
 
 - 升级 Flutter **3.50.2**（引擎 243fd893，Dart 3.13.x）：Windows 上最大化后

@@ -90,6 +90,19 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // 绕开 Windows 嵌入层的激活路径崩溃（flutter#192220）：
+  // 3.41–3.50 的 `flutter_windows.dll` 在 WM_ACTIVATE 之后几秒会空指针
+  // 访问冲突（`movl 0x50(%rax), %edx`，RAX=0），开发者无法在 Dart 侧接住。
+  // 这里不把 WM_ACTIVATE 交给引擎，只让基类完成 SetFocus —— 焦点仍在
+  // Flutter 子窗口上，键入与快捷键不受影响；引擎侧只是收不到这条通知。
+  //
+  // 为什么不是"修引擎"：崩溃发生在 release 版二进制里，源码里对应路径
+  // 没有可安全改写的入口，且上游 issue 仍开着。
+  if (message == WM_ACTIVATE) {
+    AppendNativeTrace("native.wm_activate.skipped");
+    return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
