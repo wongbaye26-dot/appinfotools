@@ -32,6 +32,7 @@ import 'package:apk_info_tool/utils/ios_codesign_analyzer.dart';
 import 'package:apk_info_tool/utils/java_runtime.dart';
 import 'package:apk_info_tool/utils/tool_downloader.dart';
 import 'package:apk_info_tool/utils/tool_paths.dart';
+import 'package:apk_info_tool/widgets/ai_history_dialog.dart';
 import 'package:apk_info_tool/widgets/app_logo.dart';
 import 'package:apk_info_tool/widgets/title_width_setting.dart';
 import 'package:file_picker/file_picker.dart';
@@ -1964,13 +1965,21 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonal(
-                  onPressed: _saveAiSettings,
-                  child: Text(t.settings.ai_apply,
-                      style: const TextStyle(fontSize: 12)),
-                ),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => showAiHistoryDialog(context),
+                    icon: const Icon(Icons.history, size: 16),
+                    label: Text(t.settings.ai_history,
+                        style: const TextStyle(fontSize: 12)),
+                  ),
+                  const Spacer(),
+                  FilledButton.tonal(
+                    onPressed: _saveAiSettings,
+                    child: Text(t.settings.ai_apply,
+                        style: const TextStyle(fontSize: 12)),
+                  ),
+                ],
               ),
             ],
           ),

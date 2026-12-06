@@ -69,6 +69,7 @@ import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/dex_call_graph_panel.dart';
 import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
 import 'package:apk_info_tool/utils/ai_analysis_service.dart';
+import 'package:apk_info_tool/utils/ai_run_persistence.dart';
 import 'package:apk_info_tool/widgets/ai_analysis_dialog.dart';
 import 'package:apk_info_tool/widgets/detail_tab_view.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
@@ -1860,6 +1861,10 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     final key = AiSessionCredentials.instance.read(settings.kind.id);
     final configured = (key ?? '').trim().isNotEmpty;
     final service = AiAnalysisService(settings: settings, apiKey: key);
+    final language =
+        LocaleSettings.currentLocale.languageCode == 'zh' ? 'zh-Hans' : 'en';
+    final title =
+        analysis.appName.value ?? analysis.fileName.value ?? t.ai.title;
     await showAiAnalysisDialog(
       context,
       title: t.ai.title,
@@ -1870,6 +1875,14 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         // 而不是只看到包级发现。
         extraItems: buildDylibEvidence(fileState.ipaAnalysis),
       ),
+      // 成功后自动存档：用户关掉对话框也能在设置里回看。
+      onResult: (result) => unawaited(persistAiRun(
+        result: result,
+        title: title,
+        mode: 'single',
+        language: language,
+        packagePath: fileState.filePath,
+      )),
     );
   }
 

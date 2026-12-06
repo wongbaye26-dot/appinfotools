@@ -367,7 +367,9 @@
     "ai_kind_openai": "OpenAI",
     "ai_kind_deepseek": "DeepSeek",
     "ai_kind_gemini": "Gemini",
-    "ai_kind_compatible": "OpenAI-compatible"
+    "ai_kind_compatible": "OpenAI-compatible",
+    "ai_history": "Past AI analyses",
+    "ai_history_desc": "View archived results; up to 50 entries, stored locally."
   },
   "signature": {
     "status_verified": "Signature verified",
@@ -2265,5 +2267,18 @@
     "export_markdown": "Export Markdown",
     "copied": "AI report copied as JSON",
     "exported": "Saved to {path}"
+  },
+  "ai_history": {
+    "title": "AI analysis history",
+    "empty": "No saved analyses yet",
+    "empty_hint": "Each successful AI analysis is archived automatically (up to 50 entries).",
+    "mode_single": "Single package",
+    "mode_diff": "Comparison",
+    "delete": "Delete",
+    "deleted": "Deleted",
+    "view": "View",
+    "copy": "Copy report",
+    "copied": "Report copied",
+    "evidence_count": "{count} pieces of evidence"
   }
 }

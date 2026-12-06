@@ -17,6 +17,7 @@ Future<void> showAiAnalysisDialog(
   required String title,
   required bool configured,
   required Future<AiAnalysisResult> Function() run,
+  ValueChanged<AiAnalysisResult>? onResult,
 }) {
   return showDialog<void>(
     context: context,
@@ -25,6 +26,7 @@ Future<void> showAiAnalysisDialog(
       title: title,
       configured: configured,
       run: run,
+      onResult: onResult,
     ),
   );
 }
@@ -34,11 +36,15 @@ class _AiAnalysisDialog extends StatefulWidget {
     required this.title,
     required this.configured,
     required this.run,
+    this.onResult,
   });
 
   final String title;
   final bool configured;
   final Future<AiAnalysisResult> Function() run;
+
+  /// 成功拿到结果时回调一次：调用方在这里落盘历史，对话框不关心存储。
+  final ValueChanged<AiAnalysisResult>? onResult;
 
   @override
   State<_AiAnalysisDialog> createState() => _AiAnalysisDialogState();
@@ -46,6 +52,13 @@ class _AiAnalysisDialog extends StatefulWidget {
 
 class _AiAnalysisDialogState extends State<_AiAnalysisDialog> {
   Future<AiAnalysisResult>? _future;
+  bool _reported = false;
+
+  void _report(AiAnalysisResult result) {
+    if (_reported) return;
+    _reported = true;
+    widget.onResult?.call(result);
+  }
 
   @override
   void initState() {
@@ -107,6 +120,11 @@ class _AiAnalysisDialogState extends State<_AiAnalysisDialog> {
                   if (result == null) {
                     return _ErrorView(error: t.ai.failed);
                   }
+                  // 只在成功渲染时回调一次；放在 build 里而不用 initState，
+                  // 因为 Future 完成前拿不到结果。
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _report(result);
+                  });
                   return SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

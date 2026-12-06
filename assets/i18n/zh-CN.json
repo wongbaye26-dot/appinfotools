@@ -374,7 +374,9 @@
     "ai_kind_openai": "OpenAI",
     "ai_kind_deepseek": "DeepSeek",
     "ai_kind_gemini": "Gemini",
-    "ai_kind_compatible": "OpenAI 兼容"
+    "ai_kind_compatible": "OpenAI 兼容",
+    "ai_history": "AI 研判历史",
+    "ai_history_desc": "查看已存档的结果；最多 50 条，只存本机。"
   },
   "signature": {
     "status_verified": "签名验证通过",
@@ -2265,5 +2267,18 @@
     "export_markdown": "导出 Markdown",
     "copied": "已复制 AI 报告（JSON）",
     "exported": "已保存到 {path}"
+  },
+  "ai_history": {
+    "title": "AI 研判历史",
+    "empty": "还没有保存的研判",
+    "empty_hint": "成功完成一次 AI 研判后会自动存档，最多保留 50 条。",
+    "mode_single": "单包",
+    "mode_diff": "对比",
+    "delete": "删除",
+    "deleted": "已删除",
+    "view": "查看",
+    "copy": "复制报告",
+    "copied": "报告已复制",
+    "evidence_count": "{count} 条证据"
   }
 }

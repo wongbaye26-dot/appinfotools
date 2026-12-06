@@ -10,6 +10,7 @@ import 'package:apk_info_tool/providers/parsed_file_cache.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:apk_info_tool/ui/shell/shell_navigation.dart';
 import 'package:apk_info_tool/utils/ai_analysis_service.dart';
+import 'package:apk_info_tool/utils/ai_run_persistence.dart';
 import 'package:apk_info_tool/utils/diff_labels.dart';
 import 'package:apk_info_tool/utils/format.dart';
 import 'package:apk_info_tool/widgets/ai_analysis_dialog.dart';
@@ -17,6 +18,8 @@ import 'package:apk_info_tool/widgets/export_diff_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_icon_preview.dart';
 import 'package:apk_info_tool/widgets/package_icon_metrics.dart';
 import 'package:apk_info_tool/widgets/platform_tag.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -134,6 +137,11 @@ class _DiffPageState extends ConsumerState<DiffPage> {
     final key = AiSessionCredentials.instance.read(settings.kind.id);
     final service = AiAnalysisService(settings: settings, apiKey: key);
     final diff = diffOf(pair.left, pair.right);
+    final language =
+        LocaleSettings.currentLocale.languageCode == 'zh' ? 'zh-Hans' : 'en';
+    final baseName = pair.left.appName.value ?? pair.left.fileName.value ?? '-';
+    final targetName =
+        pair.right.appName.value ?? pair.right.fileName.value ?? '-';
     await showAiAnalysisDialog(
       context,
       title: t.ai.title,
@@ -143,6 +151,12 @@ class _DiffPageState extends ConsumerState<DiffPage> {
         target: pair.right,
         diff: diff,
       ),
+      onResult: (result) => unawaited(persistAiRun(
+        result: result,
+        title: '$baseName → $targetName',
+        mode: 'diff',
+        language: language,
+      )),
     );
   }
 

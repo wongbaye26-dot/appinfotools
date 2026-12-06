@@ -374,7 +374,9 @@
     "ai_kind_openai": "OpenAI",
     "ai_kind_deepseek": "DeepSeek",
     "ai_kind_gemini": "Gemini",
-    "ai_kind_compatible": "OpenAI 互換"
+    "ai_kind_compatible": "OpenAI 互換",
+    "ai_history": "AI 分析履歴",
+    "ai_history_desc": "保存済みの結果を表示します（最大 50 件、ローカルのみ）。"
   },
   "signature": {
     "status_verified": "署名を検証しました",
@@ -2265,5 +2267,18 @@
     "export_markdown": "Markdown を書き出す",
     "copied": "AI レポート（JSON）をコピーしました",
     "exported": "{path} に保存しました"
+  },
+  "ai_history": {
+    "title": "AI 分析履歴",
+    "empty": "保存された分析はまだありません",
+    "empty_hint": "AI 分析が成功するたびに自動保存されます（最大 50 件）。",
+    "mode_single": "単一パッケージ",
+    "mode_diff": "比較",
+    "delete": "削除",
+    "deleted": "削除しました",
+    "view": "表示",
+    "copy": "レポートをコピー",
+    "copied": "レポートをコピーしました",
+    "evidence_count": "証拠 {count} 件"
   }
 }

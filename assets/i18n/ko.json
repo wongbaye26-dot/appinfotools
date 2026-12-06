@@ -374,7 +374,9 @@
     "ai_kind_openai": "OpenAI",
     "ai_kind_deepseek": "DeepSeek",
     "ai_kind_gemini": "Gemini",
-    "ai_kind_compatible": "OpenAI 호환"
+    "ai_kind_compatible": "OpenAI 호환",
+    "ai_history": "AI 분석 기록",
+    "ai_history_desc": "저장된 결과를 봅니다(최대 50건, 로컬 전용)."
   },
   "signature": {
     "status_verified": "서명이 검증되었습니다",
@@ -2265,5 +2267,18 @@
     "export_markdown": "Markdown 내보내기",
     "copied": "AI 보고서(JSON)를 복사했습니다",
     "exported": "{path}에 저장했습니다"
+  },
+  "ai_history": {
+    "title": "AI 분석 기록",
+    "empty": "저장된 분석이 없습니다",
+    "empty_hint": "AI 분석이 성공할 때마다 자동으로 저장됩니다(최대 50건).",
+    "mode_single": "단일 패키지",
+    "mode_diff": "비교",
+    "delete": "삭제",
+    "deleted": "삭제되었습니다",
+    "view": "보기",
+    "copy": "보고서 복사",
+    "copied": "보고서를 복사했습니다",
+    "evidence_count": "증거 {count}건"
   }
 }
