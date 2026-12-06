@@ -190,9 +190,11 @@ class AiCli {
     // `packageId` 在报告里是包的稳定标识；CLI 侧与证据包保持一致。
     assert(result.metadata.packageId == evidence.artifactId);
     assert(artifact == null || artifact['fileName'] != null);
-    return format == 'markdown'
-        ? AiReportText.markdown(result, language: language)
-        : AiReportText.json(result);
+    return switch (format) {
+      'markdown' => AiReportText.markdown(result, language: language),
+      'html' => AiReportHtml.render(result, language: language),
+      _ => AiReportText.json(result),
+    };
   }
 
   /// 从命令行参数构造 Provider。

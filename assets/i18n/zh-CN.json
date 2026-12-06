@@ -2266,7 +2266,8 @@
     "copy_json": "复制 JSON",
     "export_markdown": "导出 Markdown",
     "copied": "已复制 AI 报告（JSON）",
-    "exported": "已保存到 {path}"
+    "exported": "已保存到 {path}",
+    "export_html": "导出 HTML"
   },
   "ai_history": {
     "title": "AI 研判历史",

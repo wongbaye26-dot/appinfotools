@@ -25,7 +25,7 @@ AppInfoTool CLI — 无头分析 APK/XAPK
   --call-graph      额外输出类级调用关系与敏感 API 命中（默认不扫）
   --vuln <file>     用本地 OSV 库（JSON/NDJSON）匹配 Maven/npm/PyPI 坐标
   --ai              运行 AI 研判（需要 --ai-key 或环境变量 APPINFOTOOL_AI_KEY）
-  --ai-format <json|markdown>
+  --ai-format <json|markdown|html>
                     AI 报告格式（默认 json）
   --ai-provider <openai|deepseek|gemini|compatible>  默认 deepseek
   --ai-base-url <url>  AI 端点（缺省用该服务商的默认值）
@@ -79,12 +79,14 @@ Future<int> main(List<String> args) async {
         ai = true;
       case '--ai-format':
         if (index + 1 >= args.length) {
-          stderr.writeln('--ai-format 需要 json 或 markdown');
+          stderr.writeln('--ai-format 需要 json、markdown 或 html');
           return 2;
         }
         aiFormat = args[++index];
-        if (aiFormat != 'json' && aiFormat != 'markdown') {
-          stderr.writeln('未知 AI 输出格式：$aiFormat（支持 json / markdown）');
+        if (aiFormat != 'json' &&
+            aiFormat != 'markdown' &&
+            aiFormat != 'html') {
+          stderr.writeln('未知 AI 输出格式：$aiFormat（支持 json / markdown / html）');
           return 2;
         }
       case '--ai-provider':

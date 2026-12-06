@@ -2266,7 +2266,8 @@
     "copy_json": "JSON 복사",
     "export_markdown": "Markdown 내보내기",
     "copied": "AI 보고서(JSON)를 복사했습니다",
-    "exported": "{path}에 저장했습니다"
+    "exported": "{path}에 저장했습니다",
+    "export_html": "HTML 내보내기"
   },
   "ai_history": {
     "title": "AI 분석 기록",

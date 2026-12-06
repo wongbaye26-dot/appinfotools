@@ -2266,7 +2266,8 @@
     "copy_json": "JSON をコピー",
     "export_markdown": "Markdown を書き出す",
     "copied": "AI レポート（JSON）をコピーしました",
-    "exported": "{path} に保存しました"
+    "exported": "{path} に保存しました",
+    "export_html": "HTML を書き出す"
   },
   "ai_history": {
     "title": "AI 分析履歴",

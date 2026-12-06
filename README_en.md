@@ -114,7 +114,7 @@ dart run bin/appinfotool_cli.dart <package> [options]
 | `--vuln <file>` | Match Maven / npm / PyPI coordinates against a local OSV database (JSON / NDJSON) |
 | `--ai` | Run AI analysis (evidence package → model → citation check); needs `--ai-key` or `APPINFOTOOL_AI_KEY` |
 | `--ai-provider` / `--ai-model` / `--ai-base-url` | Provider and endpoint (openai / deepseek / gemini / compatible) |
-| `--ai-format` / `--ai-out` | `json` or `markdown`; writes to stdout by default |
+| `--ai-format` / `--ai-out` | `json`, `markdown` or `html`; writes to stdout by default |
 
 ```bash
 APPINFOTOOL_AI_KEY=sk-... dart run bin/appinfotool_cli.dart app.apk \

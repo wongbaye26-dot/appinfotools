@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### AI 报告 HTML
+
+- `--ai-format html`：AI 研判结果可导出为单文件 HTML（样式内联、无外链、全部文本转义）。
+- GUI 的 AI 结果对话框新增「导出 HTML」。
+
 ### AI 研判历史
 
 - 每次成功的 AI 研判自动存档到应用数据目录 `ai_runs/`（单条 JSON + 索引，

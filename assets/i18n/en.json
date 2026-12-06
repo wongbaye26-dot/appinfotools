@@ -2266,7 +2266,8 @@
     "copy_json": "Copy JSON",
     "export_markdown": "Export Markdown",
     "copied": "AI report copied as JSON",
-    "exported": "Saved to {path}"
+    "exported": "Saved to {path}",
+    "export_html": "Export HTML"
   },
   "ai_history": {
     "title": "AI analysis history",

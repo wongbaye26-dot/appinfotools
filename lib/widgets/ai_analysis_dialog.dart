@@ -275,6 +275,31 @@ class _ExportBar extends StatelessWidget {
           icon: const Icon(Icons.save_alt_outlined, size: 15),
           label: Text(t.ai.export_markdown),
         ),
+        TextButton.icon(
+          onPressed: () async {
+            final path = await FilePicker.platform.saveFile(
+              dialogTitle: t.ai.export_html,
+              fileName: 'ai-analysis.html',
+              type: FileType.custom,
+              allowedExtensions: const ['html'],
+            );
+            if (path == null) return;
+            await File(path).writeAsString(
+              AiReportHtml.render(
+                result,
+                language: LocaleSettings.currentLocale.languageCode == 'zh'
+                    ? 'zh-Hans'
+                    : 'en',
+              ),
+            );
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t.ai.exported(path: path))),
+            );
+          },
+          icon: const Icon(Icons.html_outlined, size: 15),
+          label: Text(t.ai.export_html),
+        ),
       ],
     );
   }
