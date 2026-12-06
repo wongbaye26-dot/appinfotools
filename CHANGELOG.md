@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.1.0-rc.3 — 2026-12-06
+
+候选版：在 rc.2 之上补 AI 研判历史、AI 报告 HTML 与主报告 AI 附录。
 
 ### 主报告 AI 附录
 
