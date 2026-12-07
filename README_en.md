@@ -146,6 +146,7 @@ Budgets: `--secrets` reads at most 200 text entries, 512 KiB each and 8 MiB tota
 | Verification needs external tools | Without `apksigner` / `codesign`, the result is "unverified" |
 | Windows thumbnail handler is opt-in | Disabled by default; enabling writes `HKCU`. Runtime behaviour still needs confirmation on Windows |
 | Release candidate, not full device acceptance | Windows/Linux on-device checks and iOS device installs remain manual items |
+| **Maximizing the window crashes on Windows** | Upstream embedder bug [flutter#192220](https://github.com/flutter/flutter/issues/192220), unrelated to this project's code; keep the default window size or resize manually, see [docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md](docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md) |
 
 ## Build from source
 

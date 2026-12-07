@@ -147,6 +147,7 @@ AI 输出只含脱敏值与稳定 id；证据不足时 CLI 打印拒绝结论（
 | 签名验证依赖外部工具 | 未装 `apksigner` / `codesign` 时显示「无法确认」 |
 | Windows 缩略图处理器需手动启用 | 默认关闭，设置里开启后才写 `HKCU`；运行时效果需在 Windows 上确认 |
 | 候选版未做全平台实机验收 | Windows / Linux / iOS 真机的安装、缩放、缩略图等项仍需人工确认 |
+| **Windows 最大化窗口会闪退** | 上游嵌入器缺陷 [flutter#192220](https://github.com/flutter/flutter/issues/192220)，与项目代码无关；暂用默认窗口尺寸或手动拖大，详见 [docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md](docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md) |
 
 ## 从源码构建
 
