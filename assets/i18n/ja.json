@@ -2116,7 +2116,9 @@
     "cat_credential": "認証情報",
     "cat_identifier": "識別子",
     "cat_hardware": "ハードウェア",
-    "cat_network": "ネットワーク"
+    "cat_network": "ネットワーク",
+    "target_label": "解析対象のバイナリ",
+    "main_executable": "メイン実行ファイル"
   },
   "ios_perm": {
     "empty": "このアプリはプライバシー用途の説明を宣言していません。",

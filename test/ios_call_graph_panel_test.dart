@@ -42,6 +42,20 @@ IosCallGraph _graph() {
   );
 }
 
+IosCallGraph _graph2() {
+  const base = 0x2000;
+  return IosCallGraphBuilder.fromSections(
+    textBytes: _text(base, [
+      _bl(base, 0x2010),
+      ...List<int>.filled(10, 0xd503201f),
+    ]),
+    textAddress: base,
+    functionStarts: const [0x2000, 0x2010],
+    symbols: const [],
+    symbolsRead: false,
+  );
+}
+
 Widget _host(Widget child) => ProviderScope(
       child: TranslationProvider(
         child: MaterialApp(
@@ -76,6 +90,46 @@ void main() {
     expect(find.text('Callees'), findsOneWidget);
     expect(find.text('→ sub_0x1010'), findsOneWidget);
     expect(find.text('→ sub_0x1020'), findsOneWidget);
+  });
+
+  testWidgets('多个二进制可切换，各自读各自的图', (tester) async {
+    final bytesSeen = <int>[];
+    await tester.pumpWidget(_host(IosCallGraphPanel(
+      targets: [
+        IosCallGraphTarget(
+          label: 'Main executable',
+          path: '',
+          macho: macho,
+          bytes: Uint8List.fromList(const [1]),
+        ),
+        IosCallGraphTarget(
+          label: 'com.example.walletkit',
+          path: 'Payload/Runner.app/Frameworks/Kit.framework/Kit',
+          macho: macho,
+          bytes: Uint8List.fromList(const [2]),
+        ),
+      ],
+      loader: (b, _) async {
+        bytesSeen.add(b.first);
+        return b.first == 1 ? _graph() : _graph2();
+      },
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Functions 3'), findsOneWidget);
+    expect(bytesSeen, const [1]);
+
+    await tester.tap(find.byKey(const ValueKey('ios-call-graph-target')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('com.example.walletkit').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Functions 2'), findsOneWidget);
+    expect(bytesSeen, const [1, 2]);
+    expect(
+      find.text('Payload/Runner.app/Frameworks/Kit.framework/Kit'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('没有主可执行文件时不假装有图', (tester) async {

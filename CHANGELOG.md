@@ -6,6 +6,8 @@
 
 - 记录 Windows 最大化闪退的上游缺陷与规避方式（`docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md`、README 已知限制）。该崩溃位于 Flutter 嵌入器 `flutter_windows.dll`（上游 flutter/flutter#192220），rc.5–rc.15 的全部本地规避均已验证无效；按用户决定等待上游修复，本条不改变运行时行为。
 
+- iOS 调用关系面板支持切换主可执行文件与内嵌动态库/框架（只列字节保留下来的二进制），加固包换名 dylib 的调用链不再被漏掉。
+
 ## 3.1.0-rc.15 — 2026-12-06
 
 - Windows 实验性绕过：runner 不再把 `WM_ACTIVATE` 转发给 Flutter 引擎，

@@ -2116,7 +2116,9 @@
     "cat_credential": "Credentials",
     "cat_identifier": "Identifiers",
     "cat_hardware": "Hardware",
-    "cat_network": "Network"
+    "cat_network": "Network",
+    "target_label": "Analyzed binary",
+    "main_executable": "Main executable"
   },
   "ios_perm": {
     "empty": "This app declares no privacy usage descriptions.",

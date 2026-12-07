@@ -2116,7 +2116,9 @@
     "cat_credential": "憑證",
     "cat_identifier": "識別碼",
     "cat_hardware": "硬體",
-    "cat_network": "網路"
+    "cat_network": "網路",
+    "target_label": "分析對象",
+    "main_executable": "主執行檔"
   },
   "ios_perm": {
     "empty": "此應用程式沒有聲明任何私隱用途說明。",

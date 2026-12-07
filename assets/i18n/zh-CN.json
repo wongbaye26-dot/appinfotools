@@ -2116,7 +2116,9 @@
     "cat_credential": "凭据",
     "cat_identifier": "标识符",
     "cat_hardware": "硬件",
-    "cat_network": "网络"
+    "cat_network": "网络",
+    "target_label": "分析对象",
+    "main_executable": "主可执行文件"
   },
   "ios_perm": {
     "empty": "该应用没有声明任何隐私用途说明。",

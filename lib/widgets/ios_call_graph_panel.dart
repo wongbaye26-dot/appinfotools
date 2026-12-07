@@ -14,18 +14,49 @@ typedef IosCallGraphLoader = Future<IosCallGraph> Function(
   MachOFile macho,
 );
 
-/// iOS 主可执行文件的调用关系面板。
+/// 一个可分析的二进制：主可执行文件，或保留下来的嵌套动态库/框架。
+class IosCallGraphTarget {
+  const IosCallGraphTarget({
+    required this.label,
+    required this.path,
+    required this.macho,
+    required this.bytes,
+  });
+
+  /// 下拉框里显示的名字。
+  final String label;
+
+  /// 归档内路径；主可执行文件为空串。
+  final String path;
+
+  final MachOFile? macho;
+  final Uint8List? bytes;
+
+  /// 字节没保留下来（超出预算）或没解析出来时不可分析。
+  bool get usable => macho != null && bytes != null && bytes!.isNotEmpty;
+}
+
+/// iOS 调用关系面板。
 ///
 /// 只展示**直接调用**（ARM64 `BL` / `B`）：ObjC 的 `objc_msgSend`、Swift 的
 /// witness table 都是运行期派发，静态二进制里看不到目标，这里不猜。
+///
+/// 为什么要支持多个二进制：加固/换名的动态库（如 `qbkstregiv.dylib`）里
+/// 的敏感调用在主可执行文件里看不到；只画主二进制的图会把「这个库动了
+/// Keychain/剪贴板」这件事漏掉。传入的 targets 由调用方按「字节是否保留」
+/// 过滤，面板不假装分析没有字节的库。
 class IosCallGraphPanel extends StatefulWidget {
   const IosCallGraphPanel({
     super.key,
-    required this.macho,
-    required this.bytes,
+    this.targets = const [],
+    this.macho,
+    this.bytes,
     this.loader,
   });
 
+  final List<IosCallGraphTarget> targets;
+
+  /// 兼容单二进制调用；与 [targets] 同时给出时以 [targets] 为准。
   final MachOFile? macho;
   final Uint8List? bytes;
   final IosCallGraphLoader? loader;
@@ -35,34 +66,57 @@ class IosCallGraphPanel extends StatefulWidget {
 }
 
 class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
-  IosCallGraph? _graph;
-  String? _failure;
+  final Map<String, IosCallGraph> _graphs = {};
+  final Map<String, String> _failures = {};
+  int _index = 0;
   bool _loading = false;
+
+  /// 实际参与分析的二进制：只保留字节与解析都在的。
+  List<IosCallGraphTarget> get _targets {
+    if (widget.targets.isNotEmpty) {
+      return widget.targets.where((e) => e.usable).toList(growable: false);
+    }
+    final macho = widget.macho;
+    final bytes = widget.bytes;
+    if (macho != null && bytes != null && bytes.isNotEmpty) {
+      return [
+        IosCallGraphTarget(
+          label: '',
+          path: '',
+          macho: macho,
+          bytes: bytes,
+        ),
+      ];
+    }
+    return const [];
+  }
+
+  String _keyOf(IosCallGraphTarget target) =>
+      target.path.isEmpty ? '<main>' : target.path;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_targets.isNotEmpty) _load(_targets.first);
   }
 
-  Future<void> _load() async {
-    final macho = widget.macho;
-    final bytes = widget.bytes;
-    if (macho == null || bytes == null || bytes.isEmpty) return;
+  Future<void> _load(IosCallGraphTarget target) async {
+    final key = _keyOf(target);
+    if (_graphs.containsKey(key)) return;
     setState(() => _loading = true);
     try {
       final loader = widget.loader ??
           (b, m) => Isolate.run(() => IosCallGraphBuilder.fromMachO(b, m));
-      final graph = await loader(bytes, macho);
+      final graph = await loader(target.bytes!, target.macho!);
       if (!mounted) return;
       setState(() {
-        _graph = graph;
+        _graphs[key] = graph;
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _failure = error.toString();
+        _failures[key] = error.toString();
         _loading = false;
       });
     }
@@ -71,7 +125,8 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
   @override
   Widget build(BuildContext context) {
     final t = TranslationProvider.of(context).translations;
-    if (widget.macho == null || widget.bytes == null) {
+    final targets = _targets;
+    if (targets.isEmpty) {
       return Card(
         child: ListTile(
           title: Text(t.ios_graph.title),
@@ -79,7 +134,9 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
         ),
       );
     }
-    if (_failure != null) {
+    final selected = targets[_index.clamp(0, targets.length - 1)];
+    final key = _keyOf(selected);
+    if (_failures.containsKey(key)) {
       return Card(
         child: ListTile(
           title: Text(t.ios_graph.title),
@@ -87,7 +144,7 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
         ),
       );
     }
-    final graph = _graph;
+    final graph = _graphs[key];
     if (graph == null || _loading) {
       return Card(
         child: Padding(
@@ -125,6 +182,35 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
                     Text(t.ios_graph.title, style: theme.textTheme.titleSmall),
                   ],
                 ),
+                if (targets.length > 1) ...[
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    key: const ValueKey('ios-call-graph-target'),
+                    initialValue: _index,
+                    decoration: InputDecoration(
+                      labelText: t.ios_graph.target_label,
+                      isDense: true,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (var i = 0; i < targets.length; i++)
+                        DropdownMenuItem(
+                          value: i,
+                          child: Text(
+                            targets[i].label.isEmpty
+                                ? _pathLabel(targets[i].path)
+                                : targets[i].label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null || value == _index) return;
+                      setState(() => _index = value);
+                      _load(targets[value]);
+                    },
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -157,6 +243,16 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
+                if (selected.path.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  SelectableText(
+                    selected.path,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 if (!graph.symbolsRead) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -338,4 +434,10 @@ class _Chip extends StatelessWidget {
       ),
     );
   }
+}
+
+String _pathLabel(String path) {
+  if (path.isEmpty) return path;
+  final slash = path.lastIndexOf('/');
+  return slash < 0 ? path : path.substring(slash + 1);
 }

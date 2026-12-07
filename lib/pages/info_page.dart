@@ -1255,13 +1255,31 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       cards.add(IosFrameworksPanel(bundles: ios.nestedBinaries));
     }
     final machoBytes = fileState.ipaAnalysis?.executableBytes;
-    if (ios.executable != null && machoBytes != null) {
+    final graphTargets = <IosCallGraphTarget>[
+      if (ios.executable != null && machoBytes != null)
+        IosCallGraphTarget(
+          label: t.ios_graph.main_executable,
+          path: '',
+          macho: ios.executable,
+          bytes: machoBytes,
+        ),
+      // 嵌套动态库/框架：只列字节真正保留下来的。加固包常把关键能力放进
+      // 换名 dylib，只看主可执行文件会漏掉这些调用。label 优先用 bundle id。
+      for (final nested in ios.nestedBinaries)
+        if (nested.macho != null &&
+            nested.bytes != null &&
+            nested.bytes!.isNotEmpty)
+          IosCallGraphTarget(
+            label: nested.bundleIdentifier ?? _basename(nested.path),
+            path: nested.path,
+            macho: nested.macho,
+            bytes: nested.bytes,
+          ),
+    ];
+    if (graphTargets.isNotEmpty) {
       cards.add(
           _SectionHeader(title: t.ios_graph.title, tab: DetailTab.callGraph));
-      cards.add(IosCallGraphPanel(
-        macho: ios.executable,
-        bytes: machoBytes,
-      ));
+      cards.add(IosCallGraphPanel(targets: graphTargets));
     }
 
     // SBOM 组件：来自嵌套 bundle 的真实身份（Info.plist），不是规则猜的。
@@ -4082,4 +4100,9 @@ class _FactsGrid extends StatelessWidget {
       ),
     );
   }
+}
+
+String _basename(String path) {
+  final slash = path.lastIndexOf('/');
+  return slash < 0 ? path : path.substring(slash + 1);
 }

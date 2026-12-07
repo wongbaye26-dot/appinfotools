@@ -2116,7 +2116,9 @@
     "cat_credential": "자격 증명",
     "cat_identifier": "식별자",
     "cat_hardware": "하드웨어",
-    "cat_network": "네트워크"
+    "cat_network": "네트워크",
+    "target_label": "분석 대상 바이너리",
+    "main_executable": "메인 실행 파일"
   },
   "ios_perm": {
     "empty": "이 앱은 개인정보 사용 설명을 선언하지 않았습니다.",
