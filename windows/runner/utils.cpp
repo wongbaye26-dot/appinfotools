@@ -62,6 +62,42 @@ std::string ModuleNameOf(void* address) {
   return Utf8FromUtf16(base == nullptr ? path : base + 1);
 }
 
+namespace {
+
+// 最近窗口消息的环形缓冲；只记 id，不记内容。
+constexpr int kMessageRing = 48;
+UINT g_message_ring[kMessageRing] = {};
+int g_message_pos = 0;
+
+}  // namespace
+
+void RecordNativeMessage(UINT message) {
+  switch (message) {
+    case WM_MOUSEMOVE:
+    case WM_NCHITTEST:
+    case WM_SETCURSOR:
+    case WM_PAINT:
+    case WM_ERASEBKGND:
+      return;
+    default:
+      break;
+  }
+  g_message_ring[g_message_pos] = message;
+  g_message_pos = (g_message_pos + 1) % kMessageRing;
+}
+
+void DumpNativeMessageRing() {
+  std::string line = "crash.msg-ring";
+  char item[16] = {};
+  for (int i = 0; i < kMessageRing; ++i) {
+    const UINT message = g_message_ring[(g_message_pos + i) % kMessageRing];
+    if (message == 0) continue;
+    std::snprintf(item, sizeof(item), " %03X", message);
+    line += item;
+  }
+  AppendNativeTrace(line.c_str());
+}
+
 void LogException(const char* prefix, EXCEPTION_POINTERS* info) {
   if (info == nullptr || info->ExceptionRecord == nullptr) {
     return;
@@ -85,6 +121,7 @@ LONG WINAPI FirstChanceHandler(EXCEPTION_POINTERS* info) {
 
 LONG WINAPI UnhandledHandler(EXCEPTION_POINTERS* info) {
   LogException("crash.unhandled", info);
+  DumpNativeMessageRing();
   AppendNativeTrace("crash.process-exit");
   // 交回系统：保留用户熟悉的「程序已停止工作」行为，不用我们自己吞掉。
   return EXCEPTION_EXECUTE_HANDLER;
@@ -99,6 +136,7 @@ void InvalidParameterHandler(const wchar_t* expression, const wchar_t* function,
                 function == nullptr ? "?" : Utf8FromUtf16(function).c_str(),
                 file == nullptr ? "?" : Utf8FromUtf16(file).c_str(), line);
   AppendNativeTrace(buffer);
+  DumpNativeMessageRing();
   AppendNativeTrace("crash.process-exit");
   // CRT 的无效参数约定是终止进程；记录之后仍照做，避免半死状态。
   std::abort();

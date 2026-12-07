@@ -23,6 +23,16 @@ std::vector<std::string> GetCommandLineArguments();
 // 和「Flutter 自己重绘时崩」。这两者要修的地方完全不同。
 void AppendNativeTrace(const char* message);
 
+// 记录一条窗口消息到环形缓冲（崩溃时一起打印）。
+//
+// 为什么：崩溃发生在某个消息处理之后，但日志里只有 WM_SIZE。把最近
+// 几十条消息记下来，才能在崩溃后判断触发者是不是 UIA（WM_GETOBJECT）、
+// 定时器或别的消息。
+void RecordNativeMessage(UINT message);
+
+// 把环形缓冲里的最近消息按时间顺序写进原生轨迹。
+void DumpNativeMessageRing();
+
 // 装一层「崩溃时把原因写进轨迹文件」的兜底。
 //
 // 为什么：Windows 上 0xC0000409 / 访问冲突可能发生在引擎里，Dart 层既不会

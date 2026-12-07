@@ -1,5 +1,6 @@
 #include "flutter_window.h"
 
+#include <cstdlib>
 #include <optional>
 
 #include "file_association_channel.h"
@@ -7,6 +8,42 @@
 #include "thumbnail_channel.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "utils.h"
+
+namespace {
+
+// 是否屏蔽 UIA（Windows 无障碍接口）。
+//
+// 默认屏蔽：flutter_windows.dll 在 3.50.2 里仍会于最大化的语义树更新中
+// 空指针崩溃（flutter#192220），而 UIA 客户端一旦查询，引擎才会启用
+// 语义树。屏蔽后屏幕阅读器读不到界面，但普通使用不受影响；设
+// `APPINFOTOOL_UIA=1` 可恢复（用于确认崩溃是否真的来自语义树）。
+bool BlockUiaEnabled() {
+  static const bool enabled = [] {
+    wchar_t value[16] = {};
+    size_t length = 0;
+    if (::_wgetenv_s(&length, value, _countof(value), L"APPINFOTOOL_UIA") == 0 &&
+        length > 0) {
+      return value[0] == L'0';
+    }
+    return true;
+  }();
+  return enabled;
+}
+
+WNDPROC g_child_wndproc = nullptr;
+
+// 子窗口（Flutter 视图）自己的 WM_GETOBJECT 会绕过顶层窗口的拦截，
+// 所以直接换掉它的窗口过程，只拦这一条消息，其余照旧转交。
+LRESULT CALLBACK BlockingChildWndProc(HWND hwnd, UINT message,
+                                      WPARAM wparam, LPARAM lparam) {
+  if (message == WM_GETOBJECT) {
+    AppendNativeTrace("native.uia.blocked-child");
+    return 0;
+  }
+  return ::CallWindowProcW(g_child_wndproc, hwnd, message, wparam, lparam);
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -66,6 +103,17 @@ bool FlutterWindow::OnCreate() {
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  if (BlockUiaEnabled()) {
+    // 先装顶层拦截，再替换子窗口过程；两处都要拦，UIA 客户端查的是子窗口。
+    HWND child = flutter_controller_->view()->GetNativeWindow();
+    if (child != nullptr) {
+      g_child_wndproc = reinterpret_cast<WNDPROC>(
+          ::SetWindowLongPtrW(child, GWLP_WNDPROC,
+                              reinterpret_cast<LONG_PTR>(BlockingChildWndProc)));
+      AppendNativeTrace("native.uia.blocked-install");
+    }
+  }
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -98,6 +146,13 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   //
   // 为什么不是"修引擎"：崩溃发生在 release 版二进制里，源码里对应路径
   // 没有可安全改写的入口，且上游 issue 仍开着。
+  RecordNativeMessage(message);
+
+  if (message == WM_GETOBJECT && BlockUiaEnabled()) {
+    AppendNativeTrace("native.uia.blocked-top");
+    return ::DefWindowProcW(hwnd, message, wparam, lparam);
+  }
+
   if (message == WM_ACTIVATE) {
     AppendNativeTrace("native.wm_activate.skipped");
     return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
