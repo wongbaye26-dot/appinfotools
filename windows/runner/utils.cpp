@@ -71,33 +71,6 @@ int g_message_pos = 0;
 
 }  // namespace
 
-void RecordNativeMessage(UINT message) {
-  switch (message) {
-    case WM_MOUSEMOVE:
-    case WM_NCHITTEST:
-    case WM_SETCURSOR:
-    case WM_PAINT:
-    case WM_ERASEBKGND:
-      return;
-    default:
-      break;
-  }
-  g_message_ring[g_message_pos] = message;
-  g_message_pos = (g_message_pos + 1) % kMessageRing;
-}
-
-void DumpNativeMessageRing() {
-  std::string line = "crash.msg-ring";
-  char item[16] = {};
-  for (int i = 0; i < kMessageRing; ++i) {
-    const UINT message = g_message_ring[(g_message_pos + i) % kMessageRing];
-    if (message == 0) continue;
-    std::snprintf(item, sizeof(item), " %03X", message);
-    line += item;
-  }
-  AppendNativeTrace(line.c_str());
-}
-
 void LogException(const char* prefix, EXCEPTION_POINTERS* info) {
   if (info == nullptr || info->ExceptionRecord == nullptr) {
     return;
@@ -143,6 +116,33 @@ void InvalidParameterHandler(const wchar_t* expression, const wchar_t* function,
 }
 
 }  // namespace
+
+void RecordNativeMessage(UINT message) {
+  switch (message) {
+    case WM_MOUSEMOVE:
+    case WM_NCHITTEST:
+    case WM_SETCURSOR:
+    case WM_PAINT:
+    case WM_ERASEBKGND:
+      return;
+    default:
+      break;
+  }
+  g_message_ring[g_message_pos] = message;
+  g_message_pos = (g_message_pos + 1) % kMessageRing;
+}
+
+void DumpNativeMessageRing() {
+  std::string line = "crash.msg-ring";
+  char item[16] = {};
+  for (int i = 0; i < kMessageRing; ++i) {
+    const UINT message = g_message_ring[(g_message_pos + i) % kMessageRing];
+    if (message == 0) continue;
+    std::snprintf(item, sizeof(item), " %03X", message);
+    line += item;
+  }
+  AppendNativeTrace(line.c_str());
+}
 
 void ApplyGpuFallbackIfLastRunCrashed() {
   wchar_t temp_path[MAX_PATH] = {};
