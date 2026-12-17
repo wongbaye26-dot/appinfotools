@@ -211,7 +211,7 @@ void main() {
       expect(tempDir.existsSync(), isFalse, reason: '临时目录必须被删除');
     });
 
-    test('预算内：解包成功（随后因无 adb 失败），临时目录同样被清理', () async {
+    test('预算内：解包成功（随后因 adb 不可用失败），临时目录同样被清理', () async {
       final xapk = await _writeXapk(work, apkBytes: 4 * 1024);
       final tempDir = Directory(path.join(work.path, 'temp2'))..createSync();
 
@@ -226,16 +226,24 @@ void main() {
         const ['-r'],
         tempDirOverride: tempDir,
         maxSessionBytes: 1 << 20,
+        // 不依赖本机是否装了 adb：真实 adb 在无设备时会拉起 server 并
+        // 长时间不返回。用不存在的路径稳定走到「解包完成、adb 启动失败」。
+        adbPathOverride: path.join(work.path, 'no-such-adb'),
       );
 
-      // 没有真机 / 没有 adb，安装必然失败 —— 但**解包阶段不该报错**。
       expect(ok, isFalse);
       expect(
         records.any((m) => m.contains('Failed to extract APK')),
         isFalse,
         reason: '预算内不该在解包阶段失败：$records',
       );
+      // 走到 adb 调用才失败：证明解包这一步确实成功完成了。
+      expect(
+        records.any((m) => m.contains('Failed to install XAPK')),
+        isTrue,
+        reason: '应当在 adb 调用阶段失败（说明解包已完成）：$records',
+      );
       expect(tempDir.existsSync(), isFalse);
-    }, timeout: const Timeout(Duration(seconds: 90)));
+    });
   });
 }

@@ -244,6 +244,14 @@ class XapkInstaller {
 
     /// 测试用：覆盖解包预算，用小预算验证「超限即中止」。
     @visibleForTesting int? maxSessionBytes,
+
+    /// 测试用：覆盖 adb 可执行文件路径。
+    ///
+    /// 测试不能假设「本机没装 adb」：装了 adb 的机器上，无设备时
+    /// `adb install-multiple` 会先拉起 adb server 并可能长时间不返回，
+    /// 让「解包成功」这条用例挂到超时。传一个不存在的路径可以稳定地
+    /// 得到「解包已完成、随后因 adb 不可用失败」这条路径。
+    @visibleForTesting String? adbPathOverride,
   }) async {
     _isCancelled = false;
     final tempDir = tempDirOverride ??
@@ -327,7 +335,7 @@ class XapkInstaller {
       onLog?.call(t.install.log_extracted);
 
       // 构建安装命令
-      final adbPath = CommandTools.getAdbPath();
+      final adbPath = adbPathOverride ?? CommandTools.getAdbPath();
       final apkPaths =
           apksToInstall.map((apk) => safeExtractJoin(tempDir.path, apk));
       final args = [
