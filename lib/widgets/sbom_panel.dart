@@ -7,8 +7,9 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 ///
 /// 之前只有 CLI 能导出 CycloneDX / SPDX，界面里看不到组件是什么、版本从哪
 /// 来的。这里把同一份 `Component` 列表画出来：名称、版本、识别方式与置信度、
-/// purl。识别方式是**已有数据**（`identification`/`confidence`/`sourceArtifacts`），
-/// 不是猜的；许可证字段目前没有任何目录会填，所以不做许可证列。
+/// 许可证声明、purl。识别方式是**已有数据**（`identification`/`confidence`/
+/// `sourceArtifacts`），不是猜的；许可证列只显示包内清单声明的原文，没有
+/// 声明时显示 `—`，并明确标注「不是法律结论」。
 /// 导出仍走「导出报告」对话框，避免两套导出逻辑。
 class SbomPanel extends StatefulWidget {
   const SbomPanel({
@@ -55,7 +56,8 @@ class _SbomPanelState extends State<SbomPanel> {
         : widget.components
             .where((c) =>
                 c.name.toLowerCase().contains(query) ||
-                (c.purl ?? '').toLowerCase().contains(query))
+                (c.purl ?? '').toLowerCase().contains(query) ||
+                c.licenses.any((l) => l.toLowerCase().contains(query)))
             .toList(growable: false);
 
     return Card(
@@ -145,12 +147,25 @@ class _SbomPanelState extends State<SbomPanel> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    t.sbom_ui.hint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.sbom_ui.hint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        t.sbom_ui.license_note,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 10.5,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -176,7 +191,11 @@ class _SbomPanelState extends State<SbomPanel> {
                     child: Text(t.sbom_ui.column_source,
                         style: _headerStyle(theme))),
                 Expanded(
-                    flex: 6,
+                    flex: 3,
+                    child: Text(t.sbom_ui.column_license,
+                        style: _headerStyle(theme))),
+                Expanded(
+                    flex: 5,
                     child: Text(t.sbom_ui.column_purl,
                         style: _headerStyle(theme))),
               ],
@@ -227,7 +246,21 @@ class _SbomPanelState extends State<SbomPanel> {
                         child: _SourceCell(component: component, t: t),
                       ),
                       Expanded(
-                        flex: 6,
+                        flex: 3,
+                        child: Text(
+                          component.licenses.isEmpty
+                              ? '—'
+                              : component.licenses.join(', '),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 5,
                         child: SelectableText(
                           component.purl ?? '—',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -398,6 +431,13 @@ class _ComponentDetailDialog extends StatelessWidget {
               ),
               _kv(theme, t.sbom_ui.details_supplier,
                   component.supplier ?? t.sbom_ui.details_none),
+              _kv(
+                theme,
+                t.sbom_ui.column_license,
+                component.licenses.isEmpty
+                    ? t.sbom_ui.details_none
+                    : component.licenses.join('\n'),
+              ),
               if (component.hashes.isNotEmpty)
                 _kv(
                   theme,

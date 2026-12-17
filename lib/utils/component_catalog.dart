@@ -51,4 +51,21 @@ class ComponentCatalog {
     }
     return components;
   }
+
+  /// 从包内结构化清单构造组件（Maven / npm / PyPI），带上许可证声明。
+  ///
+  /// 与 [fromLibraryReport] 的规则命中组件分开：这些组件的名称与版本来自
+  /// 清单文件本身，置信度可以给 high；许可证只保留清单声明原文。
+  static List<Component> fromPackageManifests({
+    List<MavenArtifact> mavenArtifacts = const [],
+    List<NpmComponent> npmPackages = const [],
+    List<PypiComponent> pypiPackages = const [],
+    String? artifactPath,
+  }) =>
+      ManifestComponentCatalog.fromManifests(
+        mavenArtifacts: mavenArtifacts,
+        npmPackages: npmPackages,
+        pypiPackages: pypiPackages,
+        artifactPath: artifactPath,
+      );
 }

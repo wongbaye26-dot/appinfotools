@@ -58,6 +58,15 @@ Uint8List _buildApk() {
           'version=1.2.3\n'),
     ),
   );
+  add(
+    'META-INF/maven/com.example.sdk/demo/pom.xml',
+    Uint8List.fromList(
+      utf8.encode('<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<project xmlns="http://maven.apache.org/POM/4.0.0">\n'
+          '  <licenses><license><name>Apache-2.0</name></license></licenses>\n'
+          '</project>\n'),
+    ),
+  );
   add('lib/arm64-v8a/libnative.so',
       _read('test/fixtures/elf/arm64-v8a-libnative.so'));
   add('lib/arm64-v8a/libexecstack.so',
@@ -181,6 +190,8 @@ void main() {
     expect(artifacts.single.artifactId, 'demo');
     expect(artifacts.single.version, '1.2.3');
     expect(artifacts.single.path, contains('META-INF/maven/'));
+    // 同目录 pom.xml 的许可证声明随坐标一起读出。
+    expect(artifacts.single.licenses, ['Apache-2.0']);
   });
 
   test('真实 DEX 上真的建立了调用图（不是只在单测里能建）', () {

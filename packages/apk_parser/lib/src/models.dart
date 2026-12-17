@@ -57,11 +57,18 @@ class MavenArtifact {
   /// 归档内路径，供证据定位。
   final String path;
 
+  /// 同目录 `pom.xml` 里 `<licenses><license><name>` 声明的许可证原文。
+  ///
+  /// 空列表表示**没有声明或没打包 pom.xml**，不是「无许可证」。声明不等于
+  /// 法律结论，不做 SPDX 映射。
+  final List<String> licenses;
+
   const MavenArtifact({
     required this.groupId,
     required this.artifactId,
     this.version,
     required this.path,
+    this.licenses = const [],
   });
 
   /// `groupId:artifactId` —— 与 Maven 的写法一致，便于和构建脚本对照。

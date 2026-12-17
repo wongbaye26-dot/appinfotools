@@ -10,6 +10,8 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 
+import 'license_declarations.dart';
+
 /// 包内 `package.json` 里的一个 npm 依赖坐标。
 class NpmComponent {
   final String name;
@@ -18,10 +20,16 @@ class NpmComponent {
   /// 包内路径（证据位置）。
   final String path;
 
+  /// `license` / `licenses` 字段声明的许可证原文（已清洗去重）。
+  ///
+  /// 空列表表示清单里没有声明，不是「无许可证」。声明不等于法律结论。
+  final List<String> licenses;
+
   const NpmComponent({
     required this.name,
     required this.version,
     required this.path,
+    this.licenses = const [],
   });
 
   /// 不含版本的 purl（匹配库索引用的键）。
@@ -84,6 +92,10 @@ class NpmPackageReader {
           name: trimmedName,
           version: trimmedVersion,
           path: entry.name,
+          licenses: LicenseDeclarations.fromNpm(
+            decoded['license'],
+            decoded['licenses'],
+          ),
         ),
       );
     }

@@ -189,4 +189,43 @@ void main() {
     expect(byId['cmp_b']!.change, RunChangeKind.removed);
     expect(byId['cmp_c']!.change, RunChangeKind.added);
   });
+
+  test('SBOM 组件：许可证声明变化记 modified', () {
+    final left = _run(snapshot: true, extra: {
+      'reportSchemaVersion': 16,
+      'application': {'packageName': 'com.demo', 'versionName': '1.0'},
+      'sbom': {
+        'componentCount': 1,
+        'components': [
+          {
+            'id': 'cmp_a',
+            'name': 'alpha',
+            'version': '1.0.0',
+            'licenses': ['MIT'],
+          },
+        ],
+      },
+    });
+    final right = _run(snapshot: true, extra: {
+      'reportSchemaVersion': 16,
+      'application': {'packageName': 'com.demo', 'versionName': '1.0'},
+      'sbom': {
+        'componentCount': 1,
+        'components': [
+          {
+            'id': 'cmp_a',
+            'name': 'alpha',
+            'version': '1.0.0',
+            'licenses': ['Apache-2.0'],
+          },
+        ],
+      },
+    });
+    final result = RunComparison.compare(left, right);
+    final entry = result.components.single;
+    expect(entry.change, RunChangeKind.modified);
+    expect(entry.left, 'alpha@1.0.0 [MIT]');
+    expect(entry.right, 'alpha@1.0.0 [Apache-2.0]');
+    expect(entry.label, 'alpha@1.0.0 [Apache-2.0]');
+  });
 }

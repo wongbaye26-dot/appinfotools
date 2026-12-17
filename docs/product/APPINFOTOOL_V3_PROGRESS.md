@@ -22,7 +22,7 @@
 | 1 | 分析基础设施 | ✅ | `docs/architecture/APPINFOTOOL_V3_ANALYSIS_ARCHITECTURE.md` | 新模型可序列化；旧数据可读；ID 唯一 |
 | 2 | F04 文件浏览器 + F01 敏感信息 | ✅ | 代码 + 样本回归 | 真样本命中；无明文落盘（F04 导出未做，见 2.2） |
 | 3 | F02 SDK/隐私 + F03 SBOM | ✅ | 代码 + Schema 校验 | CycloneDX/SPDX 结构断言通过；SDK↔权限仍只做同视图聚合 |
-| 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（报告 v14） | 处置不污染原始结果；许可证差异缺数据源 |
+| 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（版本 / 许可证，报告 v16） | 处置不污染原始结果；许可证声明仅来自包内清单，不是法律结论 |
 | 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 + N 跳路径查询（2–4 跳，上限 6 跳） | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
@@ -103,11 +103,12 @@ flutter test                                       # 2074 passed / 20 skipped
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 4.1 | 基于 AnalysisRun 的对比输入（不再依赖会话缓存） | ✅ | `lib/utils/run_comparison.dart` 读 snapshot，不重新解析；历史页选两条 run 对比 |
-| 4.2 | Artifact / SDK / Evidence / Coverage / SBOM 差异 | 🟡 | Artifact（逐文件 kind 变化）/ SDK / 发现 / 覆盖 / 事实已做；SBOM 组件级（版本/许可证）差异待补 |
+| 4.2 | Artifact / SDK / Evidence / Coverage / SBOM 差异 | ✅ | Artifact（逐文件 kind 变化）/ SDK / 发现 / 覆盖 / 事实已做；SBOM 组件级（版本 / 许可证声明）差异已做（`run_comparison.dart` 把许可证变化记 modified） |
 | 4.3 | 对比状态语义（added/removed/modified/unknown/notComparable） | ✅ | `RunChangeKind` + `comparable/notComparableReason`（快照缺失 / 包名不同） |
 | 4.4 | `FindingDisposition` 模型 + 审计历史 | ✅ | `lib/utils/disposition_store.dart`（`dispositions.json`，跨会话；只存指纹与结论） |
 | 4.5 | 处置 UI + 重扫匹配 | ✅ | 发现卡菜单三态 + 清除；`FindingIdentity` 指纹（不含归档路径，跨版本稳定） |
 | 4.6 | 报告同时展示原始结果与处置 | ✅ | 报告 schema v13：JSON `dispositions` + Markdown 「误报处置」小节（含「处置不等于已修复」） |
+| 4.7 | 许可证清单（F05 数据源） | ✅ | `packages/apk_parser/lib/src/content/maven_manifest.dart`（`pom.xml` `<licenses>`）、`npm_manifest.dart`（`license` / `licenses`）、`pypi_metadata.dart`（`License-Expression` / `License` / `Classifier`）→ `ManifestComponentCatalog`；组件 `licenses` 进 CycloneDX `licenses[].license.name`、SPDX `licenseDeclared`、SBOM 面板 / 详情弹窗、Markdown 报告、CLI `packages` 与 SBOM 导出；文案明确「声明不是法律结论」 |
 
 ## 阶段 5–8 明细
 

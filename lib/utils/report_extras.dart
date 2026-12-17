@@ -5,6 +5,7 @@ import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/component_catalog.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
+import 'package:apk_info_tool/utils/package_manifest_reader.dart';
 import 'package:apk_info_tool/utils/secret_scan_service.dart';
 import 'package:apk_info_tool/utils/vulnerability_scanner.dart';
 import 'package:apk_info_tool/utils/logger.dart';
@@ -128,12 +129,21 @@ class ReportExtras {
     }
 
     List<Component>? components;
-    if (includeLibraries && libraries != null) {
+    if (includeLibraries && archivePath != null) {
       try {
-        components = ComponentCatalog.fromLibraryReport(
-          libraries,
-          artifactPath: archivePath,
-        );
+        final ruleComponents = libraries == null
+            ? const <Component>[]
+            : ComponentCatalog.fromLibraryReport(
+                libraries,
+                artifactPath: archivePath,
+              );
+        // 清单组件（Maven / npm / PyPI，含许可证声明）。读不出归档时为
+        // null（没采集），与「读到了但没有清单」区分。
+        final manifestComponents =
+            await PackageManifestReader.loadComponents(archivePath);
+        if (libraries != null || manifestComponents != null) {
+          components = [...ruleComponents, ...?manifestComponents];
+        }
       } catch (error, stack) {
         log.warning('ReportExtras: 组件归一化失败: $error', error, stack);
       }

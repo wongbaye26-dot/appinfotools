@@ -21,6 +21,7 @@ class SbomBuilder {
             name: component.name,
             version: component.version,
             purl: component.purl,
+            licenses: component.licenses,
             properties: {
               'appinfotool:componentId': component.id,
               for (final entry in component.relations.entries)

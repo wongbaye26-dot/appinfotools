@@ -9,12 +9,15 @@ import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:apk_info_tool/utils/report_extras.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Component _component(String name, String? version) => Component.create(
+Component _component(String name, String? version,
+        {List<String> licenses = const []}) =>
+    Component.create(
       name: name,
       version: version,
       ecosystem: ComponentEcosystem.generic,
       platform: ComponentPlatform.android,
       identification: ComponentIdentificationMethod.ruleMatch,
+      licenses: licenses,
     );
 
 void main() {
@@ -86,5 +89,34 @@ void main() {
     expect(markdown, contains('SBOM components'));
     expect(markdown, contains('alpha'));
     expect(markdown, contains('1.0.0'));
+  });
+
+  test('组件许可证写入 JSON 与 Markdown 表格并附说明', () {
+    final extras = ReportExtras(
+      components: [
+        _component('sdk', '1.2.3', licenses: ['Apache-2.0', 'MIT']),
+      ],
+    );
+    final json = AnalysisReport.renderJson(
+      result(),
+      t: t,
+      extras: extras,
+      generatedAt: DateTime.utc(2026, 11, 28),
+    );
+    final map = jsonDecode(json) as Map<String, dynamic>;
+    final component =
+        ((map['sbom'] as Map<String, dynamic>)['components'] as List).single
+            as Map<String, dynamic>;
+    expect(component['licenses'], ['Apache-2.0', 'MIT']);
+
+    final markdown = AnalysisReport.render(
+      result(),
+      t,
+      extras: extras,
+      generatedAt: DateTime.utc(2026, 11, 28),
+    );
+    expect(markdown, contains('| Component | Version | License | purl |'));
+    expect(markdown, contains('Apache-2.0, MIT'));
+    expect(markdown, contains(t.sbom.license_note));
   });
 }

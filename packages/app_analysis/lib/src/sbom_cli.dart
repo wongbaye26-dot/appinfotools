@@ -44,8 +44,13 @@ class CliSbom {
     ];
   }
 
-  /// 从 CLI 结果里的库识别分组提炼组件。
-  static List<SbomComponent> componentsFrom(Map<String, dynamic> json) {
+  /// 从 CLI 结果里的库识别分组与包内清单组件提炼组件。
+  static List<SbomComponent> componentsFrom(Map<String, dynamic> json) => [
+    ..._libraryComponents(json),
+    ..._packageComponents(json),
+  ];
+
+  static List<SbomComponent> _libraryComponents(Map<String, dynamic> json) {
     final libraries = json['libraries'];
     if (libraries is! Map) return const [];
     final components = <SbomComponent>[];
@@ -77,6 +82,38 @@ class CliSbom {
     return components;
   }
 
+  /// 包内结构化清单组件（`packages` 键，含许可证声明）。
+  static List<SbomComponent> _packageComponents(Map<String, dynamic> json) {
+    final packages = json['packages'];
+    if (packages is! List) return const [];
+    final components = <SbomComponent>[];
+    for (final raw in packages) {
+      if (raw is! Map) continue;
+      final name = raw['name']?.toString().trim();
+      if (name == null || name.isEmpty) continue;
+      components.add(
+        SbomComponent(
+          name: name,
+          version: raw['version']?.toString(),
+          purl: raw['purl']?.toString(),
+          licenses: [
+            for (final license in (raw['licenses'] as List?) ?? const [])
+              if (license is String && license.trim().isNotEmpty)
+                license.trim(),
+          ],
+          properties: {
+            if (raw['id'] != null) 'appinfotool:componentId': '${raw['id']}',
+            if (raw['ecosystem'] != null)
+              'appinfotool:ecosystem': '${raw['ecosystem']}',
+            if (raw['identification'] != null)
+              'appinfotool:identification': '${raw['identification']}',
+          },
+        ),
+      );
+    }
+    return components;
+  }
+
   static DateTime? _timestamp(Map<String, dynamic> json) =>
       DateTime.tryParse(json['generatedAt']?.toString() ?? '')?.toUtc();
 
@@ -97,20 +134,34 @@ class CliSbom {
 
   static String spdx(Map<String, dynamic> json) {
     final info = _appInfo(json);
+    final components = <Component>[];
+    final packages = json['packages'];
+    if (packages is List) {
+      for (final raw in packages) {
+        if (raw is! Map) continue;
+        try {
+          components.add(Component.fromJson(raw.cast<String, Object?>()));
+        } catch (_) {
+          // 畸形条目跳过，不让整份清单失败。
+        }
+      }
+    }
+    for (final component in _libraryComponents(json)) {
+      components.add(
+        Component.create(
+          name: component.name,
+          ecosystem: ComponentEcosystem.generic,
+          platform: ComponentPlatform.unknown,
+          sourceArtifacts: const [],
+        ),
+      );
+    }
     final document = SpdxBuilder.build(
       appName: info.name,
       appVersion: info.version,
       packageName: info.packageName,
       packageSha256: info.sha256,
-      components: [
-        for (final component in componentsFrom(json))
-          Component.create(
-            name: component.name,
-            ecosystem: ComponentEcosystem.generic,
-            platform: ComponentPlatform.unknown,
-            sourceArtifacts: const [],
-          ),
-      ],
+      components: components,
       toolVersion: toolVersion,
       timestamp: _timestamp(json),
     );

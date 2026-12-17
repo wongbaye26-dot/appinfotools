@@ -2069,7 +2069,9 @@
   "sbom": {
     "title": "SBOM コンポーネント",
     "column_component": "コンポーネント",
-    "column_version": "バージョン"
+    "column_version": "バージョン",
+    "column_license": "ライセンス",
+    "license_note": "ライセンスはパッケージ内のマニフェスト（Maven POM、npm package.json、PyPI METADATA）に記載された宣言であり、法的結論ではありません。"
   },
   "ios_signature": {
     "title": "署名とプロビジョニング",
@@ -2212,12 +2214,14 @@
     "summary": "コンポーネント {count} 件",
     "filter_hint": "名前または purl で絞り込み…",
     "hint": "コンポーネントはルール一致による識別で、バージョンは推定値です。",
+    "license_note": "ライセンスはパッケージ内のマニフェストの宣言のみに基づくもので、法的結論ではありません。",
     "column_name": "名前",
     "column_version": "バージョン",
     "column_purl": "purl（パッケージ URL）",
     "no_match": "条件に一致するコンポーネントはありません。",
     "truncated": "先頭 300 件のみ表示（全 {count} 件）。",
     "column_source": "識別方法",
+    "column_license": "ライセンス",
     "method_rule_match": "ルール一致",
     "method_framework_bundle": "フレームワーク Bundle",
     "method_manifest_name": "マニフェスト名",

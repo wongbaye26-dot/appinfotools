@@ -2069,7 +2069,9 @@
   "sbom": {
     "title": "SBOM components",
     "column_component": "Component",
-    "column_version": "Version"
+    "column_version": "Version",
+    "column_license": "License",
+    "license_note": "Licenses are declarations found in in-package manifests (Maven POM, npm package.json, PyPI METADATA), not a legal conclusion."
   },
   "ios_signature": {
     "title": "Signature & provisioning",
@@ -2212,12 +2214,14 @@
     "summary": "{count} components",
     "filter_hint": "Filter by name or purl…",
     "hint": "Components come from rule matching; versions are inferred, not exact.",
+    "license_note": "License declarations come from in-package manifests only and are not a legal conclusion.",
     "column_name": "Name",
     "column_version": "Version",
     "column_purl": "purl",
     "no_match": "No component matches the filter.",
     "truncated": "Showing the first 300 of {count}.",
     "column_source": "Identified by",
+    "column_license": "License",
     "method_rule_match": "Rule match",
     "method_framework_bundle": "Framework bundle",
     "method_manifest_name": "Manifest name",

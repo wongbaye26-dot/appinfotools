@@ -28,6 +28,30 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
   final security = (cli['security'] as Map?)?.cast<String, dynamic>();
   final libraries = (cli['libraries'] as Map?)?.cast<String, dynamic>();
 
+  // 包内清单组件（含许可证声明）→ GUI 报告的 sbom 分节形状。
+  final sbomComponents = <Map<String, dynamic>>[];
+  if (cli['packages'] is List) {
+    for (final raw in cli['packages'] as List) {
+      if (raw is! Map) continue;
+      final id = raw['id'];
+      final name = raw['name'];
+      if (id is! String || name is! String) continue;
+      final licenses = [
+        for (final license in (raw['licenses'] as List?) ?? const [])
+          if (license is String && license.trim().isNotEmpty) license.trim(),
+      ];
+      sbomComponents.add({
+        'id': id,
+        'name': name,
+        'version': raw['version'],
+        'ecosystem': raw['ecosystem'],
+        'platform': raw['platform'],
+        'purl': raw['purl'],
+        if (licenses.isNotEmpty) 'licenses': licenses,
+      });
+    }
+  }
+
   final limitations = <Map<String, dynamic>>[
     for (final item in (cli['limitations'] as List?) ?? const [])
       if (item is Map)
@@ -111,6 +135,10 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
             'baseline': null,
           },
     'libraries': libraries,
+    'sbom': {
+      'componentCount': sbomComponents.length,
+      'components': sbomComponents,
+    },
     'limitations': limitations,
     // secrets 与 findings 一样属于「有才写」：缺失表示没扫，不是空数组。
     if (cli['secrets'] != null) 'secrets': cli['secrets'],

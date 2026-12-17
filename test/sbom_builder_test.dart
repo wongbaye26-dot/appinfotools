@@ -110,4 +110,30 @@ void main() {
         SbomBuilder.buildCycloneDx(appName: 'Demo', components: const []);
     expect(bom['components'], isEmpty);
   });
+
+  test('组件许可证写进 CycloneDX licenses[].license.name', () {
+    final bom = SbomBuilder.buildCycloneDx(
+      appName: 'Demo',
+      components: const [
+        SbomComponent(
+          name: 'sdk',
+          version: '1.2.3',
+          purl: 'pkg:maven/com.example/sdk@1.2.3',
+          licenses: ['Apache License, Version 2.0', 'MIT'],
+        ),
+        SbomComponent(name: 'no-license'),
+      ],
+    );
+    final list = (bom['components'] as List).cast<Map<String, dynamic>>();
+    expect(list.first['licenses'], [
+      {
+        'license': {'name': 'Apache License, Version 2.0'},
+      },
+      {
+        'license': {'name': 'MIT'},
+      },
+    ]);
+    // 没有声明时不写 licenses 键（不写空数组冒充「已检查」）。
+    expect(list.last.containsKey('licenses'), isFalse);
+  });
 }

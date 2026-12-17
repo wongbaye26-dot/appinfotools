@@ -33,6 +33,16 @@
 
 ### 新功能
 
+- **许可证清单（F05）**：从包内结构化清单读取许可证声明 —— Maven 同目录
+  `pom.xml` 的 `<licenses><license><name>`、npm `package.json` 的
+  `license` / `licenses`、PyPI `METADATA` 的 `License-Expression` /
+  `License` / `Classifier: License ::`；只清洗去重原文，不做 SPDX 映射、
+  不推断适用性，文案明确「检测到的声明，不是法律结论」。清单组件（Maven /
+  npm / PyPI）与规则命中组件一起进入 SBOM：CycloneDX 写
+  `licenses[].license.name`，SPDX 写 `licenseDeclared`（`licenseConcluded`
+  仍为 `NOASSERTION`），SBOM 面板与详情弹窗、Markdown 报告、JSON
+  `sbom.components[].licenses`、CLI `packages` 与 `cyclonedx` / `spdx`
+  导出都带许可证；历史对比把许可证声明变化记为组件 `modified`。
 - **网络线索去混淆候选**：对 Android DEX 与 iOS Mach-O 字符串做单层
   base64 / base64url / hex / 整串反转解码；解码结果必须整体是 URL 或主机名
   才收录，带编码方式、来源路径与原串片段。候选与字面线索严格分开

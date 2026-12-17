@@ -152,6 +152,18 @@ class HeadlessAnalyzer {
         );
       }
 
+      final apkArchive = reader.archive;
+      final manifestComponents = ManifestComponentCatalog.fromManifests(
+        mavenArtifacts: meta.mavenArtifacts,
+        npmPackages: apkArchive == null
+            ? const []
+            : NpmPackageReader.read(apkArchive),
+        pypiPackages: apkArchive == null
+            ? const []
+            : PypiPackageReader.read(apkArchive),
+        artifactPath: filePath,
+      );
+
       final signature = _readSignature(filePath);
 
       Map<String, dynamic>? vulnerabilities;
@@ -163,7 +175,6 @@ class HeadlessAnalyzer {
         final database = OfflineVulnerabilityDatabase.parse(
           dbFile.readAsStringSync(),
         );
-        final archive = reader.archive;
         final coordinates = <VulnerabilityCoordinate>[
           for (final artifact in meta.mavenArtifacts)
             if ((artifact.version ?? '').trim().isNotEmpty)
@@ -174,8 +185,8 @@ class HeadlessAnalyzer {
                 label: artifact.coordinate,
                 ecosystem: 'maven',
               ),
-          if (archive != null)
-            for (final package in NpmPackageReader.read(archive))
+          if (apkArchive != null)
+            for (final package in NpmPackageReader.read(apkArchive))
               for (final purl in package.puris)
                 VulnerabilityCoordinate(
                   purl: purl,
@@ -183,8 +194,8 @@ class HeadlessAnalyzer {
                   label: package.name,
                   ecosystem: 'npm',
                 ),
-          if (archive != null)
-            for (final package in PypiPackageReader.read(archive))
+          if (apkArchive != null)
+            for (final package in PypiPackageReader.read(apkArchive))
               VulnerabilityCoordinate(
                 purl: package.purl,
                 version: package.version,
@@ -231,6 +242,10 @@ class HeadlessAnalyzer {
           'compileSdk': meta.compileSdkVersion,
         },
         'permissions': meta.permissions,
+        // 包内结构化清单组件（Maven / npm / PyPI，含许可证声明）。
+        'packages': [
+          for (final component in manifestComponents) component.toJson(),
+        ],
         'components': [
           for (final component in meta.components)
             {

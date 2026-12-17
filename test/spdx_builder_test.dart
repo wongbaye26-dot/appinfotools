@@ -76,4 +76,28 @@ void main() {
     expect(
         a['documentNamespace'], startsWith('https://appinfotool.local/spdx/'));
   });
+
+  test('SPDX：组件有许可证声明时写 licenseDeclared，concluded 仍为 NOASSERTION', () {
+    final withLicense = Component.create(
+      name: 'sdk',
+      version: '1.2.3',
+      ecosystem: ComponentEcosystem.maven,
+      platform: ComponentPlatform.android,
+      licenses: const ['Apache-2.0', 'MIT'],
+    );
+    final doc = SpdxBuilder.build(
+      appName: 'Demo',
+      components: [withLicense, _component()],
+    );
+    final packages = (doc['packages'] as List).cast<Map<String, dynamic>>();
+    // 应用包始终 NOASSERTION。
+    expect(packages.first['licenseDeclared'], 'NOASSERTION');
+    expect(packages.first['licenseConcluded'], 'NOASSERTION');
+    expect(packages[1]['licenseDeclared'], 'Apache-2.0 AND MIT');
+    expect(packages[1]['licenseConcluded'], 'NOASSERTION');
+    // 没有声明时仍是 NOASSERTION。
+    expect(packages[2]['licenseDeclared'], 'NOASSERTION');
+    final comment = (doc['creationInfo'] as Map<String, dynamic>)['comment'];
+    expect(comment, contains('not a legal conclusion'));
+  });
 }

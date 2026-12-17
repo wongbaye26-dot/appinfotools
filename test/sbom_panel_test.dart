@@ -10,6 +10,7 @@ Component _component(
   ComponentIdentificationMethod? identification,
   ComponentConfidence confidence = ComponentConfidence.unknown,
   List<String> sources = const [],
+  List<String> licenses = const [],
 }) {
   return Component.create(
     name: name,
@@ -19,6 +20,7 @@ Component _component(
     identification: identification,
     confidence: confidence,
     sourceArtifacts: sources,
+    licenses: licenses,
   );
 }
 
@@ -153,5 +155,23 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
     expect(find.text(t.sbom_ui.no_match), findsOneWidget);
+  });
+
+  testWidgets('许可证列与详情弹窗展示清单声明', (tester) async {
+    await pump(tester, [
+      _component('sdk', version: '1.2.3', licenses: ['Apache-2.0', 'MIT']),
+      _component('no-license'),
+    ]);
+
+    expect(find.text(t.sbom_ui.column_license), findsOneWidget);
+    expect(find.text(t.sbom_ui.license_note), findsOneWidget);
+    expect(find.text('Apache-2.0, MIT'), findsOneWidget);
+    expect(find.text('—'), findsWidgets);
+
+    await tester.tap(find.text('sdk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apache-2.0\nMIT'), findsOneWidget);
+    await tester.tap(find.text(t.sbom_ui.details_close));
+    await tester.pumpAndSettle();
   });
 }

@@ -45,7 +45,7 @@ class RunComparison {
   /// 逐文件的制品清单差异（security.artifacts）。
   final List<RunComparisonEntry> artifacts;
 
-  /// SBOM 组件差异（`sbom.components`）：id 相同但版本不同记 modified。
+  /// SBOM 组件差异（`sbom.components`）：id 相同但版本或许可证声明不同记 modified。
   final List<RunComparisonEntry> components;
 
   const RunComparison({
@@ -288,8 +288,20 @@ class _RunFacts {
       final name =
           component['name'] is String ? component['name'] as String : id;
       final version = component['version'];
-      components[id] =
+      final base =
           version is String && version.isNotEmpty ? '$name@$version' : name;
+      final rawLicenses = component['licenses'];
+      final licenses = rawLicenses is List
+          ? rawLicenses
+              .whereType<String>()
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList(growable: false)
+          : const <String>[];
+      // 值里拼上许可证声明，许可证变化才会被 _mapDiff 判成 modified；
+      // 没有声明时保持旧格式，既有标签不变。
+      components[id] =
+          licenses.isEmpty ? base : '$base [${licenses.join(', ')}]';
     }
 
     final permissions = <String>{

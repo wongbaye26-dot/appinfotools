@@ -58,4 +58,35 @@ void main() {
     expect(components, hasLength(1));
     expect(components.single.path, 'a/dup.dist-info/METADATA');
   });
+
+  test('License-Expression、License 与 Classifier 都读成声明并去重', () {
+    final components = PypiPackageReader.read(
+      _zip({
+        'a/x.dist-info/METADATA': 'Name: x\nVersion: 1.0.0\n'
+            'License-Expression: MIT OR Apache-2.0\n'
+            'License: MIT OR Apache-2.0\n'
+            'Classifier: License :: OSI Approved :: MIT License\n\n',
+        'b/y.dist-info/METADATA': 'Name: y\nVersion: 1.0.0\n'
+            'License: UNKNOWN\n'
+            'Classifier: License :: OSI Approved :: Apache Software License\n'
+            'Classifier: Programming Language :: Python :: 3\n\n',
+      }),
+    );
+    final byName = {for (final c in components) c.name: c};
+    expect(byName['x']!.licenses, ['MIT OR Apache-2.0', 'MIT License']);
+    expect(byName['y']!.licenses, ['Apache Software License']);
+  });
+
+  test('没有许可证声明时为空列表，超长 License 正文被丢弃', () {
+    final components = PypiPackageReader.read(
+      _zip({
+        'a/x.dist-info/METADATA': 'Name: x\nVersion: 1.0.0\n\n',
+        'b/y.dist-info/METADATA': 'Name: y\nVersion: 1.0.0\n'
+            'License: ${List.filled(20, "Copyright notice ").join()}\n\n',
+      }),
+    );
+    final byName = {for (final c in components) c.name: c};
+    expect(byName['x']!.licenses, isEmpty);
+    expect(byName['y']!.licenses, isEmpty);
+  });
 }

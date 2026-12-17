@@ -429,16 +429,20 @@ class AnalysisReport {
       sb.writeln('- ${t.base.no_data}');
       return;
     }
-    sb.writeln(
-        '| ${t.sbom.column_component} | ${t.sbom.column_version} | purl |');
-    sb.writeln('| --- | --- | --- |');
+    sb.writeln('| ${t.sbom.column_component} | ${t.sbom.column_version} | '
+        '${t.sbom.column_license} | purl |');
+    sb.writeln('| --- | --- | --- | --- |');
     for (final component in components) {
       sb.writeln(
         '| ${_cell(component.name)} | '
         '${_cell(component.version ?? '-')} | '
+        '${_cell(component.licenses.isEmpty ? '-' : component.licenses.join(', '))} | '
         '${_cell(component.purl ?? '-')} |',
       );
     }
+    sb
+      ..writeln()
+      ..writeln('- ${t.sbom.license_note}');
   }
 
   /// 「库识别」一节。`null` 表示**没有采集**，此时整节不出现 ——

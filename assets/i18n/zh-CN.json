@@ -2069,7 +2069,9 @@
   "sbom": {
     "title": "SBOM 组件",
     "column_component": "组件",
-    "column_version": "版本"
+    "column_version": "版本",
+    "column_license": "许可证",
+    "license_note": "许可证为包内清单（Maven POM、npm package.json、PyPI METADATA）中的声明，不是法律结论。"
   },
   "ios_signature": {
     "title": "签名与描述文件",
@@ -2212,12 +2214,14 @@
     "summary": "共 {count} 个组件",
     "filter_hint": "按名称或 purl 过滤…",
     "hint": "组件来自规则识别，版本是推断值，不保证精确。",
+    "license_note": "许可证仅来自包内清单声明，不是法律结论。",
     "column_name": "名称",
     "column_version": "版本",
     "column_purl": "purl",
     "no_match": "没有匹配的组件。",
     "truncated": "仅显示前 300 条，共 {count} 条。",
     "column_source": "识别方式",
+    "column_license": "许可证",
     "method_rule_match": "规则匹配",
     "method_framework_bundle": "框架 Bundle",
     "method_manifest_name": "清单名称",

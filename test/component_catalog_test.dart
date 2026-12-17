@@ -81,4 +81,60 @@ void main() {
   test('没有库识别结果时是空列表，不编造组件', () {
     expect(ComponentCatalog.fromLibraryReport(null), isEmpty);
   });
+
+  test('包内清单组件：带许可证声明、生态 purl 与置信度', () {
+    final components = ComponentCatalog.fromPackageManifests(
+      mavenArtifacts: const [
+        MavenArtifact(
+          groupId: 'com.example',
+          artifactId: 'sdk',
+          version: '1.2.3',
+          path: 'META-INF/maven/com.example/sdk/pom.properties',
+          licenses: ['Apache License, Version 2.0'],
+        ),
+      ],
+      npmPackages: const [
+        NpmComponent(
+          name: '@scope/pkg',
+          version: '2.0.0',
+          path: 'assets/package.json',
+          licenses: ['ISC'],
+        ),
+      ],
+      pypiPackages: const [
+        PypiComponent(
+          name: 'flask',
+          version: '3.0.0',
+          path: 'site-packages/flask.dist-info/METADATA',
+          licenses: ['BSD License'],
+        ),
+      ],
+      artifactPath: 'demo.apk',
+    );
+    final byName = {for (final c in components) c.name: c};
+    expect(byName['sdk']!.ecosystem, ComponentEcosystem.maven);
+    expect(byName['sdk']!.licenses, ['Apache License, Version 2.0']);
+    expect(byName['sdk']!.confidence, ComponentConfidence.high);
+    expect(
+        byName['sdk']!.identification, ComponentIdentificationMethod.mavenPom);
+    expect(byName['pkg']!.ecosystem, ComponentEcosystem.npm);
+    expect(byName['pkg']!.licenses, ['ISC']);
+    expect(byName['flask']!.ecosystem, ComponentEcosystem.pypi);
+    expect(byName['flask']!.licenses, ['BSD License']);
+  });
+
+  test('清单组件缺少版本时置信度不超过 medium，许可证为空列表', () {
+    final components = ComponentCatalog.fromPackageManifests(
+      mavenArtifacts: const [
+        MavenArtifact(
+          groupId: 'com.example',
+          artifactId: 'noversion',
+          path: 'META-INF/maven/com.example/noversion/pom.properties',
+        ),
+      ],
+    );
+    expect(components.single.version, isNull);
+    expect(components.single.confidence, ComponentConfidence.medium);
+    expect(components.single.licenses, isEmpty);
+  });
 }

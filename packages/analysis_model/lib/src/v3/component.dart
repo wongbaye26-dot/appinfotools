@@ -18,6 +18,7 @@ import 'package:crypto/crypto.dart';
 enum ComponentEcosystem {
   maven,
   npm,
+  pypi,
   cocoapods,
   swift,
   generic;

@@ -135,12 +135,16 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
       debugPrint('ExportReportDialog: 采集报告补充数据失败: $error');
     }
 
-    // SBOM 与 SPDX 共用同一份组件身份：先归一化，再交给两个导出器。
+    // SBOM 与 SPDX 共用同一份组件身份：优先用采集到的组件（规则命中 +
+    // 包内清单，含许可证声明），没采集到时退回库识别结果。
     final components = [
-      ...ComponentCatalog.fromLibraryReport(
-        extras?.libraries,
-        artifactPath: widget.archivePath,
-      ),
+      ...?extras?.components ??
+          (extras?.libraries == null
+              ? null
+              : ComponentCatalog.fromLibraryReport(
+                  extras!.libraries,
+                  artifactPath: widget.archivePath,
+                )),
       ...widget.extraComponents,
     ];
 

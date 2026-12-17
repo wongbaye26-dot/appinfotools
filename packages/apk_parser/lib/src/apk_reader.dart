@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:analysis_model/analysis_model.dart';
@@ -11,6 +12,7 @@ import 'hardening.dart';
 import 'manifest_parser.dart';
 import 'arsc_parser.dart';
 import 'apk_signing_block.dart';
+import 'content/maven_manifest.dart';
 import 'models.dart';
 import 'security/network_security_config.dart';
 
@@ -212,7 +214,17 @@ class ApkReader {
   ///
   /// 刻意不提供百分比：各阶段耗时分布极不均匀（`resources.arsc` 通常占绝大
   /// 部分），编一个百分比只会误导用户。阶段本身就是最细的可信粒度。
-  /// 读取 `META-INF/maven/**/pom.properties`。
+  /// 读取当前归档里的 Maven 坐标（含同目录 `pom.xml` 的许可证声明）。
+  ///
+  /// 与 [parse] 分开：只需要坐标与许可证时不必解析清单 / 资源表 / 签名。
+  /// 未打开归档时返回空列表。
+  List<MavenArtifact> readMavenArtifacts() {
+    final archive = _archive;
+    if (archive == null) return const [];
+    return _readMavenArtifacts(archive);
+  }
+
+  /// 读取 `META-INF/maven/**/pom.properties` 与同目录 `pom.xml` 的许可证。
   ///
   /// 这些文件很小（通常几十字节），但路径与数量都来自归档 —— 因此逐条走
   /// `ZipBudget.readEntry`（有界），并给总数设上限。
@@ -230,15 +242,7 @@ class ApkReader {
       final bytes = read.bytes;
       if (bytes == null) continue;
       final text = String.fromCharCodes(bytes);
-      final props = <String, String>{};
-      for (final line in text.split('\n')) {
-        final trimmed = line.trim();
-        if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
-        final eq = trimmed.indexOf('=');
-        if (eq <= 0) continue;
-        props[trimmed.substring(0, eq).trim()] =
-            trimmed.substring(eq + 1).trim();
-      }
+      final props = MavenPomLicenseParser.parseProperties(text);
       // 路径兜底：`META-INF/maven/<groupId>/<artifactId>/pom.properties`
       final segments = name.split('/');
       final groupId = props['groupId'] ??
@@ -251,6 +255,7 @@ class ApkReader {
         artifactId: artifactId,
         version: props['version'],
         path: name,
+        licenses: _readMavenLicenses(archive, name),
       ));
     }
     result.sort((a, b) {
@@ -258,6 +263,29 @@ class ApkReader {
       return byGroup != 0 ? byGroup : a.artifactId.compareTo(b.artifactId);
     });
     return result;
+  }
+
+  /// 读取与 `pom.properties` 同目录的 `pom.xml` 里的 `<licenses>` 声明。
+  ///
+  /// 没打包 `pom.xml` 时返回空列表（不是「无许可证」）。读取同样受本次
+  /// 会话的 [BoundedReadLedger] 约束。
+  List<String> _readMavenLicenses(Archive archive, String propertiesPath) {
+    final pomPath = propertiesPath.replaceFirst(
+      RegExp(r'/pom\.properties$'),
+      '/pom.xml',
+    );
+    if (pomPath == propertiesPath) return const [];
+    final pomFile = archive.findFile(pomPath);
+    if (pomFile == null) return const [];
+    final read = ZipBudget.readEntry(
+      pomFile,
+      maxBytes: MavenArtifactReader.maxPomXmlBytes,
+      ledger: _ledger,
+    );
+    final bytes = read.bytes;
+    if (bytes == null) return const [];
+    final text = utf8.decode(bytes, allowMalformed: true);
+    return MavenPomLicenseParser.parse(text);
   }
 
   /// 最多读多少份 `pom.properties`。一个正常包通常是个位数；上限只防畸形归档。

@@ -16,12 +16,19 @@ class SbomComponent {
   final String name;
   final String? version;
   final String? purl;
+
+  /// 包内清单声明的许可证原文（空列表表示没有声明，不是「无许可证」）。
+  ///
+  /// CycloneDX 里写 `licenses[].license.name` 而不是 `id`：这些字符串来自
+  /// 清单原文，未必是合法 SPDX 标识，写进 `id` 会被校验器判为无效。
+  final List<String> licenses;
   final Map<String, String> properties;
 
   const SbomComponent({
     required this.name,
     this.version,
     this.purl,
+    this.licenses = const [],
     this.properties = const {},
   });
 }
@@ -151,6 +158,13 @@ class CycloneDxBuilder {
               'name': component.name,
               if (component.version != null) 'version': component.version,
               'purl': purl,
+              if (component.licenses.isNotEmpty)
+                'licenses': [
+                  for (final license in component.licenses)
+                    {
+                      'license': {'name': license},
+                    },
+                ],
               if (component.properties.isNotEmpty)
                 'properties': [
                   for (final entry in component.properties.entries)

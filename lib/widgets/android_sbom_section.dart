@@ -1,3 +1,4 @@
+import 'package:analysis_model/analysis_model.dart' show Component;
 import 'package:apk_parser/apk_parser.dart'
     show AndroidComponent, ContainerStructure, LibraryReport;
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/component_catalog.dart';
 import 'package:apk_info_tool/utils/library_scan_service.dart';
+import 'package:apk_info_tool/utils/package_manifest_reader.dart';
 import 'package:apk_info_tool/widgets/sbom_panel.dart';
 
 /// Android 的 SBOM 组件视图。
@@ -37,25 +39,31 @@ class AndroidSbomSection extends StatefulWidget {
 }
 
 class _AndroidSbomSectionState extends State<AndroidSbomSection> {
-  Future<LibraryReport>? _future;
+  Future<({LibraryReport report, List<Component> manifests})>? _future;
 
   @override
   void initState() {
     super.initState();
-    _future = _scan();
+    _future = _load();
   }
 
-  Future<LibraryReport> _scan() => LibraryScanService.load(
-        apkPath: widget.apkPath,
-        packageName: widget.packageName,
-        components: widget.components,
-        structure: widget.structure,
-      );
+  Future<({LibraryReport report, List<Component> manifests})> _load() async {
+    final report = await LibraryScanService.load(
+      apkPath: widget.apkPath,
+      packageName: widget.packageName,
+      components: widget.components,
+      structure: widget.structure,
+    );
+    final manifests =
+        await PackageManifestReader.loadComponents(widget.apkPath) ??
+            const <Component>[];
+    return (report: report, manifests: manifests);
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = TranslationProvider.of(context).translations;
-    return FutureBuilder<LibraryReport>(
+    return FutureBuilder<({LibraryReport report, List<Component> manifests})>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -75,10 +83,14 @@ class _AndroidSbomSectionState extends State<AndroidSbomSection> {
             ),
           );
         }
-        final components = ComponentCatalog.fromLibraryReport(
-          snapshot.data,
-          artifactPath: widget.apkPath,
-        );
+        final data = snapshot.data!;
+        final components = [
+          ...ComponentCatalog.fromLibraryReport(
+            data.report,
+            artifactPath: widget.apkPath,
+          ),
+          ...data.manifests,
+        ];
         return SbomPanel(
           components: components,
           onExportCycloneDx: widget.onExportCycloneDx,

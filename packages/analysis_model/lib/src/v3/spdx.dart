@@ -6,7 +6,12 @@
 // 放在 analysis_model：CLI 与 GUI 必须导出同一种清单。
 //
 // 刻意留空的地方：
-// - `licenseConcluded` / `licenseDeclared` = NOASSERTION（没有许可证数据源）；
+// - 应用自身的 `licenseConcluded` / `licenseDeclared` = NOASSERTION（应用清单
+//   不声明许可证，不能从包内第三方库反推）；
+// - 组件的 `licenseConcluded` 恒为 NOASSERTION（我们不做法律判断）；
+//   `licenseDeclared` 只在包内清单（pom.xml / package.json / METADATA）
+//   真的声明了许可证时写入声明原文，多条用 `AND` 连接 —— 只是搬运声明，
+//   不是结论；
 // - `downloadLocation` = NOASSERTION（不知道从哪下载）；
 // - `filesAnalyzed: false`（没做逐文件校验和）。
 
@@ -70,7 +75,7 @@ class SpdxBuilder {
           'downloadLocation': 'NOASSERTION',
           'filesAnalyzed': false,
           'licenseConcluded': 'NOASSERTION',
-          'licenseDeclared': 'NOASSERTION',
+          'licenseDeclared': _licenseDeclared(component),
           if (component.supplier != null)
             'supplier': 'Organization: ${component.supplier}',
           if (component.purl != null)
@@ -99,8 +104,10 @@ class SpdxBuilder {
             'Tool: AppInfoTool',
         ],
         'comment':
-            'Generated locally by AppInfoTool. Licenses and download locations '
-                'are NOASSERTION: this tool has no external data source.',
+            'Generated locally by AppInfoTool. License declarations come from '
+                'in-package manifests (Maven POM, npm package.json, PyPI '
+                'METADATA) and are not a legal conclusion; licenseConcluded '
+                'and unknown download locations are NOASSERTION.',
       },
       'packages': packages,
       'relationships': [
@@ -121,6 +128,15 @@ class SpdxBuilder {
 
   static String toJsonString(Map<String, dynamic> document) =>
       const JsonEncoder.withIndent('  ').convert(document);
+
+  /// 组件声明许可证：没有声明时为 NOASSERTION；多条声明原样用 `AND` 连接。
+  ///
+  /// 清单可能列出多个许可证，但无法仅凭清单判断它们是「同时适用」还是
+  /// 「任选其一」，这里不做推断；`licenseConcluded` 恒为 NOASSERTION。
+  static String _licenseDeclared(Component component) {
+    if (component.licenses.isEmpty) return 'NOASSERTION';
+    return component.licenses.join(' AND ');
+  }
 
   /// SPDXID 只允许字母、数字、`.` 与 `-`；用组件 id 派生保证稳定且唯一。
   static String _spdxId(Component component) =>

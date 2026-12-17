@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-3%2C176%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C201%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -50,7 +50,7 @@
 | **安全** | Android 47 条 / iOS 44 条规则；P0–P3 + `UNKNOWN` 分级；每条发现带证据、位置与建议；覆盖度逐维度标注（已覆盖 / 部分 / 未覆盖 / 不适用） |
 | **证据链** | Finding → Evidence → Artifact → LoadGraph：能回答「这条结论来自哪个文件条目、哪段 DEX 字符串、哪次调用」 |
 | **权限** | Android 逐权限官方说明、`protectionLevel` 原始位掩码与 24 个标志位、五档风险；iOS 23 类 `NS*UsageDescription` 与风险分级，并对照「声明了但代码没调用」 |
-| **库识别 / SBOM** | LibChecker-Rules 3053 条（`dataVersion 50`）+ 197 个 SVG 图标；组件清单可导出 **CycloneDX 1.5** / **SPDX 2.3**；规则支持离线导入上游 `portable-v5.zip` |
+| **库识别 / SBOM** | LibChecker-Rules 3053 条（`dataVersion 50`）+ 197 个 SVG 图标；组件清单可导出 **CycloneDX 1.5** / **SPDX 2.3**；包内 Maven `pom.xml` / npm `package.json` / PyPI `METADATA` 的许可证声明进入组件与 SBOM（声明不等于法律结论）；规则支持离线导入上游 `portable-v5.zip` |
 | **隐私** | iOS `PrivacyInfo.xcprivacy`（含必需理由 API）、权限声明与 API 调用的双向对照；Android 敏感数据线索与 SDK 隐私画像 |
 | **敏感信息** | 归档内文本条目的密钥 / Token / 私钥扫描，默认只写脱敏值与哈希；查看明文需要显式操作 |
 | **网络线索** | 静态提取域名 / IP / URL / WebSocket；对 DEX / Mach-O 字符串做 base64 / base64url / hex / 反转单层解码，产出带编码方式与来源的「解码候选」（只是候选，不代表运行时访问） |
@@ -181,7 +181,7 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,197 passed / 25 skipped
+flutter test                       # 2,207 passed / 25 skipped
 for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

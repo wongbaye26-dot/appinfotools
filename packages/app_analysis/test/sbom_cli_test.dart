@@ -84,4 +84,38 @@ void main() {
       'pkg:npm/lodash@4.17.20',
     );
   });
+
+  test('包内清单组件带许可证进入 CycloneDX 与 SPDX', () {
+    final json = <String, dynamic>{
+      ..._json(),
+      'packages': [
+        {
+          'id': 'cmp_sdk',
+          'name': 'sdk',
+          'version': '1.2.3',
+          'ecosystem': 'maven',
+          'platform': 'android',
+          'purl': 'pkg:maven/com.example/sdk@1.2.3?platform=android',
+          'licenses': ['Apache-2.0'],
+        },
+      ],
+    };
+    final bom = jsonDecode(CliSbom.cyclonedx(json)) as Map;
+    final components = (bom['components'] as List).cast<Map>();
+    final sdk = components.firstWhere((c) => c['name'] == 'sdk');
+    expect(sdk['version'], '1.2.3');
+    expect(sdk['licenses'], [
+      {
+        'license': {'name': 'Apache-2.0'},
+      },
+    ]);
+    expect(sdk['properties'], isNotEmpty);
+
+    final spdx = jsonDecode(CliSbom.spdx(json)) as Map;
+    final packages = (spdx['packages'] as List).cast<Map>();
+    final sdkPackage = packages.firstWhere((p) => p['name'] == 'sdk');
+    expect(sdkPackage['licenseDeclared'], 'Apache-2.0');
+    expect(sdkPackage['licenseConcluded'], 'NOASSERTION');
+    expect(sdkPackage['versionInfo'], '1.2.3');
+  });
 }
