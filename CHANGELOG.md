@@ -11,6 +11,18 @@
 
 ## Unreleased
 
+### 新功能
+
+- **批量分析**：侧边栏新增「批量分析」页，可多选或拖入多个 APK / IPA，按队列
+  逐个调用无头分析（与 CLI 同一管线），汇总包名、版本、签名 SHA-256 与各严重度
+  发现数；支持停止、清空与导出 CSV / JSON / HTML，点行进入详情页。没有产出
+  安全审计的格式（AAB / IPA）显示「未审计」，不折算成 0 条发现。
+- **CLI 门禁**：`--fail-on <p0|p1|p2|p3|any>` 在发现达到阈值时以退出码 3 结束；
+  `--baseline <file>` 只把相对基线新增或升级的发现算作违规。发现项 JSON 增加
+  与 GUI 处置 / 差异一致的稳定 `fingerprint`。
+- 修复 CLI 退出码从未生效的问题：`dart run` 不采纳 `Future<int> main()` 的
+  返回值，改为显式设置 `exitCode`（1 / 2 / 3 现在真实生效）。
+
 ### 文档
 
 - 记录 Windows 最大化闪退的上游缺陷与规避方式（`docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md`、README 已知限制）。该崩溃位于 Flutter 嵌入器 `flutter_windows.dll`（上游 flutter/flutter#192220），rc.5–rc.15 的全部本地规避均已验证无效；按用户决定等待上游修复，本条不改变运行时行为。
