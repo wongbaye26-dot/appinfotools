@@ -26,7 +26,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:analysis_model/analysis_model.dart';
-import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipa_parser/ipa_parser.dart';

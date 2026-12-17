@@ -11,7 +11,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:analysis_model/analysis_model.dart';
-import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
 import 'package:apk_info_tool/ipaparser/ipa_parse_task.dart';
 import 'package:archive/archive.dart';
 import 'package:archive_safety/archive_safety.dart' show ArchiveOpenResult;

@@ -68,6 +68,10 @@ void main() {
     // 两个平台共用 package.name：iOS 就是 bundle id。
     expect(json['package']['name'], 'com.example.demo');
     expect(json['package']['versionName'], '1.2.3');
-    expect(json['security'], isNull);
+    // IPA 现在也做静态安全审计（与 GUI 共用 ipa_parser 实现）。
+    final security = json['security'] as Map;
+    expect(security['engineVersion'], isA<String>());
+    expect(security['findings'], isA<List>());
+    expect(security['coverage'], isA<List>());
   });
 }

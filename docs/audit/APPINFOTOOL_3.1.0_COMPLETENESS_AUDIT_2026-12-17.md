@@ -178,10 +178,10 @@
 | 第 5 节 #10 官方基线仅 2 条 / 性能基线 | 🟡 部分解决 | 本地证据包基线已建（`docs/plans/2026-12-18-ai-evidence-baseline.md` + `tool/perf_probe_ai_evidence_test.dart`）；真实模型耗时 / token / 费用与 ΔRSS 基线仍未建；官方基线仍为 2 条 |
 | 其余交付类条目（P1-2 Windows 闪退、P1-6 真实模型、P1-7 Key 钥匙串、P2-10 iOS 实机、P2-11 性能基准、P2-12 签名公证） | ❌ / 未验证 | 需实机、真实 Key 或签名证书，本次未变 |
 
-新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）。
+新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）。
 
 最新回归（2026-12-17 晚，`main @ 41e4118`）：根 `flutter test` 2,219 passed / 25 skipped；
-9 个子包 1000 passed / 3 skipped；合计 3,219 passed / 28 skipped；`dart format` 720 文件 0 changed；
+9 个子包 1001 passed / 3 skipped；合计 3,220 passed / 28 skipped；`dart format` 721 文件 0 changed；
 `flutter analyze` 0 issue；6 个语言包各 2,249 键。
 
 结论不变：**3.1.0 正式版 NO-GO**，阻塞项与第 1 节一致。

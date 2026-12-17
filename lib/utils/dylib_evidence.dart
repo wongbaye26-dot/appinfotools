@@ -1,8 +1,6 @@
 import 'package:ai_evidence/ai_evidence.dart';
 import 'package:ipa_parser/ipa_parser.dart';
 
-import '../ipaparser/ipa_analysis.dart';
-
 /// 把 iOS 注入式动态库的能力画像变成 AI 证据。
 ///
 /// 为什么要在应用层做：`IpaAnalysis` 是唯一同时持有「嵌套二进制字节」与

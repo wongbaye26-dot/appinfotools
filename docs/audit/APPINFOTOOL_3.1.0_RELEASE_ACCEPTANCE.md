@@ -24,13 +24,14 @@
 | 网络线索只有字面值 | ✅ | `881a961`；单层 base64 / base64url / hex / 反转解码候选，与字面线索分列 |
 | 自定义规则无预置模板 | ✅ | `98f9b62`；8 条声明式模板 + 设置页「规则模板」入口 |
 | 漏洞库只有导入 / 清除 / 读取 | ✅ | `1ea88c1`；版本快照 + 历史版本回滚（最多保留 5 版） |
+| CLI `--ai` 取证为空 / IPA 无安全审计 | ✅ | `498609b` 兼容无头输出形状；本轮 `IpaAnalysisReader` 移入 `ipa_parser`，CLI `.ipa` 接入 iOS 安全审计（`sun_signed.ipa` 17 条发现、`wnsr_signed.ipa` 16 条） |
 | 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
 
 ### 回归数字（2026-12-17 晚，`main @ 41e4118`）
 
 ```
 flutter analyze                          No issues found
-dart format --set-exit-if-changed        0 changed / 720 files
+dart format --set-exit-if-changed        0 changed / 721 files
 flutter test                             2219 passed / 25 skipped
 analysis_model                           229
 apk_parser                               339 passed / 2 skipped
@@ -43,7 +44,7 @@ ai_analysis                              25
 app_icon_extractor                       24 passed / 1 skipped
 ```
 
-合计 3219 passed / 28 skipped（子包 1000 passed / 3 skipped）；6 个语言包各 2,249 键。
+合计 3220 passed / 28 skipped（子包 1001 passed / 3 skipped）；6 个语言包各 2,249 键。
 
 ### 仍未解决
 

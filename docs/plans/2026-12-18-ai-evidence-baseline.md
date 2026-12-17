@@ -54,8 +54,8 @@ NO_PROXY=127.0.0.1,localhost,::1 \
 | 样本 | 大小 | 安全发现 | 分析 ms | 取证 ms | prompt 渲染 ms | 证据条数 | 批次 | 估算 tokens | 最大批次 tokens | prompt 字符 | sufficiency |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `EmoMusic-v4.0.0-universal.apk` | 44,320,871 B | 27 | 5,217 | 11.97 | 3.33 | 28 | 2 | 3,573 | 2,985 | 18,002 | `canAnalyze=true`（`coverage_not_scanned`） |
-| `sun_signed.ipa` | 42,465,437 B | 0 | 1,456 | 0.27 | 0.10 | 0 | 1 | 0 | 0 | 414 | `canAnalyze=false`（`no_evidence`） |
-| `wnsr_signed.ipa` | 51,883,131 B | 0 | 946 | 0.17 | 0.11 | 0 | 1 | 0 | 0 | 414 | `canAnalyze=false`（`no_evidence`） |
+| `sun_signed.ipa`（修复后） | 42,465,437 B | 17 | 8,137 | 7.94 | 4.82 | 17 | 1 | 2,426 | 2,426 | 11,655 | `canAnalyze=true` |
+| `wnsr_signed.ipa`（修复后） | 51,883,131 B | 16 | 3,796 | 0.85 | 0.57 | 16 | 1 | 2,255 | 2,255 | 10,896 | `canAnalyze=true` |
 | `icon-png.apk`（夹具） | 9,439 B | 0 | 601 | 29.02 | 6.95 | 0 | 1 | 0 | 0 | 357 | `canAnalyze=false`（`no_evidence`） |
 
 - EmoMusic 复测（同机同命令）：`analysisMs` 5,217 ms、`evidenceBuildMs` 11.97 ms、
@@ -64,10 +64,11 @@ NO_PROXY=127.0.0.1,localhost,::1 \
 - 本地取证与打包相对分析可忽略（约 12 ms / 5,217 ms）；预算裁剪未触发
   （`omittedItems=0`、`budgetExceeded=false`），但单批已接近 `maxBatchTokens=3000`
   的上限（2,985），发现再多的包会被拆成更多批。
-- **IPA 的 0 证据不是探针问题**：`HeadlessAnalyzer` 的 IPA 路径按设计
-  `security: null`（不做安全审计，见 `pipeline.dart` 注释），因此 CLI `--ai`
-  对 IPA 目前恒为 `no_evidence`；GUI 的 IPA 研判走的是 GUI 分析链，不受影响。
-  这是 CLI 的已知缺口，不在本次修复范围内。
+- **IPA 现已接入同一套 iOS 安全审计**（同日后续改动）：`IpaAnalysisReader`
+  移入 `ipa_parser` 包供 GUI 与 CLI 共用，`HeadlessAnalyzer` 的 IPA 路径不再
+  `security: null`。修复后复测：`sun_signed.ipa` 17 条发现 → 17 条证据 / 1 批 /
+  2,426 估算 tokens（分析 8,137 ms）；`wnsr_signed.ipa` 16 条发现 → 16 条证据 /
+  1 批 / 2,255 tokens（分析 3,796 ms），两者 `canAnalyze=true`。
 
 ## 4. 仍缺的（不得由本基线推断）
 

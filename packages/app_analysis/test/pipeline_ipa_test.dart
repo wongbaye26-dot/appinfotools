@@ -80,7 +80,27 @@ void main() {
       'Pick a photo',
     );
     expect((json['signature'] as Map)['hasEmbeddedProvision'], isFalse);
+    // iOS 安全审计已接入 CLI：与 Android 同一形状（findings / coverage 列表）。
+    final security = json['security'] as Map;
+    expect(security['engineVersion'], isA<String>());
+    expect(security['rulesVersion'], isA<String>());
+    expect(security['findings'], isA<List>());
+    expect(security['coverage'], isA<List>());
+    expect(security['limitations'], isA<List>());
     expect(jsonEncode(json), isA<String>());
+  });
+
+  test('.ipa 的安全发现能进入 AI 证据包（不再恒为 no_evidence）', () async {
+    final outcome = await HeadlessAnalyzer.analyze(_makeIpa(dir).path);
+    final json = outcome!.json;
+    final findings = (json['security'] as Map)['findings'] as List;
+    expect(findings, isNotEmpty, reason: '最小夹具也应产出至少一条 iOS 发现');
+    final evidence = AiCli.buildEvidence(json);
+    final ids = evidence.items.map((item) => item.id).toList();
+    expect(ids, contains('ev_cli_finding_1'));
+    expect(evidence.sufficiency.canAnalyze, isTrue);
+    expect(evidence.platform, 'ios');
+    expect(evidence.artifactId, isNotEmpty);
   });
 
   test('带描述文件的 IPA 能读出证书链（不宣称验证）', () async {

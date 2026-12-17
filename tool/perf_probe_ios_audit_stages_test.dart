@@ -9,7 +9,6 @@
 // 还是审计内部。
 import 'dart:io';
 
-import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
 import 'package:apk_info_tool/utils/zip_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipa_parser/ipa_parser.dart';

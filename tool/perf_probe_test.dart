@@ -15,7 +15,6 @@ import 'dart:io';
 import 'package:analysis_model/analysis_model.dart';
 
 import 'package:apk_info_tool/ipaparser/ios_codesign_step.dart';
-import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
 import 'package:apk_info_tool/ipaparser/ipa_parse_task.dart';
 import 'package:apk_info_tool/utils/file_hash.dart';
 import 'package:apk_info_tool/utils/ios_codesign_analyzer.dart';

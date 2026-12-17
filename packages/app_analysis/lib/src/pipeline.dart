@@ -260,56 +260,7 @@ class HeadlessAnalyzer {
         ],
         'signature': signature,
         if (vulnerabilities != null) 'vulnerabilities': vulnerabilities,
-        'security': {
-          'engineVersion': security.engineVersion,
-          'rulesVersion': security.rulesVersion,
-          'findingCount': security.findings.length,
-          'severityCounts': {
-            for (final entry in security.countBySeverity().entries)
-              entry.key.name: entry.value,
-          },
-          'findings': [
-            for (final finding in security.findings)
-              {
-                'ruleId': finding.ruleId,
-                'severity': finding.severity.name,
-                'confidence': finding.confidence.name,
-                'category': finding.category.name,
-                'finding': finding.finding,
-                // 与 GUI 的处置 / 差异共用同一指纹算法；CLI 门禁的基线对比
-                // 依赖它，不含归档路径与行号。
-                'fingerprint': FindingFingerprint.of(
-                  ruleId: finding.ruleId,
-                  platform: finding.platform.name,
-                  location: finding.evidence.isEmpty
-                      ? null
-                      : finding.evidence.first.locationCode ??
-                            finding.evidence.first.location,
-                  value: finding.evidence.isEmpty
-                      ? null
-                      : finding.evidence.first.detailCode,
-                ),
-                'evidence': [
-                  for (final evidence in finding.evidence)
-                    {
-                      'source': evidence.source.name,
-                      'location': evidence.location,
-                      'detail': evidence.detail,
-                    },
-                ],
-              },
-          ],
-          'coverage': [
-            for (final entry in security.coverage.entries)
-              {
-                'id': entry.id,
-                'status': entry.status.name,
-                'covered': entry.covered,
-                'limit': entry.limit,
-              },
-          ],
-          'limitations': [for (final note in security.limitations) note.code],
-        },
+        'security': _securityJson(security),
         'libraries': libraries == null
             ? null
             : {
@@ -452,17 +403,22 @@ class HeadlessAnalyzer {
       file.readAsBytesSync(),
       verify: false,
     );
-    final container = IpaContainerReader.read(archive);
-    final mainApp = container.bundles
-        .where((bundle) => bundle.kind == IosBundleKind.mainApp)
-        .firstOrNull;
+    // 与 GUI 共用 `ipa_parser` 的完整分析（含安全审计、嵌套二进制、布局、
+    // 制品清单与加载链）；CLI 不注入官方基线库（无资源包），基线按
+    // unavailable 处理，不冒充「已匹配」。
+    final analysis = IpaAnalysisReader.analyze(archive, digest: _contentDigest);
+    final mainApp = analysis.mainApp;
     if (mainApp == null) {
       throw const SignalException('.ipa 里没有找到 Payload/*.app 主应用');
     }
-    final plist = IpaInfoPlistReader.read(archive, mainApp);
-    final materials = IpaSignatureMaterialReader.read(archive, mainApp);
+    final plist = analysis.infoPlist;
+    if (plist == null) {
+      throw const SignalException('无法解析 Info.plist');
+    }
+    final materials = analysis.signature;
     final usage = plist.privacyUsageDescriptions;
-    final certificates = materials.certificateChain?.certificates ?? const [];
+    final certificates = materials?.certificateChain?.certificates ?? const [];
+    final security = analysis.security;
 
     return AnalysisOutcome({
       'schema': schemaVersion,
@@ -472,7 +428,7 @@ class HeadlessAnalyzer {
         'path': file.path,
         'size': file.lengthSync(),
         'sha256': sha256Hex,
-        'archiveEntries': container.fileEntryCount,
+        'archiveEntries': analysis.container.fileEntryCount,
       },
       'platform': 'ios',
       'package': {
@@ -491,7 +447,7 @@ class HeadlessAnalyzer {
       'permissions': const <String>[],
       'components': const <Object>[],
       'frameworks': [
-        for (final bundle in container.bundles)
+        for (final bundle in analysis.container.bundles)
           if (bundle.kind != IosBundleKind.mainApp)
             {
               'kind': bundle.kind.name,
@@ -501,10 +457,13 @@ class HeadlessAnalyzer {
             },
       ],
       'signature': {
-        'hasCodeSignatureDirectory': materials.hasCodeSignatureDirectory,
-        'codeSignatureEntries': materials.codeSignatureEntries,
-        'hasEmbeddedProvision': materials.hasEmbeddedProvision,
-        'verificationStatus': materials.verificationStatus.name,
+        'hasCodeSignatureDirectory':
+            materials?.hasCodeSignatureDirectory ?? false,
+        'codeSignatureEntries':
+            materials?.codeSignatureEntries ?? const <String>[],
+        'hasEmbeddedProvision': materials?.hasEmbeddedProvision ?? false,
+        'verificationStatus':
+            (materials?.verificationStatus ?? SignatureStatus.unknown).name,
         'certificates': [
           for (final certificate in certificates)
             {
@@ -519,9 +478,79 @@ class HeadlessAnalyzer {
             },
         ],
       },
-      'security': null,
+      'security': security == null ? null : _securityJson(security),
       'libraries': null,
     });
+  }
+
+  /// 安全审计结果的 CLI JSON 形状（Android / iOS 共用）。
+  static Map<String, dynamic> _securityJson(SecurityAnalysisResult security) =>
+      {
+        'engineVersion': security.engineVersion,
+        'rulesVersion': security.rulesVersion,
+        'findingCount': security.findings.length,
+        'severityCounts': {
+          for (final entry in security.countBySeverity().entries)
+            entry.key.name: entry.value,
+        },
+        'findings': [
+          for (final finding in security.findings)
+            {
+              'ruleId': finding.ruleId,
+              'severity': finding.severity.name,
+              'confidence': finding.confidence.name,
+              'category': finding.category.name,
+              'finding': finding.finding,
+              // 与 GUI 的处置 / 差异共用同一指纹算法；CLI 门禁的基线对比
+              // 依赖它，不含归档路径与行号。
+              'fingerprint': FindingFingerprint.of(
+                ruleId: finding.ruleId,
+                platform: finding.platform.name,
+                location: finding.evidence.isEmpty
+                    ? null
+                    : finding.evidence.first.locationCode ??
+                          finding.evidence.first.location,
+                value: finding.evidence.isEmpty
+                    ? null
+                    : finding.evidence.first.detailCode,
+              ),
+              'evidence': [
+                for (final evidence in finding.evidence)
+                  {
+                    'source': evidence.source.name,
+                    'location': evidence.location,
+                    'detail': evidence.detail,
+                  },
+              ],
+            },
+        ],
+        'coverage': [
+          for (final entry in security.coverage.entries)
+            {
+              'id': entry.id,
+              'status': entry.status.name,
+              'covered': entry.covered,
+              'limit': entry.limit,
+            },
+        ],
+        'limitations': [for (final note in security.limitations) note.code],
+      };
+
+  /// 与 `lib/utils/content_digest.dart` 同口径：给 iOS 封印校验用。
+  static String? _contentDigest(String algorithm, Uint8List bytes) {
+    final data = bytes.isEmpty ? Uint8List(0) : bytes;
+    switch (algorithm.toLowerCase()) {
+      case 'sha256':
+        return sha256.convert(data).toString();
+      case 'sha1':
+        return sha1.convert(data).toString();
+      case 'sha512':
+        return sha512.convert(data).toString();
+      case 'md5':
+        return md5.convert(data).toString();
+      default:
+        return null;
+    }
   }
 
   static T? _field<T>(FieldValue<T> value) =>

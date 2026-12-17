@@ -33,6 +33,13 @@
 
 ### 新功能
 
+- **CLI `.ipa` 接入 iOS 安全审计**：`IpaAnalysisReader` 移入 `ipa_parser` 包，
+  GUI 与 CLI 共用同一份 IPA 分析（嵌套二进制、布局、制品清单、加载链、
+  封印校验、隐私审计）；`HeadlessAnalyzer` 的 IPA 路径不再返回
+  `security: null`，CLI JSON 与 Android 共用 `_securityJson` 形状（findings /
+  coverage / limitations / fingerprint）。`sun_signed.ipa` 复测 17 条发现、
+  `wnsr_signed.ipa` 16 条发现，CLI `--ai` 对 IPA 不再恒为 `no_evidence`
+  （证据 17 / 16 条，1 批，2,426 / 2,255 估算 tokens）。
 - **CLI `--ai` 证据包修复**：`AiCli.buildEvidence` 原先只认「与 GUI 对齐的报告」
   形状，而 `--ai` 实际传入的是 `HeadlessAnalyzer` 原始输出，导致真实 APK 上
   取证几乎恒为空（同一份含 27 条安全发现的样本从 1 条证据 / 32 tokens 修复为
