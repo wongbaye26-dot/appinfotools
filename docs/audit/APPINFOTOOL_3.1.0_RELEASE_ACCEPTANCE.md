@@ -1,14 +1,14 @@
 # AppInfoTool 3.1.0 发布验收
 
-> 最新复核：**2026-12-17（rc.17，`main @ f79b3ea`）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
+> 最新复核：**2026-12-17 晚（`main @ 41e4118`，`v3.1.0-rc.17` tag 之后）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
 
-## 最新复核：2026-12-17（rc.17）
+## 最新复核：2026-12-17 晚（rc.17 之后 main）
 
-日期：2026-12-17 · 分支 `main` · 基线 `main @ f79b3ea` · 候选版本 `3.1.0-rc.17`
+日期：2026-12-17 晚 · 分支 `main` · 基线 `main @ 41e4118` · 候选版本 `3.1.0-rc.17`（tag 指向 `f79b3ea`，其后 11 个提交尚未打 tag）
 
 ### 结论
 
-**NO-GO（不可作为 3.1.0 正式版发布）。** 自 rc.2 以来，AI 历史持久化、AI HTML 报告、主报告 MD / HTML AI 附录、批量分析、CLI 门禁均已完成并有测试；但仍有三项阻塞未验证：真实模型端到端、三平台实机验收（Windows 最大化闪退 rc.16 UIA 屏蔽未实机确认）、API Key 未进系统钥匙串。完整评分（功能 93 / 质量 95 / 交付 55）见 `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`。
+**NO-GO（不可作为 3.1.0 正式版发布）。** 自 rc.2 以来，AI 历史持久化、AI HTML 报告、主报告 MD / HTML AI 附录、批量分析、CLI 门禁均已完成并有测试；rc.17 之后又补齐了许可证清单（F05 数据源）、类级调用图 N 跳路径、批量同源聚类、网络线索去混淆候选、预置规则模板库、离线漏洞库版本化与回滚，并把 README / 进度表 / 验收记录 / known-issues 对齐到 rc.17。但仍有三项阻塞未验证：真实模型端到端、三平台实机验收（Windows 最大化闪退 rc.16 UIA 屏蔽未实机确认）、API Key 未进系统钥匙串。完整评分（功能 93 / 质量 95 / 交付 55）见 `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`。
 
 ### 自 rc.2 已解决
 
@@ -18,33 +18,42 @@
 | AI 报告缺 HTML | ✅ | `html_report.dart` 接入 AI 研判 |
 | 主报告不含 AI 段落 | ✅（MD / HTML） | `AnalysisReport.render(aiAppendix:)`；JSON 故意不混入，AI 走独立 `ai-report-1` 契约 |
 | 批量分析 / CLI 门禁 | ✅ 新增 | `batch_page.dart` / `batch_analysis.dart`、`gate_cli.dart`；`--fail-on` / `--baseline`，退出码 1 / 2 / 3 实测生效 |
+| 许可证差异缺数据源（P2-9） | ✅ | `b045a6d`；Maven `pom.xml` / npm `package.json` / PyPI `METADATA` 声明进组件与 SBOM / 报告 / 差异 |
+| 调用图只有 1 跳 | ✅ | `be276c2`；`DexCallGraph.findPaths` 1–6 跳路径查询 |
+| 批量分析无同源聚类 | ✅ | `d5e2e2b`；同签名证书 / 同包名并查集分组，导出带组号 |
+| 网络线索只有字面值 | ✅ | `881a961`；单层 base64 / base64url / hex / 反转解码候选，与字面线索分列 |
+| 自定义规则无预置模板 | ✅ | `98f9b62`；8 条声明式模板 + 设置页「规则模板」入口 |
+| 漏洞库只有导入 / 清除 / 读取 | ✅ | `1ea88c1`；版本快照 + 历史版本回滚（最多保留 5 版） |
+| 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
 
-### 回归数字（2026-12-17）
+### 回归数字（2026-12-17 晚，`main @ 41e4118`）
 
 ```
 flutter analyze                          No issues found
-dart format --set-exit-if-changed        0 changed / 706 files
-flutter test                             2181 passed / 25 skipped
-analysis_model                           209
-apk_parser                               325 passed / 2 skipped
+dart format --set-exit-if-changed        0 changed / 719 files
+flutter test                             2219 passed / 25 skipped
+analysis_model                           229
+apk_parser                               339 passed / 2 skipped
 ipa_parser                               266
 archive_safety                           46
-app_analysis                             44
+app_analysis                             45
 ai_provider                              11
 ai_evidence                              14
 ai_analysis                              25
 app_icon_extractor                       24 passed / 1 skipped
 ```
 
-合计 3145 passed / 28 skipped；干净 worktree 复跑一致。
+合计 3218 passed / 28 skipped（子包 999 passed / 3 skipped）；6 个语言包各 2,249 键。
 
 ### 仍未解决
 
 - 真实模型端到端未验证（无真实 Key 成功 / 失败 / 拒绝样本留档）。
 - Windows / Linux / iOS 真机验收清单未执行；Windows 最大化闪退 rc.16 实验性屏蔽 UIA 未实机确认。
 - API Key 仅内存（`AiSessionCredentials`），未接系统钥匙串。
-- macOS ad-hoc / Windows 未签名。
+- macOS ad-hoc / Windows 未签名；macOS 未公证。
 - 真实加固成对样本 / 真实重签 IPA 未验证。
+- 官方基线库仅 2 条；AI 性能 / 成本基准与 ΔRSS 回归基线未建立。
+- 本地 `dist/` 产物滞后；`v3.1.0-rc.17` tag 之后的 11 个提交尚未打新 tag。
 
 ### 转正式 GO 的最小动作
 

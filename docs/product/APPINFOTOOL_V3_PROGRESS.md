@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
-更新：2026-12-17（Asia/Bangkok）
-基线：`main @ f79b3ea`（3.1.0-rc.17）
+更新：2026-12-17 晚（Asia/Bangkok）
+基线：`main @ 41e4118`（`v3.1.0-rc.17` tag = `f79b3ea`，其后 11 个提交尚未打 tag）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -202,6 +202,16 @@ flutter test                                     # 2181 passed / 25 skipped
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
+
+## 最新全量门禁（2026-12-17 晚，`main @ 41e4118`）
+
+```
+flutter analyze --fatal-infos --fatal-warnings   # No issues found
+dart format --output=none --set-exit-if-changed  # 719 files, 0 changed
+flutter test                                     # 2219 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 999 passed / 3 skipped（合计 3218 / 28）
+i18n 六语言                                       # 各 2249 键
+```
 
 ## 变更记录
 
