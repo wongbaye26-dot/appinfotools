@@ -108,21 +108,41 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     }
 
     final clues = _list(network['clues']);
+    final derivedClues = _list(network['derivedClues']);
     b.writeln('<h2>${_e(t.html_report.network)}</h2>');
-    if (clues.isEmpty) {
+    if (clues.isEmpty && derivedClues.isEmpty) {
       b.writeln('<p class="note">${_e(t.html_report.no_network)}</p>');
     } else {
-      b.writeln(
-          '<table><thead><tr><th>类型</th><th>值</th><th>来源</th></tr></thead><tbody>');
-      for (final item in clues) {
-        final c = _map(item);
+      if (clues.isNotEmpty) {
         b.writeln(
-            '<tr><td><span class="tag">${_e(c['type'] ?? '')}</span></td>');
+            '<table><thead><tr><th>类型</th><th>值</th><th>来源</th></tr></thead><tbody>');
+        for (final item in clues) {
+          final c = _map(item);
+          b.writeln(
+              '<tr><td><span class="tag">${_e(c['type'] ?? '')}</span></td>');
+          b.writeln(
+              '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+        }
         b.writeln(
-            '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+            '</tbody></table><div class="note">${_e(t.html_report.network_limitation)}</div>');
       }
-      b.writeln(
-          '</tbody></table><div class="note">${_e(t.html_report.network_limitation)}</div>');
+      if (derivedClues.isNotEmpty) {
+        b.writeln(
+            '<h3>${_e(t.security.network_derived_title(count: derivedClues.length))}</h3>');
+        b.writeln(
+            '<div class="note">${_e(t.security.network_derived_note)}</div>');
+        b.writeln(
+            '<table><thead><tr><th>类型</th><th>值</th><th>解码方式</th><th>来源</th></tr></thead><tbody>');
+        for (final item in derivedClues) {
+          final c = _map(item);
+          b.writeln(
+              '<tr><td><span class="tag">${_e(c['type'] ?? '')}</span></td>');
+          b.writeln(
+              '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(c['encoding'] ?? '')}</td>');
+          b.writeln('<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+        }
+        b.writeln('</tbody></table>');
+      }
     }
 
     final inv = _map(artifacts);

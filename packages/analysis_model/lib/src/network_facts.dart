@@ -1,3 +1,5 @@
+import 'network_deobfuscation.dart';
+
 /// 静态提取到的网络端点。
 ///
 /// **静态提取不等于运行时访问过**：域名出现在字符串里可能是配置项、SDK 地址
@@ -14,19 +16,28 @@ class NetworkFacts {
   /// 与 [domains]/[ips] 并存是为了兼容旧报告和旧调用方；新 UI 读这里。
   final List<NetworkClue> clues;
 
+  /// 由编码字符串（base64 / base64url / hex / 反转）解码推导得到的**候选**。
+  ///
+  /// 与 [clues] 严格分开：这些不是包里字面写着的内容，只是「解码后看起来
+  /// 像 URL/域名」的候选，不证明运行时访问，也不代表事实。
+  final List<DerivedNetworkClue> derivedClues;
+
   const NetworkFacts({
     this.domains = const [],
     this.ips = const [],
     this.clues = const [],
+    this.derivedClues = const [],
   });
 
-  bool get isEmpty => domains.isEmpty && ips.isEmpty && clues.isEmpty;
+  bool get isEmpty =>
+      domains.isEmpty && ips.isEmpty && clues.isEmpty && derivedClues.isEmpty;
 
   bool get isNotEmpty => !isEmpty;
 
   @override
   String toString() => 'NetworkFacts(${domains.length} domains, '
-      '${ips.length} ips, ${clues.length} clues)';
+      '${ips.length} ips, ${clues.length} clues, '
+      '${derivedClues.length} derived clues)';
 }
 
 /// 一条静态网络线索。只记录「包里写了什么」，不表示运行时访问。

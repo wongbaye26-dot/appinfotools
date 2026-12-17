@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 /// 静态网络线索卡：域名 / IPv4 / IPv6 / URL / WebSocket。
 ///
 /// 只展示包里写了什么；**不表示运行时访问过**。措辞和布局都守住这条边界。
+/// 去混淆候选单独列出并标注解码方式 —— 它们是**推导**，不是字面事实。
 class NetworkCluesCard extends StatelessWidget {
   final NetworkFacts network;
 
@@ -15,7 +16,8 @@ class NetworkCluesCard extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = TranslationProvider.of(context).translations;
     final clues = network.clues;
-    if (clues.isEmpty) return const SizedBox.shrink();
+    final derived = network.derivedClues;
+    if (clues.isEmpty && derived.isEmpty) return const SizedBox.shrink();
 
     final counts = <NetworkClueType, int>{};
     for (final clue in clues) {
@@ -38,7 +40,10 @@ class NetworkCluesCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    tr.security.network_clues_title(count: clues.length),
+                    clues.isNotEmpty
+                        ? tr.security.network_clues_title(count: clues.length)
+                        : tr.security
+                            .network_derived_title(count: derived.length),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -60,6 +65,11 @@ class NetworkCluesCard extends StatelessWidget {
               children: [
                 for (final entry in counts.entries)
                   _chip(theme, '${entry.key.name} ${entry.value}'),
+                if (derived.isNotEmpty && clues.isNotEmpty)
+                  _chip(
+                    theme,
+                    tr.security.network_derived_title(count: derived.length),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
@@ -95,51 +105,45 @@ class _NetworkCluesDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = TranslationProvider.of(context).translations;
+    final clues = network.clues;
+    final derived = network.derivedClues;
+    final rows = <Widget>[
+      for (final clue in clues) _clueRow(theme, clue),
+      if (derived.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: Text(
+            tr.security.network_derived_title(count: derived.length),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            tr.security.network_derived_note,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        for (final clue in derived) _derivedRow(theme, clue),
+      ],
+    ];
     return AlertDialog(
-      title: Text(tr.security.network_clues_title(count: network.clues.length)),
+      title: Text(
+        clues.isNotEmpty
+            ? tr.security.network_clues_title(count: clues.length)
+            : tr.security.network_derived_title(count: derived.length),
+      ),
       content: SizedBox(
         width: 900,
         height: 560,
         child: ListView.separated(
-          itemCount: network.clues.length,
+          itemCount: rows.length,
           separatorBuilder: (_, __) => const Divider(height: 1),
-          itemBuilder: (context, index) {
-            final clue = network.clues[index];
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 92,
-                    child: Text(
-                      clue.type.name.toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 5,
-                    child: SelectableText(
-                      clue.value,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: SelectableText(
-                      clue.sourcePath ?? '—',
-                      maxLines: 2,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+          itemBuilder: (context, index) => rows[index],
         ),
       ),
       actions: [
@@ -150,4 +154,95 @@ class _NetworkCluesDialog extends StatelessWidget {
       ],
     );
   }
+
+  Widget _clueRow(ThemeData theme, NetworkClue clue) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 92,
+              child: Text(
+                clue.type.name.toUpperCase(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 5,
+              child: SelectableText(
+                clue.value,
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: SelectableText(
+                clue.sourcePath ?? '—',
+                maxLines: 2,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _derivedRow(ThemeData theme, DerivedNetworkClue clue) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 92,
+              child: Text(
+                clue.type.name.toUpperCase(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 5,
+              child: SelectableText(
+                clue.value,
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    clue.encoding.name,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (clue.sourcePath != null)
+                    SelectableText(
+                      clue.sourcePath!,
+                      maxLines: 2,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  Text(
+                    clue.sourceSnippet,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }

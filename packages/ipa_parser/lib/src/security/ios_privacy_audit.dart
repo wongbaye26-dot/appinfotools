@@ -589,6 +589,7 @@ class IosPrivacyAudit {
     final domainSet = <String>{};
     final ipSet = <String>{};
     final networkClues = <NetworkClue>[];
+    final deobfuscator = NetworkDeobfuscator();
     // 主动请求权限的证据：API 名 → 命中的选择子（含冒号的原样）。
     final requestedByApi = <String, Set<String>>{};
     final requestSources = <String, Set<String>>{};
@@ -725,6 +726,7 @@ class IosPrivacyAudit {
           clues: networkClues,
           sourcePath: target.path,
         );
+        deobfuscator.collect(str, sourcePath: target.path);
         // 「盗 U」信号复用这一次遍历：钱包框架 / 助记词 / 剪贴板 / 链上地址。
         cryptoSignals.collect(str, target.path);
         // 中文话术必须赶在 `_markerPattern` 早退之前收 —— 那张 21 条标记表
@@ -2471,6 +2473,12 @@ class IosPrivacyAudit {
         domains: domainSet.take(NetworkEndpoints.maxEndpoints).toList()..sort(),
         ips: ipSet.take(NetworkEndpoints.maxEndpoints).toList()..sort(),
         clues: networkClues,
+        derivedClues: deobfuscator.clues
+            .where((clue) =>
+                !domainSet.contains(clue.value) &&
+                !ipSet.contains(clue.value) &&
+                !networkClues.any((plain) => plain.value == clue.value))
+            .toList(growable: false),
       ),
       coverage: coverage,
       cryptoTheft: IosCryptoTheftChain.assess(

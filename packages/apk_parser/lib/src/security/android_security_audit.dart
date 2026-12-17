@@ -2013,6 +2013,7 @@ class AndroidSecurityAudit {
         domains: scan.domains,
         ips: scan.ips,
         clues: scan.networkClues,
+        derivedClues: scan.derivedClues,
       ),
       cryptoTheft: AndroidCryptoTheftChain.assess(
         facts,

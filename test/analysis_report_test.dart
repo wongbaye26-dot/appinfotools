@@ -856,6 +856,51 @@ void main() {
       expect(json, contains('"203.0.113.7"'));
     });
 
+    test('去混淆候选在 Markdown 与 JSON 里单列，标注解码方式与来源', () {
+      const derived = SecurityAnalysisResult(
+        engineVersion: 'e',
+        rulesVersion: 'r',
+        network: NetworkFacts(
+          derivedClues: [
+            DerivedNetworkClue(
+              id: 'dc_1',
+              type: NetworkClueType.url,
+              value: 'https://hidden.example.com/api',
+              encoding: NetworkDecodeEncoding.base64,
+              sourceSnippet: 'aHR0cHM6Ly9oaWRkZW4',
+              sourcePath: 'classes.dex',
+            ),
+          ],
+        ),
+      );
+
+      final markdown = AnalysisReport.render(
+        _android(security: derived),
+        t,
+        generatedAt: _at,
+      );
+      expect(markdown, contains(t.security.network_derived_title(count: 1)));
+      expect(markdown, contains(t.security.network_derived_note));
+      expect(markdown, contains('https://hidden.example.com/api'));
+      expect(markdown, contains('base64'));
+
+      final json = jsonDecode(AnalysisReport.renderJson(
+        _android(security: derived),
+        generatedAt: _at,
+        t: t,
+      )) as Map<String, dynamic>;
+      final networkJson = json['network'] as Map<String, dynamic>;
+      final clues = networkJson['derivedClues'] as List<dynamic>;
+      expect(clues, hasLength(1));
+      final clue = clues.single as Map<String, dynamic>;
+      expect(clue['value'], 'https://hidden.example.com/api');
+      expect(clue['encoding'], 'base64');
+      expect(clue['sourcePath'], 'classes.dex');
+      expect(clue['sourceSnippet'], 'aHR0cHM6Ly9oaWRkZW4');
+      // 候选不混进字面线索列表。
+      expect(networkJson['clues'], isEmpty);
+    });
+
     test('JSON 的 application 带权限数组', () {
       final json = AnalysisReport.renderJson(
         _android(),

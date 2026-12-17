@@ -90,6 +90,11 @@ class DexScanResult {
   /// 结构化网络线索（URL / WebSocket / 域名 / IPv4 / IPv6）。
   final List<NetworkClue> networkClues;
 
+  /// 由编码字符串解码推导得到的网络线索候选（base64 / hex / 反转）。
+  ///
+  /// 与 [networkClues] 分开：这些是**候选**，不是字面写着的事实。
+  final List<DerivedNetworkClue> derivedClues;
+
   /// 实际扫描的 DEX 数与字节数。
   final int scannedDexCount;
   final int scannedBytes;
@@ -117,6 +122,7 @@ class DexScanResult {
     required this.domains,
     required this.ips,
     this.networkClues = const [],
+    this.derivedClues = const [],
     required this.scannedDexCount,
     required this.scannedBytes,
     required this.skippedForBudget,
@@ -258,6 +264,7 @@ class DexClueScanner {
     final domains = <String>{};
     final ips = <String>{};
     final networkClues = <NetworkClue>[];
+    final deobfuscator = NetworkDeobfuscator();
     final addresses = <CryptoAddressHit>{};
     final markerSamples = <String, Set<String>>{};
     final markerDexes = <String, Set<String>>{};
@@ -304,6 +311,7 @@ class DexClueScanner {
       for (final str in _extractStrings(entry.bytes, limit)) {
         _markString(str, entry.name, markerSamples, markerDexes);
         _collectEndpoints(str, entry.name, domains, ips, networkClues);
+        deobfuscator.collect(str, sourcePath: entry.name);
         collectCryptoAddresses(str, addresses, max: maxCryptoAddresses);
         _markSdk(str, entry.name, sdkIndex, sdkCounts, sdkDexes);
       }
@@ -340,11 +348,22 @@ class DexClueScanner {
           ),
     ]..sort((a, b) => b.occurrences.compareTo(a.occurrences));
 
+    // 解码候选若与明文线索重合就不重复报：同一个域名已经作为事实出现过。
+    final plainValues = <String>{
+      ...domains,
+      ...ips,
+      for (final clue in networkClues) clue.value,
+    };
+    final derivedClues = deobfuscator.clues
+        .where((clue) => !plainValues.contains(clue.value))
+        .toList(growable: false);
+
     return DexScanResult(
       clues: clues,
       domains: domains.take(maxEndpoints).toList()..sort(),
       ips: ips.take(maxEndpoints).toList()..sort(),
       networkClues: networkClues,
+      derivedClues: derivedClues,
       cryptoAddresses: addresses.toList(growable: false),
       scannedDexCount: scannedDexCount,
       scannedBytes: scannedBytes,

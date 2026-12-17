@@ -1065,6 +1065,20 @@ class AnalysisReport {
       }
       sb.writeln();
     }
+    if (network.derivedClues.isNotEmpty) {
+      sb
+        ..writeln('### '
+            '${t.security.network_derived_title(count: network.derivedClues.length)}')
+        ..writeln()
+        ..writeln(t.security.network_derived_note)
+        ..writeln();
+      for (final clue in network.derivedClues) {
+        final source = clue.sourcePath == null ? '' : ' (${clue.sourcePath})';
+        sb.writeln('- ${_escape(clue.value)} — '
+            '${clue.encoding.name}$source');
+      }
+      sb.writeln();
+    }
     sb
       ..writeln(t.report.network_hint)
       ..writeln();
@@ -3376,6 +3390,11 @@ class AnalysisReport {
                 if (clue.sourcePath != null) 'sourcePath': clue.sourcePath,
                 if (clue.context != null) 'context': clue.context,
               },
+        ],
+        // 去混淆候选：由编码字符串解码推导，与字面线索严格分开。
+        'derivedClues': [
+          if (security != null)
+            for (final clue in security.network.derivedClues) clue.toJson(),
         ],
       },
 

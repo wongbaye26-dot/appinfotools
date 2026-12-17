@@ -1455,6 +1455,8 @@
     "network_clues_view_all": "View all clues",
     "network_clues_source": "Source",
     "network_clues_limitation": "Static string extraction only; this does not prove runtime access.",
+    "network_derived_title": "Decoded candidates ({count})",
+    "network_derived_note": "Candidates derived by decoding encoded strings (base64 / base64url / hex / reversed). They are static hints only, not proof of runtime access.",
     "disposition_menu": "Set disposition",
     "disposition_accepted": "Accepted",
     "disposition_false_positive": "False positive",

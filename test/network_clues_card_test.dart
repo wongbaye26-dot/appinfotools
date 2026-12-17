@@ -67,4 +67,35 @@ void main() {
         .pumpWidget(_wrap(const NetworkCluesCard(network: NetworkFacts())));
     expect(find.byType(Card), findsNothing);
   });
+
+  testWidgets('去混淆候选单独展示，标注解码方式与来源', (tester) async {
+    await tester.pumpWidget(_wrap(const NetworkCluesCard(
+      network: NetworkFacts(
+        derivedClues: [
+          DerivedNetworkClue(
+            id: 'dc_1',
+            type: NetworkClueType.url,
+            value: 'https://hidden.example.com/api',
+            encoding: NetworkDecodeEncoding.base64,
+            sourceSnippet: 'aHR0cHM6Ly9oaWRkZW4',
+            sourcePath: 'classes.dex',
+          ),
+        ],
+      ),
+    )));
+    // 只有候选时卡片标题直接显示候选数量，不显示「Network clues (0)」。
+    expect(
+      find.text(t.security.network_derived_title(count: 1)),
+      findsOneWidget,
+    );
+    expect(find.text(t.security.network_clues_limitation), findsOneWidget);
+
+    await tester.tap(find.text(t.security.network_clues_view_all));
+    await tester.pumpAndSettle();
+    expect(find.text('https://hidden.example.com/api'), findsOneWidget);
+    expect(find.text('base64'), findsOneWidget);
+    expect(find.text('classes.dex'), findsOneWidget);
+    expect(find.text('aHR0cHM6Ly9oaWRkZW4'), findsOneWidget);
+    expect(find.text(t.security.network_derived_note), findsOneWidget);
+  });
 }

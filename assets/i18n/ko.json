@@ -1269,6 +1269,8 @@
     "network_clues_view_all": "모든 단서 보기",
     "network_clues_source": "출처",
     "network_clues_limitation": "정적 문자열 추출일 뿐 실행 시 접근을 의미하지 않습니다.",
+    "network_derived_title": "디코딩 후보 ({count})",
+    "network_derived_note": "인코딩된 문자열(base64 / base64url / hex / 반전)을 디코딩해 얻은 후보입니다. 정적 단서일 뿐 실행 시 접근을 의미하지 않습니다.",
     "disposition_menu": "판정 설정",
     "disposition_accepted": "허용",
     "disposition_false_positive": "오탐",

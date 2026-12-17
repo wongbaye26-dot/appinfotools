@@ -1269,6 +1269,8 @@
     "network_clues_view_all": "すべての手がかりを表示",
     "network_clues_source": "ソース",
     "network_clues_limitation": "静的文字列抽出のみで、実行時の通信を証明しません。",
+    "network_derived_title": "デコード候補（{count}）",
+    "network_derived_note": "エンコードされた文字列（base64 / base64url / hex / 反転）をデコードして得た候補です。静的な手がかりにすぎず、実行時の通信を証明しません。",
     "disposition_menu": "判定を設定",
     "disposition_accepted": "許容",
     "disposition_false_positive": "誤検知",

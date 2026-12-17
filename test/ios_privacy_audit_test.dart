@@ -1702,4 +1702,26 @@ void main() {
       }
     });
   });
+
+  group('网络线索去混淆候选', () {
+    test('可执行文件里的 base64 URL 进入 derivedClues，且不混进明文域名', () {
+      final encoded =
+          base64.encode(utf8.encode('https://hidden.example.com/api'));
+      final plist = _plist(
+        infoPlist: '<?xml version="1.0" encoding="UTF-8"?>'
+            '<plist version="1.0"><dict></dict></plist>',
+        macho: '$encoded\n',
+      );
+      final result = IosPrivacyAudit.audit(
+        infoPlist: plist,
+        executableBytes: const Utf8Encoder().convert('$encoded\n'),
+      );
+
+      final clue = result.network.derivedClues
+          .where((c) => c.value == 'https://hidden.example.com/api');
+      expect(clue, hasLength(1));
+      expect(clue.single.encoding, NetworkDecodeEncoding.base64);
+      expect(result.network.domains, isNot(contains('hidden.example.com')));
+    });
+  });
 }

@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-3%2C156%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C176%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -53,6 +53,7 @@
 | **库识别 / SBOM** | LibChecker-Rules 3053 条（`dataVersion 50`）+ 197 个 SVG 图标；组件清单可导出 **CycloneDX 1.5** / **SPDX 2.3**；规则支持离线导入上游 `portable-v5.zip` |
 | **隐私** | iOS `PrivacyInfo.xcprivacy`（含必需理由 API）、权限声明与 API 调用的双向对照；Android 敏感数据线索与 SDK 隐私画像 |
 | **敏感信息** | 归档内文本条目的密钥 / Token / 私钥扫描，默认只写脱敏值与哈希；查看明文需要显式操作 |
+| **网络线索** | 静态提取域名 / IP / URL / WebSocket；对 DEX / Mach-O 字符串做 base64 / base64url / hex / 反转单层解码，产出带编码方式与来源的「解码候选」（只是候选，不代表运行时访问） |
 | **调用关系** | Android DEX 类级调用图（类数 / 调用点 / 出度 Top / 敏感 API 命中），支持类到类的 2–4 跳静态路径查询（上限 6 跳，简单路径 + 预算截断）；iOS ARM64 主可执行文件 BL/B 直接调用与敏感符号 |
 | **签名** | 不装 Java 也能读证书：v1 PKCS#7、v2 / v3 / v3.1 Signing Block；DN、序列号、有效期、算法与位数、SHA-256 / SHA-1 / MD5 指纹；有 `apksigner` / `codesign` 时才做真验签，缺失显示「无法确认」 |
 | **对比** | 两个包的结构化差异：字段级 + 权限 / 组件 / 原生库 / 域名等集合级，三态呈现（有 / 无 / 未读到），可导出 Markdown / JSON |
@@ -180,7 +181,7 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,192 passed / 25 skipped
+flutter test                       # 2,197 passed / 25 skipped
 for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

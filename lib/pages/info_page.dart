@@ -1431,7 +1431,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       // 证据中心：只显示本次真实产出的证据，按稳定 evidenceId 去重。
       if (security.evidence.isNotEmpty)
         SecurityEvidenceCenterCard(evidence: security.evidence),
-      if (security.network.clues.isNotEmpty)
+      if (security.network.clues.isNotEmpty ||
+          security.network.derivedClues.isNotEmpty)
         NetworkCluesCard(network: security.network),
       // 「盗 U 风险」：优先用五段链评估卡；旧路径没有评估时退回小结。
       if (security.cryptoTheft case final assessment?)

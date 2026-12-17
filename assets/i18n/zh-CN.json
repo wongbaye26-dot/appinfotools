@@ -1455,6 +1455,8 @@
     "network_clues_view_all": "查看全部线索",
     "network_clues_source": "来源",
     "network_clues_limitation": "仅静态字符串提取，不代表运行时访问过。",
+    "network_derived_title": "解码候选（{count}）",
+    "network_derived_note": "由编码字符串（base64 / base64url / hex / 反转）解码推导得到的候选。只是静态线索，不代表运行时访问过。",
     "disposition_menu": "设置处置",
     "disposition_accepted": "已接受",
     "disposition_false_positive": "误报",

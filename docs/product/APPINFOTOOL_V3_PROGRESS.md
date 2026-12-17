@@ -194,6 +194,12 @@ flutter test                                     # 2181 passed / 25 skipped
 9 个子包 dart analyze + dart test                 # 964 passed / 3 skipped（合计 3145 / 28）
 ```
 
+## 阶段 11 明细（网络线索去混淆）
+
+| 步骤 | 内容 | 状态 | 证据 |
+| --- | --- | --- | --- |
+| 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
+
 ## 变更记录
 
 | 日期 | 变更 | 提交 |
@@ -201,3 +207,4 @@ flutter test                                     # 2181 passed / 25 skipped
 | 2026-11-28 | 阶段 0 审计完成 | `01971a2` |
 | 2026-11-28 | 建立进度表（本文件） | 待提交 |
 | 2026-12-17 | 补齐阶段 10（3.1.0 AI + 批量分析 + CLI 门禁），修正 7.6 / 8.6 状态与基线 | `f79b3ea` |
+| 2026-12-17 | 网络线索去混淆候选（base64 / base64url / hex / 反转） | 待提交 |
