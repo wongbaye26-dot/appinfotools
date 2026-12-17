@@ -16,7 +16,8 @@
     "install": "Install",
     "settings": "Settings",
     "diff": "Compare",
-    "history": "History"
+    "history": "History",
+    "batch": "Batch"
   },
   "overview": {
     "subtitle": "Analyze Android and iOS packages with security insights",
@@ -2295,5 +2296,36 @@
     "native_title": "Native-layer trace (last lines)",
     "copy_all": "Copy diagnostics",
     "copied": "Diagnostics copied"
+  },
+  "batch": {
+    "title": "Batch Analysis",
+    "subtitle": "Analyze multiple packages and summarize risk and signatures",
+    "pick": "Select Packages",
+    "start": "Start",
+    "stop": "Stop",
+    "clear": "Clear",
+    "export": "Export",
+    "export_csv": "Export CSV",
+    "export_json": "Export JSON",
+    "export_html": "Export HTML",
+    "empty_title": "No packages yet",
+    "empty_body": "Select several APK / IPA files; they are scanned one by one and summarized here.",
+    "status_queued": "Queued",
+    "status_running": "Running",
+    "status_done": "Done",
+    "status_failed": "Failed",
+    "status_cancelled": "Cancelled",
+    "column_file": "File",
+    "column_platform": "Platform",
+    "column_package": "Package",
+    "column_version": "Version",
+    "column_signer": "Signer SHA-256",
+    "column_findings": "Findings",
+    "column_status": "Status",
+    "security_unavailable": "Not audited",
+    "progress": "Analyzed {completed} / {total}",
+    "export_title": "Save Batch Summary",
+    "export_done": "Batch summary saved",
+    "missing_file": "File not found"
   }
 }

@@ -1,4 +1,5 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/pages/batch_page.dart';
 import 'package:apk_info_tool/pages/history_page.dart';
 import 'package:apk_info_tool/pages/home_page.dart';
 import 'package:apk_info_tool/pages/install_page.dart';
@@ -45,6 +46,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   static const _pageKeys = [
     'overview',
     'analysis',
+    'batch',
     'history',
     'install',
     'diff',
@@ -59,6 +61,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     _pages = [
       const OverviewPage(),
       const HomePage(),
+      const BatchPage(),
       const HistoryPage(),
       const InstallPage(),
       const DiffPage(),

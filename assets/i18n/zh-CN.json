@@ -16,7 +16,8 @@
     "install": "安装",
     "settings": "设置",
     "diff": "对比",
-    "history": "历史"
+    "history": "历史",
+    "batch": "批量分析"
   },
   "overview": {
     "subtitle": "解析 Android 与 iOS 应用包，并给出安全洞察",
@@ -2295,5 +2296,36 @@
     "native_title": "原生层轨迹（最后几行）",
     "copy_all": "复制诊断",
     "copied": "诊断已复制"
+  },
+  "batch": {
+    "title": "批量分析",
+    "subtitle": "一次选择多个包，汇总风险与签名",
+    "pick": "选择安装包",
+    "start": "开始分析",
+    "stop": "停止",
+    "clear": "清空",
+    "export": "导出",
+    "export_csv": "导出 CSV",
+    "export_json": "导出 JSON",
+    "export_html": "导出 HTML",
+    "empty_title": "还没有待分析的包",
+    "empty_body": "选择多个 APK / IPA，按顺序逐个扫描并在表格里汇总。",
+    "status_queued": "排队中",
+    "status_running": "分析中",
+    "status_done": "完成",
+    "status_failed": "失败",
+    "status_cancelled": "已取消",
+    "column_file": "文件",
+    "column_platform": "平台",
+    "column_package": "包名",
+    "column_version": "版本",
+    "column_signer": "签名 SHA-256",
+    "column_findings": "发现",
+    "column_status": "状态",
+    "security_unavailable": "未审计",
+    "progress": "已分析 {completed} / {total}",
+    "export_title": "保存批量汇总",
+    "export_done": "批量汇总已保存",
+    "missing_file": "文件不存在"
   }
 }

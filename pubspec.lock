@@ -76,6 +76,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  app_analysis:
+    dependency: "direct main"
+    description:
+      path: "packages/app_analysis"
+      relative: true
+    source: path
+    version: "0.1.0"
   app_icon_extractor:
     dependency: "direct main"
     description:

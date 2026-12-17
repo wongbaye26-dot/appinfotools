@@ -16,7 +16,8 @@
     "install": "安裝",
     "settings": "設定",
     "diff": "對比",
-    "history": "歷史"
+    "history": "歷史",
+    "batch": "批次分析"
   },
   "overview": {
     "subtitle": "解析 Android 與 iOS 應用程式套件，並提供安全洞察",
@@ -2295,5 +2296,36 @@
     "native_title": "原生層軌跡（最後幾行）",
     "copy_all": "複製診斷",
     "copied": "診斷已複製"
+  },
+  "batch": {
+    "title": "批次分析",
+    "subtitle": "一次選擇多個套件，彙總風險與簽章",
+    "pick": "選擇安裝包",
+    "start": "開始分析",
+    "stop": "停止",
+    "clear": "清空",
+    "export": "匯出",
+    "export_csv": "匯出 CSV",
+    "export_json": "匯出 JSON",
+    "export_html": "匯出 HTML",
+    "empty_title": "還沒有待分析的套件",
+    "empty_body": "選擇多個 APK / IPA，依序逐個掃描並在表格裡彙總。",
+    "status_queued": "佇列中",
+    "status_running": "分析中",
+    "status_done": "完成",
+    "status_failed": "失敗",
+    "status_cancelled": "已取消",
+    "column_file": "檔案",
+    "column_platform": "平台",
+    "column_package": "套件名稱",
+    "column_version": "版本",
+    "column_signer": "簽章 SHA-256",
+    "column_findings": "發現",
+    "column_status": "狀態",
+    "security_unavailable": "未稽核",
+    "progress": "已分析 {completed} / {total}",
+    "export_title": "儲存批次彙總",
+    "export_done": "批次彙總已儲存",
+    "missing_file": "檔案不存在"
   }
 }

@@ -64,6 +64,9 @@ dependencies:
     path: packages/ai_evidence
   ai_analysis:
     path: packages/ai_analysis
+  # 无头分析入口（批量分析复用同一套解析与安全审计，结果与 CLI 一致）。
+  app_analysis:
+    path: packages/app_analysis
   material_ui: ^1.12.0
 
 dev_dependencies:

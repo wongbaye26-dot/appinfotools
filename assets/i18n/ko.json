@@ -16,7 +16,8 @@
     "install": "설치",
     "settings": "설정",
     "diff": "비교",
-    "history": "기록"
+    "history": "기록",
+    "batch": "일괄 분석"
   },
   "overview": {
     "subtitle": "Android 및 iOS 앱 패키지를 분석하고 보안 인사이트를 제공합니다",
@@ -2295,5 +2296,36 @@
     "native_title": "네이티브 계층 추적(마지막 줄)",
     "copy_all": "진단 정보 복사",
     "copied": "진단 정보를 복사했습니다"
+  },
+  "batch": {
+    "title": "일괄 분석",
+    "subtitle": "여러 패키지를 한 번에 선택해 위험과 서명을 요약",
+    "pick": "패키지 선택",
+    "start": "분석 시작",
+    "stop": "중지",
+    "clear": "지우기",
+    "export": "내보내기",
+    "export_csv": "CSV 내보내기",
+    "export_json": "JSON 내보내기",
+    "export_html": "HTML 내보내기",
+    "empty_title": "아직 분석할 패키지가 없습니다",
+    "empty_body": "여러 APK / IPA를 선택하면 순서대로 스캔해 여기에 요약합니다.",
+    "status_queued": "대기 중",
+    "status_running": "분석 중",
+    "status_done": "완료",
+    "status_failed": "실패",
+    "status_cancelled": "취소됨",
+    "column_file": "파일",
+    "column_platform": "플랫폼",
+    "column_package": "패키지",
+    "column_version": "버전",
+    "column_signer": "서명 SHA-256",
+    "column_findings": "발견",
+    "column_status": "상태",
+    "security_unavailable": "미감사",
+    "progress": "분석 완료 {completed} / {total}",
+    "export_title": "일괄 요약 저장",
+    "export_done": "일괄 요약을 저장했습니다",
+    "missing_file": "파일을 찾을 수 없습니다"
   }
 }

@@ -286,6 +286,7 @@ class AppSidebar extends StatelessWidget {
     return [
       byId('overview'),
       byId('analysis'),
+      byId('batch'),
       byId('diff'),
       byId('install'),
       byId('settings'),

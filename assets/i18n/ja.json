@@ -16,7 +16,8 @@
     "install": "インストール",
     "settings": "設定",
     "diff": "比較",
-    "history": "履歴"
+    "history": "履歴",
+    "batch": "一括分析"
   },
   "overview": {
     "subtitle": "Android と iOS のアプリケーションパッケージを解析し、セキュリティの洞察を提供します",
@@ -2295,5 +2296,36 @@
     "native_title": "ネイティブ層のトレース（末尾）",
     "copy_all": "診断情報をコピー",
     "copied": "診断情報をコピーしました"
+  },
+  "batch": {
+    "title": "一括分析",
+    "subtitle": "複数のパッケージをまとめて解析し、リスクと署名を集計",
+    "pick": "パッケージを選択",
+    "start": "分析開始",
+    "stop": "停止",
+    "clear": "クリア",
+    "export": "エクスポート",
+    "export_csv": "CSV エクスポート",
+    "export_json": "JSON エクスポート",
+    "export_html": "HTML エクスポート",
+    "empty_title": "まだパッケージがありません",
+    "empty_body": "複数の APK / IPA を選択すると、順番にスキャンしてここに集計します。",
+    "status_queued": "待機中",
+    "status_running": "分析中",
+    "status_done": "完了",
+    "status_failed": "失敗",
+    "status_cancelled": "キャンセル",
+    "column_file": "ファイル",
+    "column_platform": "プラットフォーム",
+    "column_package": "パッケージ",
+    "column_version": "バージョン",
+    "column_signer": "署名 SHA-256",
+    "column_findings": "検出",
+    "column_status": "状態",
+    "security_unavailable": "未監査",
+    "progress": "分析済み {completed} / {total}",
+    "export_title": "一括レポートを保存",
+    "export_done": "一括レポートを保存しました",
+    "missing_file": "ファイルが見つかりません"
   }
 }

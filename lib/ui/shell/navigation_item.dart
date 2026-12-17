@@ -58,6 +58,14 @@ class AppNavigation {
         selectedIcon: Icons.history,
       );
 
+  /// 批量分析页：一次选择多个包，汇总风险与签名。
+  static NavigationItem batch() => NavigationItem(
+        id: 'batch',
+        label: t.nav.batch,
+        icon: Icons.layers_outlined,
+        selectedIcon: Icons.layers,
+      );
+
   static NavigationItem install() => NavigationItem(
         id: 'install',
         label: t.nav.install,
@@ -86,6 +94,7 @@ class AppNavigation {
   static List<NavigationItem> items() => [
         overview(),
         analysis(),
+        batch(),
         history(),
         install(),
         diff(),

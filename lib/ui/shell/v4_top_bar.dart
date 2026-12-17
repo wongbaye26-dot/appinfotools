@@ -30,6 +30,7 @@ class V4TopBar extends ConsumerWidget {
       'overview' => t.nav.overview,
       'analysis' => t.nav.analysis,
       'history' => t.nav.history,
+      'batch' => t.nav.batch,
       'install' => t.nav.install,
       'diff' => t.nav.diff,
       'settings' => t.nav.settings,

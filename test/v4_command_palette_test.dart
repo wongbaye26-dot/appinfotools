@@ -64,6 +64,13 @@ void main() {
   testWidgets('列出最近分析，并按路径过滤', (tester) async {
     await pumpPalette(tester);
 
+    // 导航项多了以后最近文件在面板下方，先滚到可见再断言。
+    await tester.scrollUntilVisible(
+      find.text('bali_6.9.99.ipa'),
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('bali_6.9.99.ipa'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'demo');
@@ -99,6 +106,12 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('bali_6.9.99.ipa'),
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('bali_6.9.99.ipa'));
     await tester.pumpAndSettle();
