@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
 更新：2026-12-18 凌晨（Asia/Bangkok）
-基线：`main @ 89d48e6`（`v3.1.0-rc.17` tag = `f79b3ea`，其后提交尚未打 tag）
+基线：`main @ 48f27ca`（`v3.1.0-rc.17` tag = `f79b3ea`，其后提交尚未打 tag）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -205,7 +205,7 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-18 凌晨，`main @ 89d48e6`）
+## 最新全量门禁（2026-12-18 凌晨，`main @ 48f27ca`）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
@@ -229,4 +229,4 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-17 | 文档纠偏：验收记录与审计补记对齐到 rc.17 之后 main（计数与已解决项） | `4684448` |
 | 2026-12-18 | CLI `--ai` 证据包形状兼容修复 + AI 本地取证探针与基线 | `498609b` |
 | 2026-12-18 | CLI `.ipa` 接入 iOS 安全审计（IpaAnalysisReader 移入 ipa_parser 共用） | `b4901bf` |
-| 2026-12-18 | 漏洞库完整 CVSS 字段与 NVD 富化（NVD 2.0/1.1、设置页导入、面板/报告/SBOM/CLI） | 待回填 |
+| 2026-12-18 | 漏洞库完整 CVSS 字段与 NVD 富化（NVD 2.0/1.1、设置页导入、面板/报告/SBOM/CLI） | `48f27ca` |

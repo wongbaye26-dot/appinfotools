@@ -166,7 +166,7 @@
 ## 8. 审计后补记（2026-12-17 晚）
 
 > 以上第 1–7 节保留审计当时（`main @ f7cbeda`，`3.1.0-rc.16`）的快照，不改写。
-> 审计后 `main` 已推进到 `89d48e6`（`v3.1.0-rc.17` tag = `f79b3ea`，其后 17 个提交尚未打 tag）。
+> 审计后 `main` 已推进到 `48f27ca`（`v3.1.0-rc.17` tag = `f79b3ea`，其后 18 个提交尚未打 tag）。
 > 下列条目状态更新：
 
 | 原条目 | 当前状态 | 证据 |
@@ -181,7 +181,7 @@
 
 新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）、漏洞库完整 CVSS 字段与 NVD 富化。
 
-最新回归（2026-12-18 凌晨，`main @ 89d48e6`）：根 `flutter test` 2,223 passed / 25 skipped；
+最新回归（2026-12-18 凌晨，`main @ 48f27ca`）：根 `flutter test` 2,223 passed / 25 skipped；
 9 个子包 1008 passed / 3 skipped；合计 3,231 passed / 28 skipped；`dart format` 721 文件 0 changed；
 `flutter analyze` 0 issue；6 个语言包各 2,260 键。
 
