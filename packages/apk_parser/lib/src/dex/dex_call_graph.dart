@@ -77,6 +77,42 @@ class DexUpstreamCaller {
   });
 }
 
+/// 一条从起点类到终点类的静态引用路径（N 跳）。
+///
+/// 路径是**静态引用**的串联：每一跳都是 `invoke-*` 看到的类到类边，
+/// 不保证运行时真的按这个顺序执行（反射、接口分发、条件分支都可能绕开）。
+class DexCallPath {
+  /// 路径上的类下标（起点 → … → 终点），长度 = 边数 + 1。
+  final List<int> classes;
+
+  /// 每条边的调用点数，长度 = `classes.length - 1`。
+  final List<int> callSites;
+
+  const DexCallPath({required this.classes, required this.callSites});
+
+  /// 跳数（边数）。
+  int get hops => classes.length - 1;
+
+  @override
+  String toString() => 'DexCallPath($classes, hops=$hops)';
+}
+
+/// 路径查询结果。
+///
+/// [truncated] 为 true 表示因条数上限或展开预算提前停止 —— 此时「没找到」
+/// 不能当成「没有路径」。
+class DexPathResult {
+  /// 找到的路径（按跳数从少到多，同跳数按遍历顺序，保证可复现）。
+  final List<DexCallPath> paths;
+
+  /// 是否因预算截断（路径条数上限 / 展开次数上限）。
+  final bool truncated;
+
+  const DexPathResult({required this.paths, this.truncated = false});
+
+  bool get isEmpty => paths.isEmpty;
+}
+
 /// 一个类的调用度数与样本方法。
 class DexClassNode {
   /// 类描述符，例如 `Lcom/example/Foo;`。
@@ -226,6 +262,109 @@ class DexCallGraph {
     ];
     edges.sort((a, b) => b.callSites.compareTo(a.callSites));
     return edges.take(limit).toList(growable: false);
+  }
+
+  /// 路径查询允许的最大跳数。超过时按此值钳制。
+  static const int maxPathHops = 6;
+
+  /// 查找从 [from] 到 [to] 的静态引用路径，最多 [maxHops] 跳。
+  ///
+  /// - 只走简单路径（不重复经过同一个类），避免环上无限展开。
+  /// - 逐层加深：先找 1 跳，再 2 跳……保证结果按跳数从少到多。
+  /// - 同层的邻居按调用点数降序、再按类下标升序，结果可复现。
+  /// - [maxPaths] 限制返回条数，[maxExpanded] 限制展开次数（防大图爆炸）；
+  ///   任一用尽即停止并置 [DexPathResult.truncated]。
+  ///
+  /// 这里是静态引用串联，**不等于运行时调用路径**。
+  DexPathResult findPaths(
+    int from,
+    int to, {
+    int maxHops = 3,
+    int maxPaths = 20,
+    int maxExpanded = 20000,
+  }) {
+    final classCount = classes.length;
+    if (from == to ||
+        from < 0 ||
+        to < 0 ||
+        from >= classCount ||
+        to >= classCount) {
+      return const DexPathResult(paths: []);
+    }
+    final hops = maxHops.clamp(1, maxPathHops);
+    final pathLimit = maxPaths.clamp(1, 100);
+    final expandLimit = maxExpanded.clamp(1, 2000000);
+
+    final results = <DexCallPath>[];
+    var expanded = 0;
+    var truncated = false;
+
+    // 邻居排序缓存：同一节点在同一次查询里只排一次。
+    final sortedNeighbors = <int, List<MapEntry<int, int>>>{};
+    List<MapEntry<int, int>> neighborsOf(int node) {
+      return sortedNeighbors.putIfAbsent(node, () {
+        final map = outgoing[node];
+        if (map == null) return const [];
+        final list = map.entries.toList()
+          ..sort((a, b) {
+            final bySites = b.value.compareTo(a.value);
+            if (bySites != 0) return bySites;
+            return a.key.compareTo(b.key);
+          });
+        return list;
+      });
+    }
+
+    final visited = <int>{from};
+    final pathNodes = <int>[from];
+    final pathSites = <int>[];
+
+    void dfs(int current, int remaining) {
+      if (results.length >= pathLimit) {
+        truncated = true;
+        return;
+      }
+      if (remaining == 0) {
+        if (current == to) {
+          results.add(
+            DexCallPath(
+              classes: List<int>.unmodifiable(pathNodes),
+              callSites: List<int>.unmodifiable(pathSites),
+            ),
+          );
+        }
+        return;
+      }
+      if (expanded >= expandLimit) {
+        truncated = true;
+        return;
+      }
+      expanded++;
+      for (final edge in neighborsOf(current)) {
+        if (results.length >= pathLimit) {
+          truncated = true;
+          return;
+        }
+        final next = edge.key;
+        if (visited.contains(next)) continue;
+        visited.add(next);
+        pathNodes.add(next);
+        pathSites.add(edge.value);
+        dfs(next, remaining - 1);
+        pathNodes.removeLast();
+        pathSites.removeLast();
+        visited.remove(next);
+      }
+    }
+
+    for (var depth = 1; depth <= hops && results.length < pathLimit; depth++) {
+      dfs(from, depth);
+    }
+
+    return DexPathResult(
+      paths: List<DexCallPath>.unmodifiable(results),
+      truncated: truncated,
+    );
   }
 }
 

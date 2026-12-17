@@ -294,10 +294,11 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
     showDialog<void>(
       context: context,
       builder: (_) => _DetailDialog(
+        graph: graph,
+        index: index,
         descriptor: node.descriptor,
         callers: graph.callersOf(index),
         callees: graph.calleesOf(index),
-        classes: graph.classes,
         sensitiveHits: [
           for (final hit in graph.sensitiveHitsOf(index))
             _SensitiveWithUpstream(hit: hit, upstream: graph.upstreamOf(hit)),
@@ -307,20 +308,105 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
   }
 }
 
-class _DetailDialog extends StatelessWidget {
+class _DetailDialog extends StatefulWidget {
+  final DexCallGraph graph;
+  final int index;
   final String descriptor;
   final List<DexClassCallEdge> callers;
   final List<DexClassCallEdge> callees;
-  final List<String> classes;
   final List<_SensitiveWithUpstream> sensitiveHits;
 
   const _DetailDialog({
+    required this.graph,
+    required this.index,
     required this.descriptor,
     required this.callers,
     required this.callees,
-    required this.classes,
     required this.sensitiveHits,
   });
+
+  @override
+  State<_DetailDialog> createState() => _DetailDialogState();
+}
+
+class _DetailDialogState extends State<_DetailDialog> {
+  final TextEditingController _targetController = TextEditingController();
+  int _hops = 3;
+  DexPathResult? _result;
+  String? _message;
+
+  List<String> get _classes => widget.graph.classes;
+
+  @override
+  void dispose() {
+    _targetController.dispose();
+    super.dispose();
+  }
+
+  /// 返回目标类下标；-1 = 没有匹配；-2 = 匹配到多个。
+  int _resolveTarget(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return -1;
+    for (var i = 0; i < _classes.length; i++) {
+      if (_simpleName(_classes[i]).toLowerCase() == q) return i;
+    }
+    final matches = <int>[];
+    for (var i = 0; i < _classes.length; i++) {
+      final simple = _simpleName(_classes[i]).toLowerCase();
+      if (simple.contains(q) || _classes[i].toLowerCase().contains(q)) {
+        matches.add(i);
+      }
+    }
+    if (matches.isEmpty) return -1;
+    if (matches.length > 1) return -2;
+    return matches.single;
+  }
+
+  void _runQuery() {
+    final t = context.t;
+    final query = _targetController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _result = null;
+        _message = null;
+      });
+      return;
+    }
+    final target = _resolveTarget(query);
+    if (target == -1) {
+      setState(() {
+        _result = null;
+        _message = t.dexgraph.path_target_missing;
+      });
+      return;
+    }
+    if (target == -2) {
+      setState(() {
+        _result = null;
+        _message = t.dexgraph.path_target_ambiguous;
+      });
+      return;
+    }
+    final result = widget.graph.findPaths(
+      widget.index,
+      target,
+      maxHops: _hops,
+    );
+    setState(() {
+      _result = result;
+      _message = null;
+    });
+  }
+
+  String _formatPath(DexCallPath path) {
+    final buffer = StringBuffer();
+    for (var i = 0; i < path.classes.length; i++) {
+      if (i > 0) buffer.write(' → ');
+      buffer.write(_simpleName(_classes[path.classes[i]]));
+      if (i < path.callSites.length) buffer.write(' ×${path.callSites[i]}');
+    }
+    return buffer.toString();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -328,7 +414,7 @@ class _DetailDialog extends StatelessWidget {
     final theme = Theme.of(context);
     return AlertDialog(
       title: Text(
-        _simpleName(descriptor),
+        _simpleName(widget.descriptor),
         style: theme.textTheme.titleSmall?.copyWith(
           fontFamily: 'monospace',
           fontSize: 13,
@@ -339,16 +425,16 @@ class _DetailDialog extends StatelessWidget {
         height: 420,
         child: ListView(
           children: [
-            if (sensitiveHits.isNotEmpty) ...[
+            if (widget.sensitiveHits.isNotEmpty) ...[
               _section(
                 context,
                 t.dexgraph.sensitive_section,
                 [
-                  for (final item in sensitiveHits) ...[
+                  for (final item in widget.sensitiveHits) ...[
                     '${_categoryLabel(item.hit.category, t)} · ${item.hit.ruleId}',
                     '  ${item.hit.callerMethod}() ×${item.hit.callSites}',
                     for (final caller in item.upstream)
-                      '    ← ${_simpleName(classes[caller.callerClass])}'
+                      '    ← ${_simpleName(_classes[caller.callerClass])}'
                           '.${caller.callerMethod}() ×${caller.callSites}',
                   ],
                 ],
@@ -357,14 +443,16 @@ class _DetailDialog extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             _section(context, t.dexgraph.callers, [
-              for (final edge in callers)
-                '${_simpleName(classes[edge.caller])}  ×${edge.callSites}',
+              for (final edge in widget.callers)
+                '${_simpleName(_classes[edge.caller])}  ×${edge.callSites}',
             ]),
             const SizedBox(height: 12),
             _section(context, t.dexgraph.callees, [
-              for (final edge in callees)
-                '${_simpleName(classes[edge.callee])}  ×${edge.callSites}',
+              for (final edge in widget.callees)
+                '${_simpleName(_classes[edge.callee])}  ×${edge.callSites}',
             ]),
+            const SizedBox(height: 12),
+            _pathQuery(context, t, theme),
           ],
         ),
       ),
@@ -373,6 +461,112 @@ class _DetailDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(t.dexgraph.close),
         ),
+      ],
+    );
+  }
+
+  Widget _pathQuery(BuildContext context, Translations t, ThemeData theme) {
+    final scheme = theme.colorScheme;
+    final result = _result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          t.dexgraph.path_title,
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _targetController,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: t.dexgraph.path_hint,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onSubmitted: (_) => _runQuery(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _runQuery,
+              child: Text(t.dexgraph.path_search),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final hops in const [2, 3, 4])
+              ChoiceChip(
+                label: Text(t.dexgraph.path_hops(count: '$hops')),
+                selected: _hops == hops,
+                onSelected: (_) {
+                  setState(() => _hops = hops);
+                  if (_result != null || _message != null) _runQuery();
+                },
+              ),
+          ],
+        ),
+        if (_message != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _message!,
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+          ),
+        ],
+        if (result != null) ...[
+          const SizedBox(height: 8),
+          if (result.paths.isEmpty)
+            Text(
+              t.dexgraph.path_none(hops: '$_hops'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            )
+          else ...[
+            Row(
+              children: [
+                Text(
+                  t.dexgraph.path_found(count: '${result.paths.length}'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (result.truncated) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      t.dexgraph.path_truncated,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: V4Colors.amber,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final path in result.paths)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: SelectableText(
+                  _formatPath(path),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+          ],
+        ],
       ],
     );
   }

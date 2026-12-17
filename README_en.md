@@ -54,7 +54,7 @@ It does not execute samples, does not upload anything, and never turns "could no
 | **Libraries / SBOM** | LibChecker-Rules (3,053 rules, `dataVersion 50`) with 197 bundled SVG icons; component list exports to **CycloneDX 1.5** and **SPDX 2.3**; offline import of upstream `portable-v5.zip` |
 | **Privacy** | iOS `PrivacyInfo.xcprivacy` (including required-reason APIs) and declaration-vs-usage comparison; Android sensitive-data clues |
 | **Secrets** | Key / token / private-key scanning inside text archive entries; only redacted values plus a hash are written, plaintext needs an explicit action |
-| **Call graph** | Android class-level DEX graph (classes, call sites, top out-degree, sensitive API hits); iOS ARM64 direct `BL`/`B` calls in the main executable |
+| **Call graph** | Android class-level DEX graph (classes, call sites, top out-degree, sensitive API hits), with 2–4 hop static path queries between classes (capped at 6 hops, simple paths with a budget); iOS ARM64 direct `BL`/`B` calls in the main executable |
 | **Signature** | Certificate details without Java: v1 PKCS#7 and v2/v3/v3.1 blocks — DN, serial, validity, algorithms, key size, SHA-256 / SHA-1 / MD5. Real verification only with `apksigner` / `codesign`; missing tools report "unverified", not "invalid" |
 | **Diff** | Structural difference between two packages: field level plus set level (permissions, components, native libraries, domains), tri-state, exportable to Markdown / JSON |
 | **Batch analysis** | Select or drop multiple APK / IPA files, run headless analysis in a queue, and summarize package name, version, signer SHA-256, and finding counts per severity; stop / clear and export CSV / JSON / HTML; formats without a security audit show "not audited" |

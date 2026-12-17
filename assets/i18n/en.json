@@ -2017,7 +2017,16 @@
     "cat_wifi": "Wi-Fi",
     "cat_calendar": "Calendar",
     "cat_biometric": "Biometrics",
-    "sensitive_truncated": "Sensitive list truncated"
+    "sensitive_truncated": "Sensitive list truncated",
+    "path_title": "Path query",
+    "path_hint": "Target class (e.g. com.example.Secret)",
+    "path_hops": "{count} hops",
+    "path_search": "Find paths",
+    "path_target_missing": "No matching class",
+    "path_target_ambiguous": "Multiple classes match — enter a more specific name",
+    "path_none": "No static path within {hops} hops",
+    "path_found": "{count} paths found",
+    "path_truncated": "Query limit reached — there may be more paths"
   },
   "vuln": {
     "title": "Offline vulnerability match",

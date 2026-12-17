@@ -2017,7 +2017,16 @@
     "cat_wifi": "Wi-Fi",
     "cat_calendar": "行事曆",
     "cat_biometric": "生物辨識",
-    "sensitive_truncated": "敏感呼叫記錄已達上限"
+    "sensitive_truncated": "敏感呼叫記錄已達上限",
+    "path_title": "路徑查詢",
+    "path_hint": "目標類名（如 com.example.Secret）",
+    "path_hops": "{count} 跳",
+    "path_search": "尋找路徑",
+    "path_target_missing": "沒有符合的類別",
+    "path_target_ambiguous": "符合多個類別，請輸入更完整的類名",
+    "path_none": "{hops} 跳內沒有找到路徑",
+    "path_found": "找到 {count} 條路徑",
+    "path_truncated": "已達查詢上限，可能還有更多路徑"
   },
   "vuln": {
     "title": "離線漏洞比對",

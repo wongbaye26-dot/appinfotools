@@ -168,4 +168,83 @@ void main() {
     expect(find.textContaining('boom'), findsOneWidget);
     addTearDown(() => tester.binding.setSurfaceSize(null));
   });
+
+  group('路径查询（N 跳）', () {
+    Finder dialogField() => find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        );
+
+    Future<void> openAppDialog(WidgetTester tester) async {
+      await _pump(tester, loader: (_) async => _graph());
+      await tester.tap(find.text('com.example.App'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      // 路径查询在详情底部，先把对话框内容滚到底。
+      await tester.scrollUntilVisible(
+        find.text(t.dexgraph.path_title),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+    }
+
+    testWidgets('找到 1 跳与 2 跳路径，并展示每条边的调用点数', (tester) async {
+      await openAppDialog(tester);
+      await tester.enterText(dialogField(), 'Util');
+      await tester.tap(find.text(t.dexgraph.path_search));
+      await tester.pump();
+
+      expect(find.text(t.dexgraph.path_found(count: '2')), findsOneWidget);
+      expect(
+        find.text('com.example.App ×1 → com.example.Util'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'com.example.App ×3 → com.example.Network ×2 → com.example.Util',
+        ),
+        findsOneWidget,
+      );
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    });
+
+    testWidgets('没有匹配与匹配到多个类分别提示', (tester) async {
+      await openAppDialog(tester);
+      await tester.enterText(dialogField(), 'NoSuchClass');
+      await tester.tap(find.text(t.dexgraph.path_search));
+      await tester.pump();
+      expect(find.text(t.dexgraph.path_target_missing), findsOneWidget);
+
+      await tester.enterText(dialogField(), 'com.example');
+      await tester.tap(find.text(t.dexgraph.path_search));
+      await tester.pump();
+      expect(find.text(t.dexgraph.path_target_ambiguous), findsOneWidget);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    });
+
+    testWidgets('切到更小跳数后重新查询，结果随之收窄', (tester) async {
+      await openAppDialog(tester);
+      await tester.enterText(dialogField(), 'Util');
+      await tester.tap(find.text(t.dexgraph.path_hops(count: '2')));
+      await tester.pump();
+      await tester.tap(find.text(t.dexgraph.path_search));
+      await tester.pump();
+      expect(find.text(t.dexgraph.path_found(count: '2')), findsOneWidget);
+
+      // 当前类自身：不产生 0 跳路径，明确说没找到。
+      await tester.enterText(dialogField(), 'com.example.App');
+      await tester.tap(find.text(t.dexgraph.path_search));
+      await tester.pump();
+      expect(
+        find.text(t.dexgraph.path_none(hops: '2')),
+        findsOneWidget,
+      );
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    });
+  });
 }

@@ -147,4 +147,120 @@ void main() {
     expect(graph.dexCount, 0);
     expect(graph.skippedClasses, 1);
   });
+
+  group('findPaths —— N 跳静态路径查询', () {
+    // 0=A, 1=B, 2=C, 3=D, 4=E
+    // A→B(5), A→C(1), B→C(2), B→D(1), C→E(1), D→E(2)
+    DexCallGraph graph() {
+      const classes = [
+        'Lcom/example/A;',
+        'Lcom/example/B;',
+        'Lcom/example/C;',
+        'Lcom/example/D;',
+        'Lcom/example/E;',
+      ];
+      final outgoing = {
+        0: {1: 5, 2: 1},
+        1: {2: 2, 3: 1},
+        2: {4: 1},
+        3: {4: 2},
+      };
+      final incoming = <int, Map<int, int>>{};
+      for (final entry in outgoing.entries) {
+        for (final edge in entry.value.entries) {
+          incoming.putIfAbsent(edge.key, () => {})[entry.key] = edge.value;
+        }
+      }
+      return DexCallGraph(
+        classes: classes,
+        outgoing: outgoing,
+        incoming: incoming,
+        callSiteCount: 0,
+        dexCount: 1,
+        truncated: false,
+        skippedClasses: 0,
+      );
+    }
+
+    test('按跳数从少到多返回路径，同层按调用点数降序', () {
+      final result = graph().findPaths(0, 4, maxHops: 3);
+      expect(result.truncated, isFalse);
+      expect(result.paths.map((p) => p.hops), [2, 3, 3]);
+      expect(result.paths[0].classes, [0, 2, 4]);
+      expect(result.paths[0].callSites, [1, 1]);
+      // 3 跳：A→B→C→E 先于 A→B→D→E（B 的邻居 C 调用点更多）
+      expect(result.paths[1].classes, [0, 1, 2, 4]);
+      expect(result.paths[1].callSites, [5, 2, 1]);
+      expect(result.paths[2].classes, [0, 1, 3, 4]);
+      expect(result.paths[2].callSites, [5, 1, 2]);
+    });
+
+    test('跳数不足时不返回路径，且不标记截断', () {
+      final result = graph().findPaths(0, 4, maxHops: 1);
+      expect(result.isEmpty, isTrue);
+      expect(result.truncated, isFalse);
+    });
+
+    test('不重复经过同一个类（环不会无限展开）', () {
+      final cyclic = DexCallGraph(
+        classes: const ['LA;', 'LB;', 'LC;'],
+        outgoing: {
+          0: {1: 1},
+          1: {0: 1, 2: 1},
+        },
+        incoming: {
+          0: {1: 1},
+          1: {0: 1},
+          2: {1: 1},
+        },
+        callSiteCount: 0,
+        dexCount: 1,
+        truncated: false,
+        skippedClasses: 0,
+      );
+      final result = cyclic.findPaths(0, 2, maxHops: 6);
+      expect(result.paths, hasLength(1));
+      expect(result.paths.single.classes, [0, 1, 2]);
+      expect(result.truncated, isFalse);
+    });
+
+    test('条数上限与展开预算会置 truncated', () {
+      // 0 直接连到 1/2/3，三者都连到 4
+      final wide = DexCallGraph(
+        classes: const ['LA;', 'LB;', 'LC;', 'LD;', 'LE;'],
+        outgoing: {
+          0: {1: 3, 2: 2, 3: 1},
+          1: {4: 1},
+          2: {4: 1},
+          3: {4: 1},
+        },
+        incoming: {
+          1: {0: 3},
+          2: {0: 2},
+          3: {0: 1},
+          4: {1: 1, 2: 1, 3: 1},
+        },
+        callSiteCount: 0,
+        dexCount: 1,
+        truncated: false,
+        skippedClasses: 0,
+      );
+      final capped = wide.findPaths(0, 4, maxHops: 2, maxPaths: 2);
+      expect(capped.paths, hasLength(2));
+      expect(capped.truncated, isTrue);
+
+      final starved = wide.findPaths(0, 4, maxHops: 2, maxExpanded: 1);
+      expect(starved.paths, isEmpty);
+      expect(starved.truncated, isTrue);
+    });
+
+    test('同类、越界下标与无出边的类返回空结果', () {
+      final g = graph();
+      expect(g.findPaths(0, 0).isEmpty, isTrue);
+      expect(g.findPaths(-1, 4).isEmpty, isTrue);
+      expect(g.findPaths(0, 99).isEmpty, isTrue);
+      expect(g.findPaths(4, 0).isEmpty, isTrue);
+      expect(g.findPaths(0, 4).truncated, isFalse);
+    });
+  });
 }

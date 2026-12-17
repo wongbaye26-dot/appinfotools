@@ -23,7 +23,7 @@
 | 2 | F04 文件浏览器 + F01 敏感信息 | ✅ | 代码 + 样本回归 | 真样本命中；无明文落盘（F04 导出未做，见 2.2） |
 | 3 | F02 SDK/隐私 + F03 SBOM | ✅ | 代码 + Schema 校验 | CycloneDX/SPDX 结构断言通过；SDK↔权限仍只做同视图聚合 |
 | 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（报告 v14） | 处置不污染原始结果；许可证差异缺数据源 |
-| 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 | 关系有证据、预算生效 |
+| 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 + N 跳路径查询（2–4 跳，上限 6 跳） | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
 | 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v16）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` / `--vuln` / `--ai` / `--fail-on` / `--baseline` | 调用图只输出摘要与 Top 30；门禁退出码 3，基线只报新增或升级 |
@@ -114,7 +114,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
 | 5.1 | 敏感 API 分类库 + 通用调用图模型 | ✅ | `sensitive_api_catalog.dart` 17 类 22 条规则（类+方法匹配），`DexCallGraph.sensitiveHits` 聚合到调用者类； `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
-| 5.2 | 图查询 / 深度与节点限制 / UI | 🟡 | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示、敏感调用标记与筛选；敏感命中带方法名与 1 跳上游（`DexUpstreamCaller`）；**N 跳路径查询未做** |
+| 5.2 | 图查询 / 深度与节点限制 / UI | ✅ | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示、敏感调用标记与筛选；敏感命中带方法名与 1 跳上游（`DexUpstreamCaller`）；**N 跳路径查询**：`DexCallGraph.findPaths` 逐层加深（最短优先）、简单路径防环、条数与展开预算（超限置 `truncated`），详情弹窗支持 2 / 3 / 4 跳与目标类输入 |
 | 5.2b | iOS 调用关系（Mach-O 直接调用 + 敏感导入） | ✅ | `packages/ipa_parser/lib/src/security/ios_call_graph.dart`：扫 `__TEXT,__text` 的 ARM64 `BL` / `B`，用 `LC_FUNCTION_STARTS` 建函数表；目标越界记未解析、超预算标记截断；`ios_sensitive_api_catalog.dart` 17 条导入符号规则；`IosCallGraphPanel` 接入 iOS「调用关系」Tab。限制：ObjC 消息派发 / Swift witness table 静态不可见；真实 IPA 样本未跑（无可用分发包），仅合成指令单测 + 面板 widget 测试 |
 | 6.1 | 组件身份 → PURL → OSV 导入 | ✅ | |
 | 6.2 | 版本范围比较 + 匹配置信度 | ✅ | |

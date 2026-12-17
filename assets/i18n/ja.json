@@ -2017,7 +2017,16 @@
     "cat_wifi": "Wi-Fi（無線LAN）",
     "cat_calendar": "カレンダー",
     "cat_biometric": "生体認証",
-    "sensitive_truncated": "機微呼び出しの記録が上限に達しました"
+    "sensitive_truncated": "機微呼び出しの記録が上限に達しました",
+    "path_title": "パス検索",
+    "path_hint": "対象クラス名（例: com.example.Secret）",
+    "path_hops": "{count} ホップ",
+    "path_search": "パスを検索",
+    "path_target_missing": "一致するクラスがありません",
+    "path_target_ambiguous": "複数のクラスが一致しました。より具体的な名前を入力してください",
+    "path_none": "{hops} ホップ以内に静的なパスが見つかりません",
+    "path_found": "{count} 件のパスが見つかりました",
+    "path_truncated": "検索上限に達しました。他にもパスがある可能性があります"
   },
   "vuln": {
     "title": "オフライン脆弱性照合",

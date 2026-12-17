@@ -2017,7 +2017,16 @@
     "cat_wifi": "Wi-Fi",
     "cat_calendar": "日历",
     "cat_biometric": "生物识别",
-    "sensitive_truncated": "敏感调用记录已达上限"
+    "sensitive_truncated": "敏感调用记录已达上限",
+    "path_title": "路径查询",
+    "path_hint": "目标类名（如 com.example.Secret）",
+    "path_hops": "{count} 跳",
+    "path_search": "查找路径",
+    "path_target_missing": "没有匹配的类",
+    "path_target_ambiguous": "匹配到多个类，请输入更完整的类名",
+    "path_none": "{hops} 跳内没有找到路径",
+    "path_found": "找到 {count} 条路径",
+    "path_truncated": "已达查询上限，可能还有更多路径"
   },
   "vuln": {
     "title": "离线漏洞匹配",
