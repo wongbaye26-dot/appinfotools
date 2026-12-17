@@ -261,6 +261,19 @@ class HeadlessAnalyzer {
                 'confidence': finding.confidence.name,
                 'category': finding.category.name,
                 'finding': finding.finding,
+                // 与 GUI 的处置 / 差异共用同一指纹算法；CLI 门禁的基线对比
+                // 依赖它，不含归档路径与行号。
+                'fingerprint': FindingFingerprint.of(
+                  ruleId: finding.ruleId,
+                  platform: finding.platform.name,
+                  location: finding.evidence.isEmpty
+                      ? null
+                      : finding.evidence.first.locationCode ??
+                            finding.evidence.first.location,
+                  value: finding.evidence.isEmpty
+                      ? null
+                      : finding.evidence.first.detailCode,
+                ),
                 'evidence': [
                   for (final evidence in finding.evidence)
                     {

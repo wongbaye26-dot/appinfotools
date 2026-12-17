@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:app_analysis/app_analysis.dart';
 import 'package:app_analysis/src/ai_cli.dart';
+import 'package:app_analysis/src/gate_cli.dart';
 import 'package:app_analysis/src/sbom_cli.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,13 +34,24 @@ AppInfoTool CLI — 无头分析 APK/XAPK
   --ai-key <key>     API Key；更推荐放环境变量，避免进 shell 历史
   --ai-out <路径>    AI 报告写入文件；缺省输出到 stdout
   --ai-lang <zh|en>  AI 报告语言（默认 zh；只影响 Markdown 的标题与旁注）
+  --fail-on <p0|p1|p2|p3|any>
+                    发现项达到该严重度阈值时以退出码 3 结束（CI 门禁）；
+                    p0–p3 只统计风险档位，any 统计所有发现项
+  --baseline <路径>  只把相对该基线新增或升级的发现算作违规（需配合 --fail-on）
   --quiet           不打印 stderr 摘要
   -h, --help        显示帮助
 
-退出码: 0 成功；1 参数或分析失败；2 用法错误。
+退出码: 0 成功；1 参数或分析失败；2 用法错误；3 门禁未通过（分析成功但存在
+        达到阈值的发现）。
 ''';
 
-Future<int> main(List<String> args) async {
+Future<void> main(List<String> args) async {
+  // `dart run` 不把 `Future<int> main()` 的返回值当进程退出码（实测恒为 0），
+  // 必须显式写 `exitCode`；否则文档里的 1 / 2 / 3 全部失效。
+  exitCode = await _run(args);
+}
+
+Future<int> _run(List<String> args) async {
   String? path;
   String? rules;
   String? out;
@@ -57,6 +69,8 @@ Future<int> main(List<String> args) async {
   String? aiKey;
   String? aiOut;
   var aiLang = 'zh';
+  String? failOn;
+  String? baselinePath;
 
   for (var index = 0; index < args.length; index++) {
     final arg = args[index];
@@ -136,6 +150,22 @@ Future<int> main(List<String> args) async {
           return 2;
         }
         aiOut = args[++index];
+      case '--fail-on':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--fail-on 需要 p0 / p1 / p2 / p3 / any');
+          return 2;
+        }
+        failOn = args[++index];
+        if (!CliGate.isSupportedThreshold(failOn)) {
+          stderr.writeln('未知门禁阈值：$failOn（支持 p0 / p1 / p2 / p3 / any）');
+          return 2;
+        }
+      case '--baseline':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--baseline 需要一个路径');
+          return 2;
+        }
+        baselinePath = args[++index];
       case '--compact':
         compact = true;
       case '--quiet':
@@ -188,6 +218,10 @@ Future<int> main(List<String> args) async {
     stderr.write(_usage);
     return 2;
   }
+  if (baselinePath != null && failOn == null) {
+    stderr.writeln('--baseline 需要同时指定 --fail-on');
+    return 2;
+  }
 
   try {
     final started = DateTime.now();
@@ -202,6 +236,37 @@ Future<int> main(List<String> args) async {
       stderr.writeln('分析失败：没有产出结果');
       return 1;
     }
+
+    Map<String, dynamic>? baselineJson;
+    if (baselinePath != null) {
+      final file = File(baselinePath);
+      if (!file.existsSync()) {
+        stderr.writeln('基线文件不存在：$baselinePath');
+        return 2;
+      }
+      try {
+        final decoded = jsonDecode(file.readAsStringSync());
+        if (decoded is! Map) {
+          throw const FormatException('基线不是 JSON 对象');
+        }
+        baselineJson = decoded.cast<String, dynamic>();
+        // 提前校验：基线读不懂不能静默当成「没有基线」。
+        CliGate.baselineRanks(
+          baselineJson,
+          platform: (outcome.json['platform'] ?? 'android').toString(),
+        );
+      } on FormatException catch (error) {
+        stderr.writeln('基线文件无效：${error.message}');
+        return 2;
+      }
+    }
+    final gate = failOn == null
+        ? null
+        : CliGate.evaluate(
+            outcome.json,
+            failOn: failOn,
+            baselineJson: baselineJson,
+          );
     if (ai) {
       const defaults = {
         'openai': ('https://api.openai.com/v1', 'gpt-4o-mini'),
@@ -233,6 +298,10 @@ Future<int> main(List<String> args) async {
       if (!quiet) {
         stderr.writeln('AI 研判完成（$aiProvider / ${provider.model}）');
       }
+      if (gate != null && gate.failed) {
+        _reportGateFailure(gate);
+        return CliGate.exitCode;
+      }
       return 0;
     }
     final text = switch (format) {
@@ -263,6 +332,10 @@ Future<int> main(List<String> args) async {
         '${out != null ? ' → $out' : ''}',
       );
     }
+    if (gate != null && gate.failed) {
+      _reportGateFailure(gate);
+      return CliGate.exitCode;
+    }
     return 0;
   } on SignalException catch (error) {
     stderr.writeln(error.message);
@@ -270,5 +343,18 @@ Future<int> main(List<String> args) async {
   } catch (error) {
     stderr.writeln('分析异常：$error');
     return 1;
+  }
+}
+
+void _reportGateFailure(CliGateResult gate) {
+  stderr.writeln(gate.message ?? '门禁失败');
+  for (final violation in gate.violations.take(10)) {
+    stderr.writeln(
+      '  - ${violation.ruleId} [${violation.severity}] '
+      '${violation.kind} ${violation.fingerprint}',
+    );
+  }
+  if (gate.violations.length > 10) {
+    stderr.writeln('  ... 还有 ${gate.violations.length - 10} 条');
   }
 }
