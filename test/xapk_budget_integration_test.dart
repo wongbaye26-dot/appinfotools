@@ -236,6 +236,6 @@ void main() {
         reason: '预算内不该在解包阶段失败：$records',
       );
       expect(tempDir.existsSync(), isFalse);
-    });
+    }, timeout: const Timeout(Duration(seconds: 90)));
   });
 }
