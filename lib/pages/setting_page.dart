@@ -62,6 +62,8 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   bool _vulnBusy = false;
   int _vulnCount = 0;
   int _vulnPackages = 0;
+  List<VulnerabilityLibraryVersion> _vulnVersions = const [];
+  String? _vulnActiveId;
 
   /// 文件关联是否已登记；`null` 表示还没试过（Windows 之外的平台一直是 `null`）。
   ///
@@ -113,6 +115,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     _loadCacheUsage();
     _loadRuleMeta();
     unawaited(_loadProfiles());
+    unawaited(_loadVulnerabilityDb());
     // codesign 是纯文件系统判断（不拉子进程），同步做完即可 —— 异步化反而会
     // 在 widget 测试里留下未完成的 Timer。Java 的探测跟着配置走，放在
     // `_buildEnvironmentSection` 里（`JavaRuntime.detect` 自己带缓存）。
@@ -1630,6 +1633,8 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     setState(() {
       _vulnCount = store.vulnerabilityCount;
       _vulnPackages = store.packageCount;
+      _vulnVersions = store.versions;
+      _vulnActiveId = store.activeVersionId;
     });
   }
 
@@ -1668,10 +1673,42 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     );
   }
 
+  /// 回滚到指定历史版本；失败时保留当前活动库并提示原因。
+  Future<void> _restoreVulnerabilityDb(String versionId) async {
+    setState(() => _vulnBusy = true);
+    try {
+      final count = await VulnerabilityStore.instance.rollbackTo(versionId);
+      await _loadVulnerabilityDb();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.settings.vuln_version_restored(count: '$count')),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.settings.vuln_version_restore_failed(reason: '$e')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _vulnBusy = false);
+    }
+  }
+
+  String _formatVulnTime(DateTime time) {
+    final local = time.toLocal();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} '
+        '${two(local.hour)}:${two(local.minute)}';
+  }
+
   /// 离线漏洞库的入口并进「诊断与日志」卡：单独一张卡会把「关于」挤出
   /// 首屏，而它本来就是一项本地数据管理。
   List<Widget> _buildVulnerabilityRows() {
     final hasDb = _vulnCount > 0;
+    final theme = Theme.of(context);
     return [
       _V4SetRow(
         title: t.settings.vulnerability_library,
@@ -1691,9 +1728,36 @@ class _SettingPageState extends ConsumerState<SettingPage> {
       if (hasDb)
         _V4SetRow(
           title: t.settings.vuln_clear,
-          desc: t.settings.vuln_import_hint,
+          desc: t.settings.vuln_clear_desc,
           control: _v4TextAction(t.settings.vuln_clear, _clearVulnerabilityDb),
         ),
+      if (_vulnVersions.isNotEmpty) ...[
+        _V4SetRow(
+          title: t.settings.vuln_versions,
+          desc: t.settings.vuln_versions_desc,
+        ),
+        for (final version in _vulnVersions)
+          _V4SetRow(
+            title: version.label,
+            desc: '${t.settings.vuln_count(
+              vulns: '${version.vulnerabilityCount}',
+              packages: '${version.packageCount}',
+            )} · ${_formatVulnTime(version.importedAt)}',
+            control: version.id == _vulnActiveId
+                ? Text(
+                    t.settings.vuln_version_active,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  )
+                : _v4TextAction(
+                    t.settings.vuln_version_restore,
+                    _vulnBusy
+                        ? null
+                        : () => _restoreVulnerabilityDb(version.id),
+                  ),
+          ),
+      ],
     ];
   }
 

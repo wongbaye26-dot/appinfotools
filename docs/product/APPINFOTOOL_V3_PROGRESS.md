@@ -24,7 +24,7 @@
 | 3 | F02 SDK/隐私 + F03 SBOM | ✅ | 代码 + Schema 校验 | CycloneDX/SPDX 结构断言通过；SDK↔权限仍只做同视图聚合 |
 | 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（版本 / 许可证，报告 v16） | 处置不污染原始结果；许可证声明仅来自包内清单，不是法律结论 |
 | 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 + N 跳路径查询（2–4 跳，上限 6 跳） | 关系有证据、预算生效 |
-| 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
+| 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + 版本历史/回滚 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 + 预置声明式规则模板库（8 条） | 规则不执行代码；模板只是声明式起点，加入后仍可编辑 / 停用 |
 | 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v16）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` / `--vuln` / `--ai` / `--fail-on` / `--baseline` | 调用图只输出摘要与 Top 30；门禁退出码 3，基线只报新增或升级 |
 | 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
@@ -153,11 +153,12 @@ flutter test                                       # 2074 passed / 20 skipped
 | 6.1 OSV 解析（数组 / `{"vulns":[…]}` / NDJSON） | ✅ | `packages/analysis_model/test/v3/vulnerability_test.dart` 5 passed |
 | 6.2 版本区间匹配（introduced / fixed / last_affected / versions） | ✅ | 同上（边界：含 introduced、不含 fixed） |
 | 6.3 只匹配有版本的组件；Maven `group:artifact` → purl | ✅ | `VulnerabilityScanner` 跳过无版本坐标 |
-| 6.4 本地存储（导入/清除/重载） | ✅ | `test/vulnerability_store_test.dart` 3 passed |
+| 6.4 本地存储（导入/清除/重载） | ✅ | `test/vulnerability_store_test.dart` 10 passed |
 | 6.5 分析页展示（未导入=「未检查」，导入后列命中） | ✅ | `test/vulnerability_panel_test.dart` 3 passed + `vulnerability_scanner_test.dart` 2 passed |
 | 6.6 设置页导入/清除入口 | ✅ | `settings.vulnerability_library` 卡片 |
 | 6.7 在线查询 / 内置 CVE 库 | ⛔ | 设计上不做：只支持用户导入的本地数据 |
 | 6.8 OSV 之外的格式（NVD/CVSS 完整字段） | ⬜ | 当前只取 id/aliases/summary/severity/affected |
+| 6.9 漏洞库版本化与回滚 | ✅ | `lib/utils/vulnerability_store.dart`：每次导入存 `versions/<id>.json` 快照 + `osv.versions.json` 索引（来源、时间、条数、sha256），最多保留 5 版，原子写盘；`rollbackTo` 先校验快照、失败保留活动库；`clear` 只移除活动库、保留快照可回滚；设置页新增「历史版本」行（活动标记 / 恢复 / SnackBar），并在 `initState` 加载已有漏洞库；六语言 `settings` 组 +7 键；`test/vulnerability_history_settings_test.dart` 1 passed |
 
 ## 阶段 8 明细（F09 无头分析 / CLI）
 
