@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_analysis/app_analysis.dart';
-import 'package:app_analysis/src/ai_cli.dart';
 import 'package:app_analysis/src/gate_cli.dart';
 import 'package:app_analysis/src/sbom_cli.dart';
 import 'package:path/path.dart' as p;

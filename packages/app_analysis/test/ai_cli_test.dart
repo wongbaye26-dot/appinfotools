@@ -95,6 +95,83 @@ void main() {
     expect(coverage.entry('android.unknown'), isNull);
   });
 
+  test(
+    '接受 HeadlessAnalyzer 原始输出形状（security.findings / coverage 列表 / file）',
+    () {
+      final raw = {
+        'schema': 'appinfotool.cli.v1',
+        'file': {
+          'path': '/tmp/sample/demo.apk',
+          'size': 123,
+          'sha256': 'deadbeef',
+        },
+        'platform': 'android',
+        'security': {
+          'engineVersion': '1.0.0',
+          'rulesVersion': '2026.11',
+          'findings': [
+            {
+              'ruleId': 'ANDROID-NETWORK-CLEARTEXT',
+              'severity': 'p2',
+              'confidence': 'high',
+              'category': 'network',
+              'finding': '应用允许明文 HTTP 流量',
+              'evidence': const [],
+            },
+          ],
+          'coverage': [
+            {
+              'id': 'android.manifest',
+              'status': 'covered',
+              'covered': 1,
+              'limit': 1,
+            },
+            {
+              'id': 'android.dex.strings',
+              'status': 'partial',
+              'covered': 10,
+              'limit': 20,
+            },
+          ],
+          'limitations': const [],
+        },
+        'secrets': {
+          'matches': [
+            {
+              'kind': 'aws',
+              'redactedValue': 'AKI****',
+              'valueSha256': 'ff00',
+              'location': 'assets/config.json',
+            },
+          ],
+        },
+      };
+      final evidence = AiCli.buildEvidence(raw);
+      expect(evidence.artifactId, 'deadbeef');
+      expect(evidence.platform, 'android');
+      final items = evidence.batches.expand((batch) => batch.items).toList();
+      expect(
+        items.map((item) => item.id),
+        containsAll(['ev_cli_secret_1', 'ev_cli_finding_1']),
+      );
+      final finding = items.firstWhere((item) => item.id == 'ev_cli_finding_1');
+      expect(finding.summary, contains('明文 HTTP'));
+      final secret = items.firstWhere((item) => item.id == 'ev_cli_secret_1');
+      expect(secret.summary, contains('assets/config.json'));
+      expect(secret.payload.toString(), contains('AKI****'));
+
+      final coverage = AiCli.coverageOf(raw);
+      expect(
+        coverage.entry('android.manifest')?.status,
+        CoverageStatus.covered,
+      );
+      expect(
+        coverage.entry('android.dex.strings')?.status,
+        CoverageStatus.partial,
+      );
+    },
+  );
+
   test('没有证据时拒绝分析而不是编造结论', () {
     final evidence = AiCli.buildEvidence(_baseJson());
     expect(evidence.sufficiency.canAnalyze, isFalse);

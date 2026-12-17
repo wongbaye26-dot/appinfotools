@@ -30,7 +30,7 @@
 
 ```
 flutter analyze                          No issues found
-dart format --set-exit-if-changed        0 changed / 719 files
+dart format --set-exit-if-changed        0 changed / 720 files
 flutter test                             2219 passed / 25 skipped
 analysis_model                           229
 apk_parser                               339 passed / 2 skipped
@@ -43,7 +43,7 @@ ai_analysis                              25
 app_icon_extractor                       24 passed / 1 skipped
 ```
 
-合计 3218 passed / 28 skipped（子包 999 passed / 3 skipped）；6 个语言包各 2,249 键。
+合计 3219 passed / 28 skipped（子包 1000 passed / 3 skipped）；6 个语言包各 2,249 键。
 
 ### 仍未解决
 

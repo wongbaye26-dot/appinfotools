@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-3%2C218%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C219%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 

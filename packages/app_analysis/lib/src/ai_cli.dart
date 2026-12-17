@@ -5,6 +5,7 @@ import 'package:ai_analysis/ai_analysis.dart';
 import 'package:ai_evidence/ai_evidence.dart';
 import 'package:ai_provider/ai_provider.dart';
 import 'package:analysis_model/analysis_model.dart';
+import 'package:path/path.dart' as p;
 
 import 'pipeline.dart';
 
@@ -18,11 +19,16 @@ class AiCli {
 
   /// 从 `appinfotool.cli.v1` 的 JSON 构造证据包。
   ///
-  /// 直接读 JSON 而不是复用 GUI 的 `PackageAnalysisResult`：无头模式没有那条
-  /// 对象链，为了「看起来统一」去伪造一个有损转换，证据 id 与覆盖状态反而
-  /// 会对不上。字段映射逐条写在下面，缺字段就跳过而不是补默认值。
+  /// 同时接受两种形状：
+  /// - `HeadlessAnalyzer.analyze` 的原始输出（`file.sha256`、`platform`、
+  ///   `security.findings`、`security.coverage` 列表、`security.engineVersion`）；
+  /// - 与 GUI 对齐的报告 JSON（`inputArtifact`、顶层 `findings`、
+  ///   `coverage.entries`、`network.clues`）。
+  ///
+  /// 早期实现只认后者，而 `--ai` 实际传入的是前者，导致真实包取证恒为空；
+  /// 这里按字段逐个兜底，缺字段就跳过而不是补默认值。
   static EvidencePackage buildEvidence(Map<String, dynamic> json) {
-    final artifact = (json['inputArtifact'] as Map?)?.cast<String, dynamic>();
+    final artifact = _artifactOf(json);
     final artifactId =
         (artifact?['sha256'] as String?) ??
         (artifact?['fileName'] as String?) ??
@@ -44,10 +50,41 @@ class AiCli {
     );
   }
 
+  /// 样本身份：优先 `inputArtifact`，否则从 `file` + `platform` 拼出来。
+  static Map<String, dynamic>? _artifactOf(Map<String, dynamic> json) {
+    final input = json['inputArtifact'];
+    if (input is Map) return input.cast<String, dynamic>();
+    final file = json['file'];
+    if (file is Map) {
+      final path = file['path'];
+      final fileName = path is String && path.isNotEmpty
+          ? p.basename(path)
+          : null;
+      return {
+        if (file['sha256'] is String) 'sha256': file['sha256'],
+        if (fileName != null) 'fileName': fileName,
+        if (json['platform'] is String) 'platform': json['platform'],
+      };
+    }
+    return null;
+  }
+
   /// 把 CLI JSON 里的覆盖状态映射回模型；认不出的状态直接跳过。
+  ///
+  /// 兼容 `coverage.entries`、顶层 `coverage` 列表与 `security.coverage` 列表。
   static AnalysisCoverage coverageOf(Map<String, dynamic> json) {
     final raw = json['coverage'];
-    final entries = raw is Map ? raw['entries'] : null;
+    final security = json['security'];
+    final Object? entries;
+    if (raw is Map && raw['entries'] is List) {
+      entries = raw['entries'];
+    } else if (raw is List) {
+      entries = raw;
+    } else if (security is Map && security['coverage'] is List) {
+      entries = security['coverage'];
+    } else {
+      entries = null;
+    }
     if (entries is! List) return const AnalysisCoverage();
     final out = <CoverageEntry>[];
     for (final entry in entries) {
@@ -81,14 +118,16 @@ class AiCli {
       if (match is! Map) continue;
       index += 1;
       // 只带脱敏值与哈希：CLI 的报告里也没有明文，别在这里重新引入。
+      // `HeadlessAnalyzer` 的 `SecretMatch` 用 `location`，GUI 形状用 `path`。
+      final location = match['path'] ?? match['location'];
       yield EvidenceItem(
         id: 'ev_cli_secret_$index',
         kind: EvidenceKind.secret,
         level: RedactionLevel.sensitive,
-        summary: '${match['kind']} at ${match['path']}',
+        summary: '${match['kind']} at $location',
         payload: {
           'kind': match['kind'],
-          'path': match['path'],
+          'path': location,
           'line': match['line'],
           'redacted': match['redactedValue'] ?? match['valueMasked'],
           'sha256': match['valueSha256'],
@@ -98,23 +137,33 @@ class AiCli {
   }
 
   static Iterable<EvidenceItem> _findingItems(Map<String, dynamic> json) sync* {
-    final findings = json['findings'];
+    final top = json['findings'];
+    final security = json['security'];
+    final Object? findings;
+    if (top is List) {
+      findings = top;
+    } else if (security is Map && security['findings'] is List) {
+      findings = security['findings'];
+    } else {
+      findings = null;
+    }
     if (findings is! List) return;
     var index = 0;
     for (final finding in findings) {
       if (finding is! Map) continue;
       index += 1;
+      final title = finding['title'] ?? finding['finding'] ?? finding['ruleId'];
       yield EvidenceItem(
         id: 'ev_cli_finding_$index',
         kind: EvidenceKind.other,
         level: RedactionLevel.internal,
-        summary: '${finding['ruleId']}: ${finding['title']}',
+        summary: '${finding['ruleId']}: $title',
         payload: {
           'ruleId': finding['ruleId'],
           'category': finding['category'],
           'severity': finding['severity'],
           'confidence': finding['confidence'],
-          'description': finding['description'],
+          'description': finding['description'] ?? finding['finding'],
         },
       );
     }
@@ -122,7 +171,17 @@ class AiCli {
 
   static Iterable<EvidenceItem> _networkItems(Map<String, dynamic> json) sync* {
     final network = json['network'];
-    final clues = network is Map ? network['clues'] : null;
+    final security = json['security'];
+    final Object? clues;
+    if (network is Map && network['clues'] is List) {
+      clues = network['clues'];
+    } else if (security is Map &&
+        security['network'] is Map &&
+        (security['network'] as Map)['clues'] is List) {
+      clues = (security['network'] as Map)['clues'];
+    } else {
+      clues = null;
+    }
     if (clues is! List) return;
     var index = 0;
     for (final clue in clues) {
@@ -175,17 +234,24 @@ class AiCli {
   }) async {
     final json = outcome.json;
     final evidence = buildEvidence(json);
-    final artifact = (json['inputArtifact'] as Map?)?.cast<String, dynamic>();
+    final artifact = _artifactOf(json);
+    final security = json['security'];
+    final engineVersion =
+        ((json['engineVersions'] as Map?)?['engine'] as String?) ??
+        (security is Map ? security['engineVersion'] as String? : null) ??
+        'unknown';
+    final rulesVersion =
+        ((json['rulesVersions'] as Map?)?['security'] as String?) ??
+        (security is Map ? security['rulesVersion'] as String? : null) ??
+        'unknown';
     final orchestrator = AiAnalysisOrchestrator(
       provider: provider,
       language: language,
     );
     final result = await orchestrator.analyze(
       package: evidence,
-      engineVersion:
-          (json['engineVersions'] as Map?)?['engine'] as String? ?? 'unknown',
-      rulesVersion:
-          (json['rulesVersions'] as Map?)?['security'] as String? ?? 'unknown',
+      engineVersion: engineVersion,
+      rulesVersion: rulesVersion,
     );
     // `packageId` 在报告里是包的稳定标识；CLI 侧与证据包保持一致。
     assert(result.metadata.packageId == evidence.artifactId);

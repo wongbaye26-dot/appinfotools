@@ -171,6 +171,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 8.5 `.ipa` 无头分析 | ✅ | 静态事实 + 证书链；不做签名验证（`test/pipeline_ipa_test.dart` 2 passed） |
 | 8.6 CLI 与 GUI 报告格式统一 | ✅ | `--format report` 与 GUI 同 schema v16（`ReportSchema.version = 16`）；AI 附录只进 MD / HTML，JSON 故意不混入（走独立 `ai-report-1` 契约） |
 | 8.7 Windows / Linux 实机验证 | ⛔ | 本机只有 macOS |
+| 8.8 CLI `--ai` 证据包形状兼容修复 | ✅ | `packages/app_analysis/lib/src/ai_cli.dart`：同时接受 `HeadlessAnalyzer` 原始输出（`security.findings` / `security.coverage` 列表 / `secrets.matches[].location` / `file.sha256`）与 GUI 报告形状；修复前真实 APK（27 条发现）只产出 1 条证据，修复后 28 条 / 2 批 / 3,573 估算 tokens；`ai_cli_test.dart` +1（4 passed）；本地探针 `tool/perf_probe_ai_evidence_test.dart` + 基线 `docs/plans/2026-12-18-ai-evidence-baseline.md`（仅本地准备阶段） |
 
 ## 阶段 10 明细（3.1.0 AI Security Analyst + 批量分析 / CLI 门禁）
 
@@ -207,9 +208,9 @@ flutter test                                     # 2181 passed / 25 skipped
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 719 files, 0 changed
+dart format --output=none --set-exit-if-changed  # 720 files, 0 changed
 flutter test                                     # 2219 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 999 passed / 3 skipped（合计 3218 / 28）
+9 个子包 dart analyze + dart test                 # 1000 passed / 3 skipped（合计 3219 / 28）
 i18n 六语言                                       # 各 2249 键
 ```
 

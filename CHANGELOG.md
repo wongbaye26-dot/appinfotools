@@ -33,6 +33,15 @@
 
 ### 新功能
 
+- **CLI `--ai` 证据包修复**：`AiCli.buildEvidence` 原先只认「与 GUI 对齐的报告」
+  形状，而 `--ai` 实际传入的是 `HeadlessAnalyzer` 原始输出，导致真实 APK 上
+  取证几乎恒为空（同一份含 27 条安全发现的样本从 1 条证据 / 32 tokens 修复为
+  28 条 / 3,573 tokens、2 批）。现同时兼容两种形状（`security.findings`、
+  `security.coverage` 列表、`secrets.matches[].location`、`file.sha256` 等），
+  `app_analysis` 导出 `AiCli`；新增原始输出形状单测。另新增本地证据包探针
+  `tool/perf_probe_ai_evidence_test.dart` 与基线
+  `docs/plans/2026-12-18-ai-evidence-baseline.md`（只含本地准备阶段，不含
+  真实模型请求耗时 / token / 费用）。
 - **离线漏洞库版本化与回滚**：每次导入 OSV 库都会保存一份快照并记录来源、
   时间、条数与 sha256，最多保留最近 5 个版本（更旧的自动清理）；设置页
   「离线漏洞库」下新增「历史版本」，标出当前使用版本，可一键恢复任意历史

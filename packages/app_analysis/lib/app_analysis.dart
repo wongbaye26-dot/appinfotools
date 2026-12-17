@@ -2,6 +2,7 @@
 library;
 
 export 'src/pipeline.dart';
+export 'src/ai_cli.dart';
 export 'src/sarif.dart';
 export 'src/report_html.dart';
 export 'src/report_markdown.dart';
