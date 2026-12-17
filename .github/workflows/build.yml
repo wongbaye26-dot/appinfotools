@@ -125,7 +125,21 @@ jobs:
         # 也住在 `test/` 下，但它们在没配 `APPINFOTOOL_SAMPLES` 时会**显式跳过**
         # 并打印原因 —— 跳过不等于通过。它们的执行情况由独立的
         # `external-samples` job 单独呈现，不让「跳过」淹没在这里的 900 多项里。
-        run: flutter test
+        #
+        # 失败时把**失败用例名**写进 `::error::`：job 日志对匿名读者是 403，
+        # 只有 check-run annotations 可读，否则失败只剩一句计数
+        # （「2216 tests passed, 1 failed」），根本不知道该修哪个测试。
+        run: |
+          set +e
+          output=$(flutter test 2>&1)
+          status=$?
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ]; then
+            summary=$(printf '%s\n' "$output" | tail -n 3 | tr '\n' '|' | tr -d '%')
+            failed=$(printf '%s\n' "$output" | grep -F ' [E]' | head -n 10 | tr '\n' '|' | tr -d '%')
+            echo "::error::flutter test failed: $summary :: $failed"
+            exit "$status"
+          fi
 
       - name: Acceptance script self-test
         # 验收脚本自己判错会把不合格的构建标成 GO，比没有脚本更糟。
