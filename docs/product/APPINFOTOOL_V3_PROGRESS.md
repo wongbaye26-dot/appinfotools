@@ -180,7 +180,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 10.5 报告格式（AI JSON / MD / HTML + 主报告附录） | ✅ | `ai-report-1` 契约；主报告 MD / HTML 可选追加 AI 附录，JSON 不混入 |
 | 10.6 CLI `--ai` | ✅ | `--ai-format json/markdown/html`、`--ai-lang zh/en`；证据不足时打印拒绝，退出码 0 |
 | 10.7 内置 Skills | ✅ | 7 个，CI 校验 S01–S10 |
-| 10.8 批量分析页 | ✅ | `lib/pages/batch_page.dart` + `lib/utils/batch_analysis.dart`；导出 CSV / JSON / HTML；`securityUnavailable` 不折算成 0 条发现 |
+| 10.8 批量分析页 | ✅ | `lib/pages/batch_page.dart` + `lib/utils/batch_analysis.dart`；导出 CSV / JSON / HTML；`securityUnavailable` 不折算成 0 条发现；**同源聚类** `clusterBatchSummaries`（同签名证书 / 同包名并查集，同包名不同签名标 `mixedSigners`），页面可切换分组视图，导出带组号 |
 | 10.9 CLI 门禁 `--fail-on` / `--baseline` | ✅ | `packages/app_analysis/lib/src/gate_cli.dart`（9 passed）；退出码 1 / 2 / 3 实测生效 |
 | 10.10 Key 进系统钥匙串 | 🟡 | 仅内存（`AiSessionCredentials`），重启需重输；未接 `flutter_secure_storage` |
 | 10.11 真实模型端到端 | ❌ | 无真实 Key 成功 / 失败 / 拒绝样本留档 |

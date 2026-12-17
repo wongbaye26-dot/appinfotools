@@ -2335,6 +2335,15 @@
     "progress": "分析済み {completed} / {total}",
     "export_title": "一括レポートを保存",
     "export_done": "一括レポートを保存しました",
-    "missing_file": "ファイルが見つかりません"
+    "missing_file": "ファイルが見つかりません",
+    "cluster_toggle": "同源でグループ化",
+    "cluster_title": "グループ {index}",
+    "cluster_count": "{count} 件のパッケージ",
+    "cluster_same_signer": "同じ署名証明書",
+    "cluster_same_package": "同じパッケージ名",
+    "cluster_mixed_signers": "同じパッケージ名で署名が異なる",
+    "cluster_multi_packages": "同じ署名で複数のパッケージ",
+    "cluster_unclustered": "未グループ化（{count}）",
+    "cluster_note": "署名証明書とパッケージ名による静的な分類で、同一出所の証明ではありません"
   }
 }

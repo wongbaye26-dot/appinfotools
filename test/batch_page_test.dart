@@ -64,4 +64,74 @@ void main() {
     expect(find.text('P1 1'), findsOneWidget);
     expect(find.textContaining('Done'), findsOneWidget);
   });
+
+  testWidgets('同源聚类：同包名同签名归为一组，其他进未归组', (tester) async {
+    Map<String, dynamic> outcomeFor(String path) {
+      final other = path.endsWith('other.apk');
+      return {
+        'platform': 'android',
+        'archiveType': 'APK',
+        'file': {'size': 1234},
+        'package': {
+          'name': other ? 'com.other.app' : 'com.example.batch',
+          'label': other ? 'Other' : 'Batch Demo',
+          'versionName': other ? '9.9' : '2.0.0',
+        },
+        'signature': {
+          'certificates': [
+            {'sha256': (other ? 'ef' : 'cd') * 32, 'subject': 'CN=X'},
+          ],
+        },
+        'security': {
+          'findingCount': 0,
+          'severityCounts': <String, int>{},
+          'findings': <Map<String, dynamic>>[],
+        },
+      };
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: TranslationProvider(
+          child: MaterialApp(
+            theme: buildV4Theme(
+              seed: V4Colors.violet,
+              brightness: Brightness.light,
+            ),
+            home: Scaffold(
+              body: BatchPage(
+                filePicker: () async =>
+                    ['/tmp/v1.apk', '/tmp/v2.apk', '/tmp/other.apk'],
+                analyzer: (path) async => outcomeFor(path),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Select Packages').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // 聚类开关出现；默认是平铺列表。
+    expect(find.text('Group by origin'), findsOneWidget);
+    expect(find.textContaining('Group 1'), findsNothing);
+
+    await tester.tap(find.text('Group by origin'));
+    await tester.pump();
+
+    expect(find.text('Group 1'), findsOneWidget);
+    expect(find.text('Same signing certificate'), findsOneWidget);
+    expect(find.text('Same package name'), findsOneWidget);
+    expect(find.text('2 packages'), findsOneWidget);
+    expect(find.text('Unclustered (1)'), findsOneWidget);
+    expect(find.textContaining('not proof of a common origin'), findsOneWidget);
+    // 三行文件都还在。
+    expect(find.text('v1.apk'), findsOneWidget);
+    expect(find.text('v2.apk'), findsOneWidget);
+    expect(find.text('other.apk'), findsOneWidget);
+  });
 }

@@ -209,4 +209,130 @@ void main() {
       expect(html, contains('<!DOCTYPE html>'));
     });
   });
+
+  group('同源聚类', () {
+    BatchSummary make(
+      String path, {
+      String? packageId,
+      String? signer,
+    }) =>
+        BatchSummary(
+          path: path,
+          fileName: path.split('/').last,
+          fileSize: 1,
+          platform: 'android',
+          packageId: packageId,
+          signerSha256: signer,
+          securityUnavailable: true,
+        );
+
+    test('同签名不同包名归为一组：同一签名者，多个应用', () {
+      final clustering = clusterBatchSummaries([
+        make('/tmp/a.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/b.apk', packageId: 'com.b', signer: 'sig1'),
+      ]);
+      expect(clustering.clusters, hasLength(1));
+      final cluster = clustering.clusters.single;
+      expect(cluster.items.map((s) => s.fileName), ['a.apk', 'b.apk']);
+      expect(cluster.sharedSignerSha256, 'sig1');
+      expect(cluster.sharedPackageId, isNull);
+      expect(cluster.mixedSigners, isFalse);
+      expect(cluster.multiplePackages, isTrue);
+      expect(clustering.unclustered, isEmpty);
+    });
+
+    test('同包名同签名（多版本）：同时共享签名与包名', () {
+      final clustering = clusterBatchSummaries([
+        make('/tmp/v1.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/v2.apk', packageId: 'com.a', signer: 'sig1'),
+      ]);
+      final cluster = clustering.clusters.single;
+      expect(cluster.sharedSignerSha256, 'sig1');
+      expect(cluster.sharedPackageId, 'com.a');
+      expect(cluster.mixedSigners, isFalse);
+      expect(cluster.multiplePackages, isFalse);
+    });
+
+    test('同包名不同签名：标记 mixedSigners，不声称共享签名', () {
+      final clustering = clusterBatchSummaries([
+        make('/tmp/orig.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/resigned.apk', packageId: 'com.a', signer: 'sig2'),
+      ]);
+      final cluster = clustering.clusters.single;
+      expect(cluster.sharedPackageId, 'com.a');
+      expect(cluster.sharedSignerSha256, isNull);
+      expect(cluster.mixedSigners, isTrue);
+      expect(cluster.signerSha256s, ['sig1', 'sig2']);
+    });
+
+    test('传递闭包：A~B 同证书、B~C 同包名，三者并为一组', () {
+      final clustering = clusterBatchSummaries([
+        make('/tmp/a.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/b.apk', packageId: 'com.a', signer: 'sig2'),
+        make('/tmp/c.apk', packageId: 'com.c', signer: 'sig2'),
+      ]);
+      expect(clustering.clusters, hasLength(1));
+      final cluster = clustering.clusters.single;
+      expect(cluster.items, hasLength(3));
+      expect(cluster.sharedSignerSha256, isNull);
+      expect(cluster.sharedPackageId, isNull);
+      expect(cluster.signerSha256s, ['sig1', 'sig2']);
+      expect(cluster.packageIds, ['com.a', 'com.c']);
+    });
+
+    test('无法归组的项进入 unclustered，顺序与输入一致', () {
+      final clustering = clusterBatchSummaries([
+        make('/tmp/single.apk', packageId: 'com.solo', signer: 'sig9'),
+        BatchSummary.failed('/tmp/bad.apk', 'boom'),
+        make('/tmp/a.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/b.apk', packageId: 'com.a', signer: 'sig1'),
+      ]);
+      expect(clustering.clusters, hasLength(1));
+      expect(
+        clustering.unclustered.map((s) => s.fileName),
+        ['single.apk', 'bad.apk'],
+      );
+      expect(clustering.clusteredCount, 2);
+    });
+
+    test('组按成员数降序、再按首个文件名升序', () {
+      final clustering = clusterBatchSummaries([
+        make('/tmp/x.apk', packageId: 'com.x', signer: 'sx'),
+        make('/tmp/y.apk', packageId: 'com.y', signer: 'sy'),
+        make('/tmp/x2.apk', packageId: 'com.x', signer: 'sx'),
+        make('/tmp/b.apk', packageId: 'com.z', signer: 'sz'),
+        make('/tmp/b2.apk', packageId: 'com.z', signer: 'sz'),
+        make('/tmp/b3.apk', packageId: 'com.z', signer: 'sz'),
+      ]);
+      expect(clustering.clusters, hasLength(2));
+      expect(clustering.clusters[0].items.first.fileName, 'b.apk');
+      expect(clustering.clusters[0].items, hasLength(3));
+      expect(clustering.clusters[1].items.first.fileName, 'x.apk');
+    });
+
+    test('导出带上聚类信息：JSON clusters/clusterId、CSV 列、HTML 组号', () {
+      final rows = [
+        make('/tmp/a.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/b.apk', packageId: 'com.a', signer: 'sig1'),
+        make('/tmp/c.apk', packageId: 'com.c', signer: 'sig9'),
+      ];
+      final decoded =
+          jsonDecode(batchSummaryToJson(rows, generatedAt: DateTime.utc(2026)))
+              as Map<String, dynamic>;
+      final clusters = decoded['clusters'] as List;
+      expect(clusters, hasLength(1));
+      expect((clusters.single as Map)['sharedSignerSha256'], 'sig1');
+      final items = decoded['items'] as List;
+      expect((items[0] as Map)['clusterId'], 1);
+      expect((items[1] as Map)['clusterId'], 1);
+      expect((items[2] as Map)['clusterId'], isNull);
+
+      final csv = batchSummaryToCsv(rows);
+      expect(csv.split('\n').first.trim(), endsWith(',cluster'));
+      expect(csv, contains(',1\n')); // a.apk 的行尾组号
+      final html = batchSummaryToHtml(rows, generatedAt: DateTime.utc(2026));
+      expect(html, contains('同源聚类 1 组'));
+      expect(html, contains('<td>#1</td>'));
+    });
+  });
 }

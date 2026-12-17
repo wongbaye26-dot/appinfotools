@@ -2335,6 +2335,15 @@
     "progress": "已分析 {completed} / {total}",
     "export_title": "儲存批量彙總",
     "export_done": "批量彙總已儲存",
-    "missing_file": "檔案不存在"
+    "missing_file": "檔案不存在",
+    "cluster_toggle": "同源聚類",
+    "cluster_title": "同源組 {index}",
+    "cluster_count": "{count} 個包",
+    "cluster_same_signer": "同一簽名證書",
+    "cluster_same_package": "同一包名",
+    "cluster_mixed_signers": "同包名但簽名唔同",
+    "cluster_multi_packages": "同一簽名，多個包名",
+    "cluster_unclustered": "未歸組（{count}）",
+    "cluster_note": "按簽名證書與包名靜態聚類，只係線索，唔代表同一來源"
   }
 }

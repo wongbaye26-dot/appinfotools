@@ -2335,6 +2335,15 @@
     "progress": "Analyzed {completed} / {total}",
     "export_title": "Save Batch Summary",
     "export_done": "Batch summary saved",
-    "missing_file": "File not found"
+    "missing_file": "File not found",
+    "cluster_toggle": "Group by origin",
+    "cluster_title": "Group {index}",
+    "cluster_count": "{count} packages",
+    "cluster_same_signer": "Same signing certificate",
+    "cluster_same_package": "Same package name",
+    "cluster_mixed_signers": "Same package, different signers",
+    "cluster_multi_packages": "Same signer, multiple packages",
+    "cluster_unclustered": "Unclustered ({count})",
+    "cluster_note": "Grouped by signing certificate and package name — static clues, not proof of a common origin"
   }
 }

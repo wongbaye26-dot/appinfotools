@@ -185,6 +185,189 @@ class BatchSummary {
       };
 }
 
+/// 同源聚类的一组包（按相同签名证书 / 相同包名合并）。
+///
+/// 这是**静态线索分组**，不是「同一来源」的证明：相同证书通常意味着同一
+/// 签名者，相同包名意味着同一应用的不同版本；但也可能是重打包或巧合。
+class BatchCluster {
+  /// 组内成员（保持输入顺序）。
+  final List<BatchSummary> items;
+
+  /// 组内**所有**成员都有相同非空签名证书时的 SHA-256；否则为 null。
+  final String? sharedSignerSha256;
+
+  /// 组内**所有**成员都有相同非空包名时的包名；否则为 null。
+  final String? sharedPackageId;
+
+  /// 组内出现过的不同签名证书（去重，按出现顺序）。
+  final List<String> signerSha256s;
+
+  /// 组内出现过的不同包名（去重，按出现顺序）。
+  final List<String> packageIds;
+
+  const BatchCluster({
+    required this.items,
+    this.sharedSignerSha256,
+    this.sharedPackageId,
+    required this.signerSha256s,
+    required this.packageIds,
+  });
+
+  /// 是否全员共享同一签名证书。
+  bool get sharedSigner => sharedSignerSha256 != null;
+
+  /// 是否全员共享同一包名。
+  bool get sharedPackage => sharedPackageId != null;
+
+  /// 组内出现多个签名证书 —— 同包名不同签名可能是重打包 / 换签。
+  bool get mixedSigners => signerSha256s.length > 1;
+
+  /// 组内出现多个包名 —— 同一签名者下的多个应用。
+  bool get multiplePackages => packageIds.length > 1;
+}
+
+/// 批量结果的同源聚类结果。
+class BatchClustering {
+  /// 成员数 >= 2 的组（按成员数降序、再按首个文件名升序）。
+  final List<BatchCluster> clusters;
+
+  /// 未能归组的单个包（保持输入顺序）。
+  final List<BatchSummary> unclustered;
+
+  const BatchClustering({
+    required this.clusters,
+    required this.unclustered,
+  });
+
+  bool get isEmpty => clusters.isEmpty;
+
+  /// 被分进组的包总数。
+  int get clusteredCount =>
+      clusters.fold<int>(0, (sum, cluster) => sum + cluster.items.length);
+}
+
+/// 按「同签名证书 / 同包名」把批量结果聚类（并查集，传递闭包）。
+///
+/// - 相同非空 `signerSha256` 的项合并；相同非空 `packageId` 的项合并。
+/// - 传递闭包：A 与 B 同证书、B 与 C 同包名，则三者同组。
+/// - 没有签名也没有包名的项（失败项、部分格式）不参与聚类，进入
+///   [BatchClustering.unclustered]。
+BatchClustering clusterBatchSummaries(List<BatchSummary> rows) {
+  final parent = List<int>.generate(rows.length, (i) => i);
+
+  int find(int x) {
+    var root = x;
+    while (parent[root] != root) {
+      root = parent[root];
+    }
+    var current = x;
+    while (parent[current] != root) {
+      final next = parent[current];
+      parent[current] = root;
+      current = next;
+    }
+    return root;
+  }
+
+  void union(int a, int b) {
+    final ra = find(a);
+    final rb = find(b);
+    if (ra == rb) return;
+    // 较小下标当根，保证根与顺序稳定。
+    if (ra < rb) {
+      parent[rb] = ra;
+    } else {
+      parent[ra] = rb;
+    }
+  }
+
+  final firstBySigner = <String, int>{};
+  final firstByPackage = <String, int>{};
+  for (var i = 0; i < rows.length; i++) {
+    final signer = rows[i].signerSha256;
+    if (signer != null && signer.isNotEmpty) {
+      final first = firstBySigner[signer];
+      if (first == null) {
+        firstBySigner[signer] = i;
+      } else {
+        union(first, i);
+      }
+    }
+    final packageId = rows[i].packageId;
+    if (packageId != null && packageId.isNotEmpty) {
+      final first = firstByPackage[packageId];
+      if (first == null) {
+        firstByPackage[packageId] = i;
+      } else {
+        union(first, i);
+      }
+    }
+  }
+
+  final groups = <int, List<int>>{};
+  for (var i = 0; i < rows.length; i++) {
+    groups.putIfAbsent(find(i), () => []).add(i);
+  }
+
+  final clusters = <BatchCluster>[];
+  final unclustered = <BatchSummary>[];
+  final roots = groups.keys.toList()..sort();
+  for (final root in roots) {
+    final indices = groups[root]!;
+    if (indices.length < 2) {
+      unclustered.add(rows[indices.single]);
+      continue;
+    }
+    final items = [for (final i in indices) rows[i]];
+    final signers = <String>[];
+    final packages = <String>[];
+    for (final item in items) {
+      final signer = item.signerSha256;
+      if (signer != null && signer.isNotEmpty && !signers.contains(signer)) {
+        signers.add(signer);
+      }
+      final packageId = item.packageId;
+      if (packageId != null &&
+          packageId.isNotEmpty &&
+          !packages.contains(packageId)) {
+        packages.add(packageId);
+      }
+    }
+    String? sharedSigner;
+    if (signers.length == 1 &&
+        items.every((item) => item.signerSha256 == signers.single)) {
+      sharedSigner = signers.single;
+    }
+    String? sharedPackage;
+    if (packages.length == 1 &&
+        items.every((item) => item.packageId == packages.single)) {
+      sharedPackage = packages.single;
+    }
+    clusters.add(
+      BatchCluster(
+        items: List<BatchSummary>.unmodifiable(items),
+        sharedSignerSha256: sharedSigner,
+        sharedPackageId: sharedPackage,
+        signerSha256s: List<String>.unmodifiable(signers),
+        packageIds: List<String>.unmodifiable(packages),
+      ),
+    );
+  }
+
+  clusters.sort((a, b) {
+    final bySize = b.items.length.compareTo(a.items.length);
+    if (bySize != 0) return bySize;
+    final byName = a.items.first.fileName.compareTo(b.items.first.fileName);
+    if (byName != 0) return byName;
+    return a.items.first.path.compareTo(b.items.first.path);
+  });
+
+  return BatchClustering(
+    clusters: List<BatchCluster>.unmodifiable(clusters),
+    unclustered: List<BatchSummary>.unmodifiable(unclustered),
+  );
+}
+
 class _BatchWorkerRequest {
   final String path;
   final SendPort reply;
@@ -341,6 +524,8 @@ class BatchAnalysisRunner {
 }
 
 /// 把汇总导出为 CSV（UTF-8 BOM，方便 Windows Excel 直接打开）。
+///
+/// 末尾的 `cluster` 列是同源聚类组号（1 起），未归组为空。
 String batchSummaryToCsv(List<BatchSummary> rows) {
   String esc(String? value) {
     final text = value ?? '';
@@ -350,10 +535,11 @@ String batchSummaryToCsv(List<BatchSummary> rows) {
     return text;
   }
 
+  final clusterIds = _clusterIdsByPath(rows);
   final sb = StringBuffer('\uFEFF');
   sb.writeln(
     'file,platform,package,app_name,version,signer_sha256,'
-    'p0,p1,p2,p3,info,unknown,security_status,error',
+    'p0,p1,p2,p3,info,unknown,security_status,error,cluster',
   );
   for (final row in rows) {
     sb.writeln([
@@ -371,16 +557,33 @@ String batchSummaryToCsv(List<BatchSummary> rows) {
       row.countOf('unknown'),
       row.securityUnavailable ? 'not_audited' : 'audited',
       esc(row.error),
+      clusterIds[row.path] ?? '',
     ].join(','));
   }
   return sb.toString();
 }
 
+Map<String, int> _clusterIdsByPath(List<BatchSummary> rows) {
+  final clustering = clusterBatchSummaries(rows);
+  final ids = <String, int>{};
+  for (var i = 0; i < clustering.clusters.length; i++) {
+    for (final item in clustering.clusters[i].items) {
+      ids[item.path] = i + 1;
+    }
+  }
+  return ids;
+}
+
 /// 汇总导出为 JSON。
+///
+/// `clusters` 为同源聚类（按签名证书 / 包名）；每项的 `clusterId` 指向它，
+/// 未归组为 null。
 String batchSummaryToJson(
   List<BatchSummary> rows, {
   required DateTime generatedAt,
 }) {
+  final clustering = clusterBatchSummaries(rows);
+  final clusterIds = _clusterIdsByPath(rows);
   return const JsonEncoder.withIndent('  ').convert({
     'schema': 'appinfotool.batch.v1',
     'generatedAt': generatedAt.toUtc().toIso8601String(),
@@ -402,6 +605,20 @@ String batchSummaryToJson(
           'topRules': row.topRules,
           'elapsedMs': row.elapsedMs,
           'error': row.error,
+          'clusterId': clusterIds[row.path],
+        },
+    ],
+    'clusters': [
+      for (var i = 0; i < clustering.clusters.length; i++)
+        {
+          'id': i + 1,
+          'sharedSignerSha256': clustering.clusters[i].sharedSignerSha256,
+          'sharedPackageId': clustering.clusters[i].sharedPackageId,
+          'signers': clustering.clusters[i].signerSha256s,
+          'packageIds': clustering.clusters[i].packageIds,
+          'paths': [
+            for (final item in clustering.clusters[i].items) item.path,
+          ],
         },
     ],
   });
@@ -418,6 +635,12 @@ String batchSummaryToHtml(
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;');
 
+  final clustering = clusterBatchSummaries(rows);
+  final clusterIds = _clusterIdsByPath(rows);
+  final clusterSummary = clustering.clusters.isEmpty
+      ? ''
+      : ' · 同源聚类 ${clustering.clusters.length} 组';
+
   final sb = StringBuffer()
     ..writeln('<!DOCTYPE html><html><head><meta charset="utf-8">')
     ..writeln('<title>AppInfoTool Batch Report</title>')
@@ -429,17 +652,18 @@ String batchSummaryToHtml(
     ..writeln('</head><body>')
     ..writeln('<h1>AppInfoTool 批量分析汇总</h1>')
     ..writeln('<p class="muted">生成时间：${esc(generatedAt.toIso8601String())}'
-        ' · 共 ${rows.length} 项</p>')
+        ' · 共 ${rows.length} 项$clusterSummary</p>')
     ..writeln('<table><thead><tr>'
         '<th>文件</th><th>平台</th><th>包名</th><th>版本</th>'
         '<th>签名 SHA-256</th><th>P0</th><th>P1</th><th>P2</th><th>P3</th>'
-        '<th>状态</th></tr></thead><tbody>');
+        '<th>状态</th><th>同源组</th></tr></thead><tbody>');
   for (final row in rows) {
     final status = row.error != null
         ? '失败：${esc(row.error)}'
         : row.securityUnavailable
             ? '未审计'
             : '已审计';
+    final clusterId = clusterIds[row.path];
     sb.writeln('<tr>'
         '<td>${esc(row.fileName)}</td>'
         '<td>${esc(row.platform)}</td>'
@@ -451,6 +675,7 @@ String batchSummaryToHtml(
         '<td>${row.countOf('p2')}</td>'
         '<td>${row.countOf('p3')}</td>'
         '<td>${esc(status)}</td>'
+        '<td>${clusterId == null ? '—' : '#$clusterId'}</td>'
         '</tr>');
   }
   sb.writeln('</tbody></table></body></html>');

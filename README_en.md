@@ -25,7 +25,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-3%2C145%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C156%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -57,7 +57,7 @@ It does not execute samples, does not upload anything, and never turns "could no
 | **Call graph** | Android class-level DEX graph (classes, call sites, top out-degree, sensitive API hits), with 2–4 hop static path queries between classes (capped at 6 hops, simple paths with a budget); iOS ARM64 direct `BL`/`B` calls in the main executable |
 | **Signature** | Certificate details without Java: v1 PKCS#7 and v2/v3/v3.1 blocks — DN, serial, validity, algorithms, key size, SHA-256 / SHA-1 / MD5. Real verification only with `apksigner` / `codesign`; missing tools report "unverified", not "invalid" |
 | **Diff** | Structural difference between two packages: field level plus set level (permissions, components, native libraries, domains), tri-state, exportable to Markdown / JSON |
-| **Batch analysis** | Select or drop multiple APK / IPA files, run headless analysis in a queue, and summarize package name, version, signer SHA-256, and finding counts per severity; stop / clear and export CSV / JSON / HTML; formats without a security audit show "not audited" |
+| **Batch analysis** | Select or drop multiple APK / IPA files, run headless analysis in a queue, and summarize package name, version, signer SHA-256, and finding counts per severity; stop / clear and export CSV / JSON / HTML; formats without a security audit show "not audited"; **same-origin clustering** groups by signing certificate / package name (same package with different signers is flagged), and exports carry the group id |
 | **Install** | Android over USB or wireless (pairing, split selection, replace / downgrade / test / uninstall-first); iOS via `ideviceinstaller` (install, uninstall, list apps) |
 | **Reports** | `schema v16`: field tri-state, findings and evidence, coverage, limitations as `{code, text}`, permission grading, libraries, certificates, SBOM components, offline vulnerability hits; Markdown / JSON / HTML |
 | **CLI** | Headless analysis with `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`, plus `--secrets`, `--call-graph`, `--vuln`, `--ai`; `--fail-on` / `--baseline` for CI gates (exit code 3 on threshold, baseline reports only new or escalated findings) |
@@ -179,7 +179,7 @@ macOS one-shot build + signature check + DMG: `tool/build_macos.sh`.
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,181 passed / 25 skipped
+flutter test                       # 2,192 passed / 25 skipped
 for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

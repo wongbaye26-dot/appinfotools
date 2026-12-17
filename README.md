@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-3%2C145%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C156%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -56,7 +56,7 @@
 | **调用关系** | Android DEX 类级调用图（类数 / 调用点 / 出度 Top / 敏感 API 命中），支持类到类的 2–4 跳静态路径查询（上限 6 跳，简单路径 + 预算截断）；iOS ARM64 主可执行文件 BL/B 直接调用与敏感符号 |
 | **签名** | 不装 Java 也能读证书：v1 PKCS#7、v2 / v3 / v3.1 Signing Block；DN、序列号、有效期、算法与位数、SHA-256 / SHA-1 / MD5 指纹；有 `apksigner` / `codesign` 时才做真验签，缺失显示「无法确认」 |
 | **对比** | 两个包的结构化差异：字段级 + 权限 / 组件 / 原生库 / 域名等集合级，三态呈现（有 / 无 / 未读到），可导出 Markdown / JSON |
-| **批量分析** | 多选或拖入多个 APK / IPA，队列调用无头分析，汇总包名、版本、签名 SHA-256 与各严重度发现数；可停止 / 清空，导出 CSV / JSON / HTML；未产出安全审计的格式显示「未审计」 |
+| **批量分析** | 多选或拖入多个 APK / IPA，队列调用无头分析，汇总包名、版本、签名 SHA-256 与各严重度发现数；可停止 / 清空，导出 CSV / JSON / HTML；未产出安全审计的格式显示「未审计」；**同源聚类**按相同签名证书 / 包名分组（同包名不同签名会标记），导出带组号 |
 | **安装** | Android：USB / 无线配对、分包选择、覆盖 / 降级 / 测试包 / 先卸载；iOS：`ideviceinstaller` 安装 / 卸载 / 列出已装应用 |
 | **报告** | `schema v16`：字段三态、Finding/Evidence、覆盖、限制项（`{code, text}`）、权限分级、库识别、证书、SBOM 组件、离线漏洞匹配；Markdown / JSON / HTML |
 | **CLI** | 无头分析，支持 `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`，以及 `--secrets`、`--call-graph`、`--vuln`、`--ai`；`--fail-on` / `--baseline` 做 CI 门禁（发现达到阈值退出码 3，基线只报新增或升级） |
@@ -180,7 +180,7 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,181 passed / 25 skipped
+flutter test                       # 2,192 passed / 25 skipped
 for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

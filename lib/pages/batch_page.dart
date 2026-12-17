@@ -37,6 +37,7 @@ class _BatchPageState extends ConsumerState<BatchPage> {
   BatchAnalysisRunner? _runner;
   bool _running = false;
   bool _dragging = false;
+  bool _clusterView = false;
 
   Future<List<String>> _defaultPick() async {
     final picked = await FilePicker.platform.pickFiles(
@@ -161,6 +162,37 @@ class _BatchPageState extends ConsumerState<BatchPage> {
     }
   }
 
+  /// 聚类视图的扁平条目序列：说明 → 各组（标题 + 成员）→ 未归组。
+  List<_BatchListEntry> _clusteredEntries(
+    BatchClustering clustering,
+    Map<String, BatchItem> byPath,
+  ) {
+    final entries = <_BatchListEntry>[
+      _NoteEntry(t.batch.cluster_note),
+    ];
+    for (var i = 0; i < clustering.clusters.length; i++) {
+      final cluster = clustering.clusters[i];
+      entries.add(_ClusterEntry(cluster, i + 1));
+      for (final summary in cluster.items) {
+        final item = byPath[summary.path];
+        if (item != null) entries.add(_RowEntry(item));
+      }
+    }
+    if (clustering.unclustered.isNotEmpty) {
+      entries.add(
+        _SectionEntry(
+          t.batch
+              .cluster_unclustered(count: '${clustering.unclustered.length}'),
+        ),
+      );
+      for (final summary in clustering.unclustered) {
+        final item = byPath[summary.path];
+        if (item != null) entries.add(_RowEntry(item));
+      }
+    }
+    return entries;
+  }
+
   @override
   Widget build(BuildContext context) {
     final visible = Visibility.of(context);
@@ -175,6 +207,20 @@ class _BatchPageState extends ConsumerState<BatchPage> {
           item.state == BatchItemState.failed ||
           item.state == BatchItemState.cancelled,
     );
+    final clustering = clusterBatchSummaries([
+      for (final item in _items)
+        if (item.summary != null) item.summary!,
+    ]);
+    final byPath = {
+      for (final item in _items)
+        if (item.summary != null) item.path: item,
+    };
+    final showClusters = _clusterView && clustering.clusters.isNotEmpty;
+    final entries = showClusters
+        ? _clusteredEntries(clustering, byPath)
+        : [
+            for (final item in _items) _RowEntry(item),
+          ];
 
     return DropTarget(
       enable: visible,
@@ -285,6 +331,14 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ],
+                    const Spacer(),
+                    if (clustering.clusters.isNotEmpty)
+                      FilterChip(
+                        label: Text(t.batch.cluster_toggle),
+                        selected: _clusterView,
+                        onSelected: (value) =>
+                            setState(() => _clusterView = value),
+                      ),
                   ],
                 ),
               ),
@@ -297,17 +351,186 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                         Expanded(
                           child: ListView.builder(
                             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                            itemCount: _items.length,
-                            itemBuilder: (context, index) => _BatchRow(
-                              item: _items[index],
-                              onTap: () => _openDetail(_items[index]),
-                            ),
+                            itemCount: entries.length,
+                            itemBuilder: (context, index) {
+                              final entry = entries[index];
+                              return switch (entry) {
+                                _RowEntry(:final item) => _BatchRow(
+                                    item: item,
+                                    onTap: () => _openDetail(item),
+                                  ),
+                                _ClusterEntry(:final cluster, :final number) =>
+                                  _ClusterHeader(
+                                    cluster: cluster,
+                                    number: number,
+                                  ),
+                                _NoteEntry(:final text) =>
+                                  _NoteText(text: text),
+                                _SectionEntry(:final text) =>
+                                  _SectionTitle(text: text),
+                              };
+                            },
                           ),
                         ),
                       ],
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 批量列表的一行条目（普通行 / 聚类标题 / 说明 / 小节标题）。
+sealed class _BatchListEntry {
+  const _BatchListEntry();
+}
+
+class _RowEntry extends _BatchListEntry {
+  final BatchItem item;
+  const _RowEntry(this.item);
+}
+
+class _ClusterEntry extends _BatchListEntry {
+  final BatchCluster cluster;
+  final int number;
+  const _ClusterEntry(this.cluster, this.number);
+}
+
+class _NoteEntry extends _BatchListEntry {
+  final String text;
+  const _NoteEntry(this.text);
+}
+
+class _SectionEntry extends _BatchListEntry {
+  final String text;
+  const _SectionEntry(this.text);
+}
+
+class _ClusterHeader extends StatelessWidget {
+  final BatchCluster cluster;
+  final int number;
+  const _ClusterHeader({required this.cluster, required this.number});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tags = <Widget>[
+      if (cluster.sharedSigner)
+        _ClusterTag(
+          text: t.batch.cluster_same_signer,
+          color: V4Colors.mint,
+        ),
+      if (cluster.sharedPackage)
+        _ClusterTag(
+          text: t.batch.cluster_same_package,
+          color: V4Colors.blue,
+        ),
+      if (cluster.mixedSigners)
+        _ClusterTag(
+          text: t.batch.cluster_mixed_signers,
+          color: V4Colors.danger,
+        ),
+      if (cluster.multiplePackages)
+        _ClusterTag(
+          text: t.batch.cluster_multi_packages,
+          color: V4Colors.amber,
+        ),
+    ];
+    return Container(
+      margin: const EdgeInsets.only(top: 10, bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.hub_outlined, size: 14, color: scheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            t.batch.cluster_title(index: '$number'),
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: tags,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            t.batch.cluster_count(count: '${cluster.items.length}'),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ClusterTag extends StatelessWidget {
+  final String text;
+  final Color color;
+  const _ClusterTag({required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
+class _NoteText extends StatelessWidget {
+  final String text;
+  const _NoteText({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Text(
+        text,
+        style: theme.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
