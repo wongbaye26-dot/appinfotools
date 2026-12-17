@@ -21,6 +21,7 @@ import 'package:analysis_model/analysis_model.dart'
 import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
 import 'package:apk_info_tool/utils/custom_rules_file.dart';
 import 'package:apk_info_tool/widgets/custom_rule_editor.dart';
+import 'package:apk_info_tool/widgets/rule_template_dialog.dart';
 import 'package:apk_info_tool/utils/file_association.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/platform.dart';
@@ -1461,6 +1462,35 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     await _loadProfiles();
   }
 
+  /// 从预置模板库挑选规则加入当前配置；已在配置中的模板按 id 覆盖。
+  Future<void> _openRuleTemplates() async {
+    final profile = await _editableProfile();
+    if (!mounted) return;
+    final existing = {for (final rule in profile.rules) rule.id};
+    final selected = await RuleTemplateLibraryDialog.show(
+      context,
+      existingRuleIds: existing,
+    );
+    if (selected == null || selected.isEmpty) return;
+    final tNow = t;
+    final added = [
+      for (final template in selected)
+        template.toRule(
+          name: ruleTemplateName(tNow, template),
+          description: ruleTemplateDescription(tNow, template),
+        ),
+    ];
+    final merged = mergeCustomRules(profile.rules, added);
+    await ScanProfileStore.instance.save(profile.copyWith(rules: merged));
+    await _loadProfiles();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(t.rules.templates_added(count: '${selected.length}')),
+      ),
+    );
+  }
+
   Future<void> _editRule(CustomRule rule) async {
     final profile = await _editableProfile();
     if (!mounted) return;
@@ -1768,6 +1798,11 @@ class _SettingPageState extends ConsumerState<SettingPage> {
           title: t.rules.add_rule,
           desc: t.settings.profile_builtin_hint,
           control: _v4TextAction(t.rules.add_rule, _addRule),
+        ),
+        _V4SetRow(
+          title: t.rules.templates_title,
+          desc: t.rules.templates_desc,
+          control: _v4TextAction(t.rules.templates_action, _openRuleTemplates),
         ),
         // 扫描器开关：关掉即整段跳过（见 ScanProfileBundle 文档）。
         _V4SetRow(

@@ -25,7 +25,7 @@
 | 4 | F05 深度差异 + F06 处置 | ✅ | 快照级对比 + SBOM 组件差异（版本 / 许可证，报告 v16） | 处置不污染原始结果；许可证声明仅来自包内清单，不是法律结论 |
 | 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 + N 跳路径查询（2–4 跳，上限 6 跳） | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
-| 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
+| 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 + 预置声明式规则模板库（8 条） | 规则不执行代码；模板只是声明式起点，加入后仍可编辑 / 停用 |
 | 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v16）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` / `--vuln` / `--ai` / `--fail-on` / `--baseline` | 调用图只输出摘要与 Top 30；门禁退出码 3，基线只报新增或升级 |
 | 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
 | 10 | 3.1.0 AI Security Analyst + 批量分析 / CLI 门禁 | ✅ | 代码 + `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`（功能 93 / 质量 95 / 交付 55） | 真实模型端到端未验证；Key 仅内存；Windows 最大化闪退未实机确认 |
@@ -87,6 +87,7 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 7.5 | 规则结果接入安全审计与报告 | ✅ | 解析成功后按当前配置补扫，`SecurityAnalysisResult.withFinding` 合并；发现项随 schema v13 报告导出 |
 | 7.6 | 规则编辑器（图形化） | ✅ | `CustomRuleEditorDialog` + 设置页增删改；`test/custom_rule_editor_test.dart` 2 passed |
 | 7.7 | Profile 影响扫描器开关与预算 | ✅ | `ScanProfileBundle.disabledStages`（secrets/dexGraph/vulnerabilities/sdk/sbom）真实跳过；`test/scan_profile_store_test.dart` +2 | 当前配置只承载自定义规则；扫描器开关仍由设置页控制，避免两处开关互相矛盾（见 `scan_profile_store.dart` 注释） |
+| 7.8 | 预置规则模板库（F10 补充） | ✅ | `packages/analysis_model/lib/src/v3/custom_rule_templates.dart`（8 条声明式模板，覆盖 text_content / file_path / native_library / permission）+ `lib/widgets/rule_template_dialog.dart` + 设置页「规则模板」入口；六语言 `rules` 分组 21→45 键；`test/rule_template_dialog_test.dart` 4 passed、`custom_rule_templates_test.dart` 5 passed | 模板只是起点（仍走 `CustomRule.validate()`，不执行代码）；按 id 覆盖不重复，已在配置中的模板有标记 |
 
 阶段 7 命令证据（2026-11-28）：
 

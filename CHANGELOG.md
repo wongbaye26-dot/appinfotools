@@ -33,6 +33,12 @@
 
 ### 新功能
 
+- **预置规则模板库（F10 补充）**：设置页「扫描配置」新增「规则模板」入口，
+  提供 8 条声明式模板（明文 HTTP、硬编码 IP URL、WebView JS 桥、assets 下的
+  PEM / JKS / SQLite 文件、libcrypto 原生库、精确定位权限），可勾选后一键
+  加入当前配置。模板只是起点，仍走 `CustomRule.validate()`、不执行代码；
+  名称与说明随六语言本地化，已在配置中的模板有标记，重复添加按 id 覆盖不
+  产生重复规则，加入后仍可编辑或停用。
 - **许可证清单（F05）**：从包内结构化清单读取许可证声明 —— Maven 同目录
   `pom.xml` 的 `<licenses><license><name>`、npm `package.json` 的
   `license` / `licenses`、PyPI `METADATA` 的 `License-Expression` /
