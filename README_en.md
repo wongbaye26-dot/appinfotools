@@ -23,7 +23,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
-  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.18-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
   <img src="https://img.shields.io/badge/tests-3%2C231%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
@@ -80,7 +80,7 @@ It does not execute samples, does not upload anything, and never turns "could no
 | Windows | `AppInfoTool-<version>-Windows-x86_64-Setup.exe` / `.zip` (portable) |
 | Linux | `AppInfoTool-<version>-Linux-x86_64.AppImage` |
 
-This is **3.1.0-rc.17**, a release candidate: analysis is complete, while Windows/Linux on-device acceptance and iOS device installs still need confirmation on real machines. See the [acceptance record](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md).
+This is **3.1.0-rc.18**, a release candidate: analysis is complete, while Windows/Linux on-device acceptance and iOS device installs still need confirmation on real machines. See the [acceptance record](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md).
 
 **macOS:** the build is ad-hoc signed. If Gatekeeper blocks the first launch, right-click → Open, or run:
 
