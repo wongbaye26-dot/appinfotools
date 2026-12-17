@@ -165,13 +165,20 @@ abstract final class ReportHtml {
       buffer.writeln(
         '<h2>Vulnerabilities (${vulnerabilities.length})</h2>'
         '<table><thead><tr><th>Severity</th><th>ID</th>'
-        '<th>Component</th><th>Summary</th></tr></thead><tbody>',
+        '<th>CVSS</th><th>Component</th><th>Summary</th></tr></thead><tbody>',
       );
       for (final raw in vulnerabilities) {
         final hit = _map(raw);
+        final score = hit['cvssScore'];
+        final vector = _string(hit['cvssVector']);
+        final cvss = [
+          if (score is num) score.toStringAsFixed(1),
+          if (vector != null) vector,
+        ].join(' · ');
         buffer.writeln(
           '<tr><td>${_escape(_string(hit['severity']) ?? '—')}</td>'
           '<td class="mono">${_escape(_string(hit['id']) ?? '—')}</td>'
+          '<td class="mono">${_escape(cvss.isEmpty ? '—' : cvss)}</td>'
           '<td class="mono">${_escape(_string(hit['coordinate']) ?? '—')}</td>'
           '<td>${_escape(_string(hit['summary']) ?? '—')}</td></tr>',
         );

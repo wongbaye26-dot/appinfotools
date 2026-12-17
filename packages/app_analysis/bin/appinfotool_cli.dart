@@ -24,6 +24,8 @@ AppInfoTool CLI — 无头分析 APK/XAPK
   --secrets         额外扫描文本条目里的敏感信息（默认不扫）
   --call-graph      额外输出类级调用关系与敏感 API 命中（默认不扫）
   --vuln <file>     用本地 OSV 库（JSON/NDJSON）匹配 Maven/npm/PyPI 坐标
+  --vuln-nvd <file> 可选：NVD JSON 2.0/1.1 富化文件，为命中的公告补充 CVSS
+                    分数、引用与发布时间（需同时指定 --vuln）
   --ai              运行 AI 研判（需要 --ai-key 或环境变量 APPINFOTOOL_AI_KEY）
   --ai-format <json|markdown|html>
                     AI 报告格式（默认 json）
@@ -58,6 +60,7 @@ Future<int> _run(List<String> args) async {
   var scanSecrets = false;
   var callGraph = false;
   String? vulnerabilityDb;
+  String? vulnerabilityNvd;
   var compact = false;
   var quiet = false;
   var ai = false;
@@ -88,6 +91,12 @@ Future<int> _run(List<String> args) async {
           return 2;
         }
         vulnerabilityDb = args[++index];
+      case '--vuln-nvd':
+        if (index + 1 >= args.length) {
+          stderr.writeln('--vuln-nvd 需要一个文件路径（NVD JSON 2.0/1.1）');
+          return 2;
+        }
+        vulnerabilityNvd = args[++index];
       case '--ai':
         ai = true;
       case '--ai-format':
@@ -221,6 +230,10 @@ Future<int> _run(List<String> args) async {
     stderr.writeln('--baseline 需要同时指定 --fail-on');
     return 2;
   }
+  if (vulnerabilityNvd != null && vulnerabilityDb == null) {
+    stderr.writeln('--vuln-nvd 需要同时指定 --vuln（NVD 记录不参与坐标匹配）');
+    return 2;
+  }
 
   try {
     final started = DateTime.now();
@@ -230,6 +243,7 @@ Future<int> _run(List<String> args) async {
       scanSecrets: scanSecrets,
       callGraph: callGraph,
       vulnerabilityDbPath: vulnerabilityDb,
+      vulnerabilityNvdPath: vulnerabilityNvd,
     );
     if (outcome == null) {
       stderr.writeln('分析失败：没有产出结果');

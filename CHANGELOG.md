@@ -33,6 +33,16 @@
 
 ### 新功能
 
+- **漏洞库完整 CVSS 字段与 NVD 富化（F08 补齐）**：OSV 解析补全
+  `references`、`published` / `modified` / `withdrawn`，多版本 CVSS 向量
+  （V2 / V3 / V4）取最高版本；新增 NVD JSON 2.0（`{"vulnerabilities":[…]}`）
+  与 1.1（`{"CVE_Items":[…]}`）解析。NVD 记录没有包坐标（CPE 不能可靠映射
+  到 purl），**不参与坐标匹配**，只作为富化数据在设置页单独导入
+  （`nvd.json`，与 OSV 版本快照分开），按 id / CVE 别名补全命中的 CVSS 基础
+  分（仅采用数据源给出的 `baseScore`，不由向量折算；向量不一致时不采用分数）、
+  等级、引用与时间。面板展示分数 / 发布时间 / 参考链接；JSON 报告、Markdown
+  报告、CycloneDX `ratings.score` 与 CLI `--vuln-nvd` 同步支持。同时修复
+  多行 NDJSON（首行以 `{` 开头）被当成整份 JSON 解析失败的问题。
 - **CLI `.ipa` 接入 iOS 安全审计**：`IpaAnalysisReader` 移入 `ipa_parser` 包，
   GUI 与 CLI 共用同一份 IPA 分析（嵌套二进制、布局、制品清单、加载链、
   封印校验、隐私审计）；`HeadlessAnalyzer` 的 IPA 路径不再返回

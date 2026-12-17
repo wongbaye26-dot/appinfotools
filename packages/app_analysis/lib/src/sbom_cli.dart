@@ -36,6 +36,9 @@ class CliSbom {
             summary: hit['summary']?.toString(),
             severity: hit['severity']?.toString(),
             cvssVector: hit['cvssVector']?.toString(),
+            cvssScore: hit['cvssScore'] is num
+                ? (hit['cvssScore'] as num).toDouble()
+                : null,
             aliases: [
               for (final alias in (hit['aliases'] as List?) ?? const [])
                 alias.toString(),

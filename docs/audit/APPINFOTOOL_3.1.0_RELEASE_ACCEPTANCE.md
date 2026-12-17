@@ -1,10 +1,10 @@
 # AppInfoTool 3.1.0 发布验收
 
-> 最新复核：**2026-12-17 晚（`main @ 41e4118`，`v3.1.0-rc.17` tag 之后）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
+> 最新复核：**2026-12-18 凌晨（`main @ 89d48e6`，`v3.1.0-rc.17` tag 之后）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
 
-## 最新复核：2026-12-17 晚（rc.17 之后 main）
+## 最新复核：2026-12-18 凌晨（rc.17 之后 main）
 
-日期：2026-12-17 晚 · 分支 `main` · 基线 `main @ 41e4118` · 候选版本 `3.1.0-rc.17`（tag 指向 `f79b3ea`，其后 11 个提交尚未打 tag）
+日期：2026-12-18 凌晨 · 分支 `main` · 基线 `main @ 89d48e6` · 候选版本 `3.1.0-rc.17`（tag 指向 `f79b3ea`，其后 17 个提交尚未打 tag）
 
 ### 结论
 
@@ -23,28 +23,28 @@
 | 批量分析无同源聚类 | ✅ | `d5e2e2b`；同签名证书 / 同包名并查集分组，导出带组号 |
 | 网络线索只有字面值 | ✅ | `881a961`；单层 base64 / base64url / hex / 反转解码候选，与字面线索分列 |
 | 自定义规则无预置模板 | ✅ | `98f9b62`；8 条声明式模板 + 设置页「规则模板」入口 |
-| 漏洞库只有导入 / 清除 / 读取 | ✅ | `1ea88c1`；版本快照 + 历史版本回滚（最多保留 5 版） |
+| 漏洞库只有导入 / 清除 / 读取 | ✅ | `1ea88c1`；版本快照 + 历史版本回滚（最多保留 5 版）；本轮补齐 OSV 完整 CVSS 字段（多版本取最高、`references` / 时间）与 NVD JSON 2.0 / 1.1 富化（单独 `nvd.json`，不参与坐标匹配；面板 / 报告 / SBOM / CLI `--vuln-nvd`） |
 | CLI `--ai` 取证为空 / IPA 无安全审计 | ✅ | `498609b` 兼容无头输出形状；本轮 `IpaAnalysisReader` 移入 `ipa_parser`，CLI `.ipa` 接入 iOS 安全审计（`sun_signed.ipa` 17 条发现、`wnsr_signed.ipa` 16 条） |
 | 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
 
-### 回归数字（2026-12-17 晚，`main @ 41e4118`）
+### 回归数字（2026-12-18 凌晨，`main @ 89d48e6`）
 
 ```
 flutter analyze                          No issues found
 dart format --set-exit-if-changed        0 changed / 721 files
-flutter test                             2219 passed / 25 skipped
-analysis_model                           229
+flutter test                             2223 passed / 25 skipped
+analysis_model                           235
 apk_parser                               339 passed / 2 skipped
 ipa_parser                               266
 archive_safety                           46
-app_analysis                             45
+app_analysis                             48
 ai_provider                              11
 ai_evidence                              14
 ai_analysis                              25
 app_icon_extractor                       24 passed / 1 skipped
 ```
 
-合计 3220 passed / 28 skipped（子包 1001 passed / 3 skipped）；6 个语言包各 2,249 键。
+合计 3231 passed / 28 skipped（子包 1008 passed / 3 skipped）；6 个语言包各 2,260 键。
 
 ### 仍未解决
 
@@ -54,7 +54,7 @@ app_icon_extractor                       24 passed / 1 skipped
 - macOS ad-hoc / Windows 未签名；macOS 未公证。
 - 真实加固成对样本 / 真实重签 IPA 未验证。
 - 官方基线库仅 2 条；AI 性能 / 成本基准与 ΔRSS 回归基线未建立。
-- 本地 `dist/` 产物滞后；`v3.1.0-rc.17` tag 之后的 11 个提交尚未打新 tag。
+- 本地 `dist/` 产物滞后；`v3.1.0-rc.17` tag 之后的 17 个提交尚未打新 tag。
 
 ### 转正式 GO 的最小动作
 

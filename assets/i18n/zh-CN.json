@@ -361,6 +361,14 @@
     "vuln_version_restore": "恢复",
     "vuln_version_restored": "已恢复到含 {count} 条漏洞记录的版本",
     "vuln_version_restore_failed": "恢复失败：{reason}",
+    "vuln_nvd_title": "NVD 富化数据（CVSS）",
+    "vuln_nvd_desc": "可选。导入 NVD JSON 2.0 / 1.1 文件，为命中的公告补充 CVSS 分数、参考链接与发布时间。NVD 记录本身没有包坐标，不参与匹配。",
+    "vuln_nvd_count": "已载入 {count} 条 NVD 记录 · 仅用于富化",
+    "vuln_nvd_clear": "移除 NVD 富化数据",
+    "vuln_nvd_clear_desc": "移除 NVD 富化文件；OSV 漏洞库及其历史版本不受影响。",
+    "vuln_nvd_imported": "已导入 {count} 条 NVD 记录",
+    "vuln_nvd_import_failed": "NVD 导入失败：{reason}",
+    "vuln_nvd_cleared": "已移除 NVD 富化数据",
     "scanners": "扫描器",
     "scanner_secrets": "敏感信息扫描",
     "scanner_call_graph": "调用关系图",
@@ -2047,7 +2055,10 @@
     "checked_components": "已比对 {checked} 个组件坐标，库内 {database} 条记录",
     "none_found": "导入的库里没有已知漏洞",
     "none_found_hint": "这不是结论：只检查了已导入的数据，且没有版本号的组件会被跳过。",
-    "truncated": "只比对了前若干个坐标（见限制说明）。"
+    "truncated": "只比对了前若干个坐标（见限制说明）。",
+    "published": "发布时间 {date}",
+    "references": "参考链接（{count}）",
+    "enrichment_applied": "已应用 NVD 富化：{count} 条"
   },
   "rules": {
     "editor_add": "新增规则",

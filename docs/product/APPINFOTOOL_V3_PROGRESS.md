@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
 更新：2026-12-18 凌晨（Asia/Bangkok）
-基线：`main @ b4901bf`（`v3.1.0-rc.17` tag = `f79b3ea`，其后提交尚未打 tag）
+基线：`main @ 89d48e6`（`v3.1.0-rc.17` tag = `f79b3ea`，其后提交尚未打 tag）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -157,7 +157,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 6.5 分析页展示（未导入=「未检查」，导入后列命中） | ✅ | `test/vulnerability_panel_test.dart` 3 passed + `vulnerability_scanner_test.dart` 2 passed |
 | 6.6 设置页导入/清除入口 | ✅ | `settings.vulnerability_library` 卡片 |
 | 6.7 在线查询 / 内置 CVE 库 | ⛔ | 设计上不做：只支持用户导入的本地数据 |
-| 6.8 OSV 之外的格式（NVD/CVSS 完整字段） | ⬜ | 当前只取 id/aliases/summary/severity/affected |
+| 6.8 OSV 之外的格式（NVD/CVSS 完整字段） | ✅ | OSV 补全 `references` / `published` / `modified` / `withdrawn` 与多版本 CVSS（取最高版本）；NVD JSON 2.0 / 1.1 解析为富化记录（不参与坐标匹配，CPE 不映射 purl），按 id / CVE 别名补全命中的 CVSS 基础分（仅采用数据源 `baseScore`，向量不一致不采用）、等级、引用与时间；设置页单独导入 `nvd.json`；面板 / JSON / Markdown / CycloneDX `ratings.score` / CLI `--vuln-nvd` 同步；`vulnerability_test.dart` +5、`vulnerability_store_test.dart` +2、`vulnerability_scanner_test.dart` +1、`vulnerability_panel_test.dart` +1、`vulnerability_cli_test.dart` +1 |
 | 6.9 漏洞库版本化与回滚 | ✅ | `lib/utils/vulnerability_store.dart`：每次导入存 `versions/<id>.json` 快照 + `osv.versions.json` 索引（来源、时间、条数、sha256），最多保留 5 版，原子写盘；`rollbackTo` 先校验快照、失败保留活动库；`clear` 只移除活动库、保留快照可回滚；设置页新增「历史版本」行（活动标记 / 恢复 / SnackBar），并在 `initState` 加载已有漏洞库；六语言 `settings` 组 +7 键；`test/vulnerability_history_settings_test.dart` 1 passed |
 
 ## 阶段 8 明细（F09 无头分析 / CLI）
@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-17 晚，`main @ 41e4118`）
+## 最新全量门禁（2026-12-18 凌晨，`main @ 89d48e6`）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 721 files, 0 changed
-flutter test                                     # 2219 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1001 passed / 3 skipped（合计 3220 / 28）
-i18n 六语言                                       # 各 2249 键
+flutter test                                     # 2223 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3231 / 28）
+i18n 六语言                                       # 各 2260 键
 ```
 
 ## 变更记录
@@ -229,3 +229,4 @@ i18n 六语言                                       # 各 2249 键
 | 2026-12-17 | 文档纠偏：验收记录与审计补记对齐到 rc.17 之后 main（计数与已解决项） | `4684448` |
 | 2026-12-18 | CLI `--ai` 证据包形状兼容修复 + AI 本地取证探针与基线 | `498609b` |
 | 2026-12-18 | CLI `.ipa` 接入 iOS 安全审计（IpaAnalysisReader 移入 ipa_parser 共用） | `b4901bf` |
+| 2026-12-18 | 漏洞库完整 CVSS 字段与 NVD 富化（NVD 2.0/1.1、设置页导入、面板/报告/SBOM/CLI） | 待回填 |

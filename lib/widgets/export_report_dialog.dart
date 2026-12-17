@@ -184,6 +184,7 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
                     summary: hit.match.vulnerability.summary,
                     severity: hit.severity,
                     cvssVector: hit.match.vulnerability.cvssVector,
+                    cvssScore: hit.match.vulnerability.cvssScore,
                     aliases: hit.match.vulnerability.aliases,
                   ),
             ],

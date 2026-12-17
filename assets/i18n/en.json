@@ -354,6 +354,14 @@
     "vuln_version_restore": "Restore",
     "vuln_version_restored": "Restored version with {count} vulnerability entries",
     "vuln_version_restore_failed": "Restore failed: {reason}",
+    "vuln_nvd_title": "NVD enrichment (CVSS)",
+    "vuln_nvd_desc": "Optional. Import an NVD JSON 2.0 / 1.1 file to add CVSS scores, references and publish dates to matched advisories. NVD entries carry no package coordinates and never match on their own.",
+    "vuln_nvd_count": "{count} NVD records loaded · enrichment only",
+    "vuln_nvd_clear": "Remove NVD enrichment",
+    "vuln_nvd_clear_desc": "Removes the NVD enrichment file; the OSV database and its versions are untouched.",
+    "vuln_nvd_imported": "Imported {count} NVD records",
+    "vuln_nvd_import_failed": "NVD import failed: {reason}",
+    "vuln_nvd_cleared": "NVD enrichment removed",
     "scanners": "Scanners",
     "scanner_secrets": "Secret scan",
     "scanner_call_graph": "Call graph",
@@ -2047,7 +2055,10 @@
     "checked_components": "Checked {checked} component coordinates against {database} entries",
     "none_found": "No known vulnerabilities in the imported database",
     "none_found_hint": "This is not a verdict: only the imported data was checked, and unversioned components are skipped.",
-    "truncated": "Only the first coordinates were checked (see limits)."
+    "truncated": "Only the first coordinates were checked (see limits).",
+    "published": "Published {date}",
+    "references": "References ({count})",
+    "enrichment_applied": "NVD enrichment applied: {count} records"
   },
   "rules": {
     "editor_add": "New rule",

@@ -46,6 +46,7 @@ class SbomVulnerability {
     this.summary,
     this.severity,
     this.cvssVector,
+    this.cvssScore,
     this.aliases = const [],
   });
 
@@ -55,6 +56,9 @@ class SbomVulnerability {
   final String? summary;
   final String? severity;
   final String? cvssVector;
+
+  /// 数据源直接给出的 CVSS 基础分；没有就不写 `ratings.score`。
+  final double? cvssScore;
   final List<String> aliases;
 
   /// CycloneDX 用 `affects[].ref` 指向 component 的 `bom-ref`。
@@ -69,6 +73,7 @@ class SbomVulnerability {
             {
               'severity': _severity(severity!),
               if (cvssVector != null) 'vector': cvssVector,
+              if (cvssScore != null) 'score': cvssScore,
               'method': 'other',
             },
           ],

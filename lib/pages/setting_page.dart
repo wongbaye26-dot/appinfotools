@@ -62,6 +62,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   bool _vulnBusy = false;
   int _vulnCount = 0;
   int _vulnPackages = 0;
+  int _vulnEnrichmentCount = 0;
   List<VulnerabilityLibraryVersion> _vulnVersions = const [];
   String? _vulnActiveId;
 
@@ -1633,6 +1634,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     setState(() {
       _vulnCount = store.vulnerabilityCount;
       _vulnPackages = store.packageCount;
+      _vulnEnrichmentCount = store.enrichmentCount;
       _vulnVersions = store.versions;
       _vulnActiveId = store.activeVersionId;
     });
@@ -1670,6 +1672,44 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(t.settings.vuln_cleared)),
+    );
+  }
+
+  /// 导入 NVD 富化文件（JSON 2.0 / 1.1）：只补 CVSS 分数、引用与时间，
+  /// 不参与坐标匹配；解析失败时保留旧富化库。
+  Future<void> _importNvdDb() async {
+    setState(() => _vulnBusy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null) return;
+      final count = await VulnerabilityStore.instance.importNvdFromFile(path);
+      await _loadVulnerabilityDb();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.settings.vuln_nvd_imported(count: '$count'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.settings.vuln_nvd_import_failed(reason: '$e')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _vulnBusy = false);
+    }
+  }
+
+  Future<void> _clearNvdDb() async {
+    await VulnerabilityStore.instance.clearNvd();
+    await _loadVulnerabilityDb();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t.settings.vuln_nvd_cleared)),
     );
   }
 
@@ -1730,6 +1770,24 @@ class _SettingPageState extends ConsumerState<SettingPage> {
           title: t.settings.vuln_clear,
           desc: t.settings.vuln_clear_desc,
           control: _v4TextAction(t.settings.vuln_clear, _clearVulnerabilityDb),
+        ),
+      _V4SetRow(
+        title: t.settings.vuln_nvd_title,
+        desc: _vulnEnrichmentCount > 0
+            ? t.settings.vuln_nvd_count(count: '$_vulnEnrichmentCount')
+            : t.settings.vuln_nvd_desc,
+        control: _v4TextAction(
+          _vulnBusy
+              ? t.settings.rules_importing
+              : t.settings.vuln_import_action,
+          _vulnBusy ? null : _importNvdDb,
+        ),
+      ),
+      if (_vulnEnrichmentCount > 0)
+        _V4SetRow(
+          title: t.settings.vuln_nvd_clear,
+          desc: t.settings.vuln_nvd_clear_desc,
+          control: _v4TextAction(t.settings.vuln_clear, _clearNvdDb),
         ),
       if (_vulnVersions.isNotEmpty) ...[
         _V4SetRow(

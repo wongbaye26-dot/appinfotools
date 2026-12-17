@@ -1163,15 +1163,28 @@ class AnalysisReport {
     }
     sb
       ..writeln()
-      ..writeln('| ID | ${t.vuln.title} | severity | coordinate |')
-      ..writeln('| --- | --- | --- | --- |');
+      ..writeln('| ID | ${t.vuln.title} | severity | CVSS | coordinate |')
+      ..writeln('| --- | --- | --- | --- | --- |');
     for (final hit in report.hits) {
-      final summary =
-          (hit.match.vulnerability.summary ?? '—').replaceAll('|', r'\|');
+      final vulnerability = hit.match.vulnerability;
+      final summary = (vulnerability.summary ?? '—').replaceAll('|', r'\|');
       sb.writeln(
-        '| ${hit.match.vulnerability.id} | $summary | ${hit.severity} | `${hit.coordinate}` |',
+        '| ${vulnerability.id} | $summary | ${hit.severity} '
+        '| ${_cvssCell(vulnerability)} | `${hit.coordinate}` |',
       );
     }
+  }
+
+  /// Markdown 的 CVSS 单元格：分数只来自数据源，向量原样展示。
+  static String _cvssCell(OfflineVulnerability vulnerability) {
+    final score = vulnerability.cvssScore;
+    final vector = vulnerability.cvssVector;
+    if (score == null && vector == null) return '—';
+    final parts = <String>[
+      if (score != null) score.toStringAsFixed(1),
+      if (vector != null) vector,
+    ];
+    return _cell(parts.join(' · '));
   }
 
   static void _secretsSection(
@@ -3297,6 +3310,7 @@ class AnalysisReport {
               'source': 'osv',
               'loaded': vulns.databaseLoaded,
               'entries': vulns.vulnerabilityCount,
+              'enrichmentEntries': vulns.enrichmentCount,
             },
             'componentCount': vulns.componentCount,
             'hits': [
@@ -3308,6 +3322,17 @@ class AnalysisReport {
                   'severity': hit.severity,
                   'cvssVector': hit.match.vulnerability.cvssVector,
                   'cvssType': hit.match.vulnerability.cvssType,
+                  'cvssScore': hit.match.vulnerability.cvssScore,
+                  if (hit.match.vulnerability.published != null)
+                    'published': hit.match.vulnerability.published,
+                  if (hit.match.vulnerability.modified != null)
+                    'modified': hit.match.vulnerability.modified,
+                  if (hit.match.vulnerability.references.isNotEmpty)
+                    'references': [
+                      for (final reference
+                          in hit.match.vulnerability.references)
+                        reference.toJson(),
+                    ],
                   'purl': hit.match.purl,
                   'version': hit.match.version,
                   'coordinate': hit.coordinate,

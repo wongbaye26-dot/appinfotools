@@ -361,6 +361,14 @@
     "vuln_version_restore": "復元",
     "vuln_version_restored": "{count} 件の脆弱性を含むバージョンへ復元しました",
     "vuln_version_restore_failed": "復元に失敗しました：{reason}",
+    "vuln_nvd_title": "NVD エンリッチメント（CVSS）",
+    "vuln_nvd_desc": "任意。NVD JSON 2.0 / 1.1 ファイルを読み込み、一致したアドバイザリに CVSS スコア・参照リンク・公開日を補います。NVD レコード自体はパッケージ座標を持たないため照合には使われません。",
+    "vuln_nvd_count": "{count} 件の NVD レコードを読み込み済み · 補完専用",
+    "vuln_nvd_clear": "NVD エンリッチメントを削除",
+    "vuln_nvd_clear_desc": "NVD エンリッチメントファイルを削除します。OSV データベースと履歴バージョンは変更されません。",
+    "vuln_nvd_imported": "NVD レコードを {count} 件読み込みました",
+    "vuln_nvd_import_failed": "NVD の読み込みに失敗しました：{reason}",
+    "vuln_nvd_cleared": "NVD エンリッチメントを削除しました",
     "scanners": "スキャナ",
     "scanner_secrets": "機密情報スキャン",
     "scanner_call_graph": "呼び出し関係図",
@@ -2047,7 +2055,10 @@
     "checked_components": "{checked} 件のコンポーネント座標を照合しました（データベース {database} 件）",
     "none_found": "読み込んだデータベースに既知の脆弱性はありません",
     "none_found_hint": "これは判定ではありません。読み込んだデータのみを確認し、バージョン不明のコンポーネントは除外しています。",
-    "truncated": "先頭の座標のみ照合しました（制限を参照）。"
+    "truncated": "先頭の座標のみ照合しました（制限を参照）。",
+    "published": "公開日 {date}",
+    "references": "参照リンク（{count}）",
+    "enrichment_applied": "NVD エンリッチメント適用：{count} 件"
   },
   "rules": {
     "editor_add": "ルールを追加",

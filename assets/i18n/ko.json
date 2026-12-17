@@ -361,6 +361,14 @@
     "vuln_version_restore": "복원",
     "vuln_version_restored": "취약점 {count}건이 포함된 버전으로 복원했습니다",
     "vuln_version_restore_failed": "복원 실패: {reason}",
+    "vuln_nvd_title": "NVD 보강 데이터(CVSS)",
+    "vuln_nvd_desc": "선택 사항. NVD JSON 2.0 / 1.1 파일을 가져와 일치한 권고에 CVSS 점수, 참조 링크, 게시일을 보강합니다. NVD 레코드 자체에는 패키지 좌표가 없어 매칭에 사용되지 않습니다.",
+    "vuln_nvd_count": "NVD 레코드 {count}건 로드됨 · 보강 전용",
+    "vuln_nvd_clear": "NVD 보강 데이터 삭제",
+    "vuln_nvd_clear_desc": "NVD 보강 파일을 삭제합니다. OSV 데이터베이스와 버전 기록은 그대로 유지됩니다.",
+    "vuln_nvd_imported": "NVD 레코드 {count}건을 가져왔습니다",
+    "vuln_nvd_import_failed": "NVD 가져오기 실패: {reason}",
+    "vuln_nvd_cleared": "NVD 보강 데이터를 삭제했습니다",
     "scanners": "스캐너",
     "scanner_secrets": "민감정보 스캔",
     "scanner_call_graph": "호출 관계 그래프",
@@ -2047,7 +2055,10 @@
     "checked_components": "구성 요소 좌표 {checked}개를 대조했습니다(데이터베이스 {database}건)",
     "none_found": "가져온 데이터베이스에 알려진 취약점이 없습니다",
     "none_found_hint": "이것은 판정이 아닙니다. 가져온 데이터만 확인했고 버전이 없는 구성 요소는 제외했습니다.",
-    "truncated": "앞쪽 좌표만 대조했습니다(제한 참고)."
+    "truncated": "앞쪽 좌표만 대조했습니다(제한 참고).",
+    "published": "게시일 {date}",
+    "references": "참조 링크({count})",
+    "enrichment_applied": "NVD 보강 적용: {count}건"
   },
   "rules": {
     "editor_add": "규칙 추가",

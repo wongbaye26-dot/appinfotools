@@ -166,22 +166,23 @@
 ## 8. 审计后补记（2026-12-17 晚）
 
 > 以上第 1–7 节保留审计当时（`main @ f7cbeda`，`3.1.0-rc.16`）的快照，不改写。
-> 审计后 `main` 已推进到 `41e4118`（`v3.1.0-rc.17` tag = `f79b3ea`，其后 11 个提交尚未打 tag）。
+> 审计后 `main` 已推进到 `89d48e6`（`v3.1.0-rc.17` tag = `f79b3ea`，其后 17 个提交尚未打 tag）。
 > 下列条目状态更新：
 
 | 原条目 | 当前状态 | 证据 |
 | --- | --- | --- |
-| P2-8 文档漂移 | ✅ 已解决 | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新 README 计数徽章（3,218 / 2,219）与验收记录回归数字 |
+| P2-8 文档漂移 | ✅ 已解决 | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新 README 计数徽章（3,231 / 2,223）与验收记录回归数字 |
 | P2-9 F05 许可证差异缺数据源 | ✅ 已解决 | `b045a6d`；Maven `pom.xml` / npm `package.json` / PyPI `METADATA` 许可证声明进入组件、SBOM、面板、报告与差异 |
 | F07 N 跳路径查询未做（第 5 节 #8） | ✅ 已解决 | `be276c2`；`DexCallGraph.findPaths` 1–6 跳路径查询与详情弹窗 |
 | F08 漏洞库版本化 / 回滚未做（第 5 节 #9） | ✅ 已解决 | `1ea88c1`；版本快照 `versions/<id>.json` + `osv.versions.json`，最多保留 5 版，设置页「历史版本」可回滚 |
+| 进度表 6.8 OSV 之外的格式（NVD/CVSS 完整字段） | ✅ 已解决 | OSV 补全 `references` / `published` / `modified` / `withdrawn` 与多版本 CVSS（取最高版本）；NVD JSON 2.0 / 1.1 解析为富化记录（不参与坐标匹配），设置页单独导入 `nvd.json`，按 id / CVE 别名补全命中的 CVSS 基础分（仅数据源 `baseScore`，向量不一致不采用）、等级、引用与时间；面板 / JSON / Markdown / CycloneDX `ratings.score` / CLI `--vuln-nvd` 同步；`vulnerability_test.dart` +5 等 10 条新测试 |
 | 第 5 节 #10 官方基线仅 2 条 / 性能基线 | 🟡 部分解决 | 本地证据包基线已建（`docs/plans/2026-12-18-ai-evidence-baseline.md` + `tool/perf_probe_ai_evidence_test.dart`）；真实模型耗时 / token / 费用与 ΔRSS 基线仍未建；官方基线仍为 2 条 |
 | 其余交付类条目（P1-2 Windows 闪退、P1-6 真实模型、P1-7 Key 钥匙串、P2-10 iOS 实机、P2-11 性能基准、P2-12 签名公证） | ❌ / 未验证 | 需实机、真实 Key 或签名证书，本次未变 |
 
-新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）。
+新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）、漏洞库完整 CVSS 字段与 NVD 富化。
 
-最新回归（2026-12-17 晚，`main @ 41e4118`）：根 `flutter test` 2,219 passed / 25 skipped；
-9 个子包 1001 passed / 3 skipped；合计 3,220 passed / 28 skipped；`dart format` 721 文件 0 changed；
-`flutter analyze` 0 issue；6 个语言包各 2,249 键。
+最新回归（2026-12-18 凌晨，`main @ 89d48e6`）：根 `flutter test` 2,223 passed / 25 skipped；
+9 个子包 1008 passed / 3 skipped；合计 3,231 passed / 28 skipped；`dart format` 721 文件 0 changed；
+`flutter analyze` 0 issue；6 个语言包各 2,260 键。
 
 结论不变：**3.1.0 正式版 NO-GO**，阻塞项与第 1 节一致。

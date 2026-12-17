@@ -361,6 +361,14 @@
     "vuln_version_restore": "還原",
     "vuln_version_restored": "已還原到含 {count} 條漏洞記錄的版本",
     "vuln_version_restore_failed": "還原失敗：{reason}",
+    "vuln_nvd_title": "NVD 富化資料（CVSS）",
+    "vuln_nvd_desc": "選用。匯入 NVD JSON 2.0 / 1.1 檔案，為命中的公告補充 CVSS 分數、參考連結與發佈時間。NVD 記錄本身沒有套件座標，不參與比對。",
+    "vuln_nvd_count": "已載入 {count} 筆 NVD 記錄 · 僅用於富化",
+    "vuln_nvd_clear": "移除 NVD 富化資料",
+    "vuln_nvd_clear_desc": "移除 NVD 富化檔案；OSV 漏洞庫及其歷史版本不受影響。",
+    "vuln_nvd_imported": "已匯入 {count} 筆 NVD 記錄",
+    "vuln_nvd_import_failed": "NVD 匯入失敗：{reason}",
+    "vuln_nvd_cleared": "已移除 NVD 富化資料",
     "scanners": "掃描器",
     "scanner_secrets": "敏感資訊掃描",
     "scanner_call_graph": "呼叫關係圖",
@@ -2047,7 +2055,10 @@
     "checked_components": "已比對 {checked} 個元件座標，資料庫內 {database} 筆記錄",
     "none_found": "匯入的庫中沒有已知漏洞",
     "none_found_hint": "這不是結論：只檢查了已匯入的資料，且沒有版本號的元件會被略過。",
-    "truncated": "只比對了前若干個座標（見限制說明）。"
+    "truncated": "只比對了前若干個座標（見限制說明）。",
+    "published": "發佈時間 {date}",
+    "references": "參考連結（{count}）",
+    "enrichment_applied": "已套用 NVD 富化：{count} 筆"
   },
   "rules": {
     "editor_add": "新增規則",

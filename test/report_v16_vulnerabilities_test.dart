@@ -42,6 +42,14 @@ void main() {
                       severity: 'high',
                       cvssVector: 'CVSS:3.1/AV:N/AC:L',
                       cvssType: 'CVSS_V3',
+                      cvssScore: 9.8,
+                      published: '2026-01-02T00:00:00Z',
+                      references: [
+                        OfflineVulnerabilityReference(
+                          url: 'https://example.test/advisory',
+                          type: 'ADVISORY',
+                        ),
+                      ],
                       affected: [],
                     ),
                     purl: 'pkg:npm/lodash',
@@ -67,10 +75,21 @@ void main() {
     expect(map['reportSchemaVersion'], 16);
     final vuln = map['vulnerabilities'] as Map<String, dynamic>;
     expect((vuln['database'] as Map)['entries'], 10);
+    expect((vuln['database'] as Map)['enrichmentEntries'], 0);
     expect(vuln['componentCount'], 3);
     final hits = vuln['hits'] as List;
-    expect((hits.single as Map)['id'], 'GHSA-test-1');
-    expect((hits.single as Map)['coordinate'], 'lodash@4.17.20');
+    final hit = hits.single as Map;
+    expect(hit['id'], 'GHSA-test-1');
+    expect(hit['coordinate'], 'lodash@4.17.20');
+    expect(hit['cvssScore'], 9.8);
+    expect(hit['published'], '2026-01-02T00:00:00Z');
+    expect(
+      (hit['references'] as List).single,
+      {
+        'url': 'https://example.test/advisory',
+        'type': 'ADVISORY',
+      },
+    );
 
     final markdown = AnalysisReport.render(
       result(),
@@ -81,6 +100,7 @@ void main() {
     expect(markdown, contains('## Offline vulnerability match'));
     expect(markdown, contains('GHSA-test-1'));
     expect(markdown, contains('lodash@4.17.20'));
+    expect(markdown, contains('9.8 · CVSS:3.1/AV:N/AC:L'));
   });
 
   test('未采集时整键不出现（不是空数组）', () {

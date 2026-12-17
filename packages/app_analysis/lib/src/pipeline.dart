@@ -55,6 +55,7 @@ class HeadlessAnalyzer {
     bool scanSecrets = false,
     bool callGraph = false,
     String? vulnerabilityDbPath,
+    String? vulnerabilityNvdPath,
   }) async {
     final file = File(filePath);
     if (!file.existsSync()) {
@@ -175,6 +176,23 @@ class HeadlessAnalyzer {
         final database = OfflineVulnerabilityDatabase.parse(
           dbFile.readAsStringSync(),
         );
+        // 可选的 NVD 富化：只补 CVSS 分数/引用/时间，不参与坐标匹配。
+        var effective = database;
+        if (vulnerabilityNvdPath != null) {
+          final nvdFile = File(vulnerabilityNvdPath);
+          if (!nvdFile.existsSync()) {
+            throw SignalException('NVD 富化文件不存在：$vulnerabilityNvdPath');
+          }
+          final nvd = OfflineVulnerabilityDatabase.parse(
+            nvdFile.readAsStringSync(),
+          );
+          if (nvd.enrichmentCount == 0) {
+            throw SignalException(
+              'NVD 富化文件里没有解析出任何 NVD 记录：$vulnerabilityNvdPath',
+            );
+          }
+          effective = database.enrichedWith(nvd);
+        }
         final coordinates = <VulnerabilityCoordinate>[
           for (final artifact in meta.mavenArtifacts)
             if ((artifact.version ?? '').trim().isNotEmpty)
@@ -206,12 +224,13 @@ class HeadlessAnalyzer {
         vulnerabilities = {
           'database': {
             'source': OfflineVulnerabilityDatabase.sourceLabel,
-            'entries': database.vulnerabilities.length,
+            'entries': effective.vulnerabilities.length,
+            'enrichmentEntries': effective.enrichmentCount,
           },
           'componentCount': coordinates.length,
           'hits': [
             for (final hit in matchVulnerabilityCoordinates(
-              database,
+              effective,
               coordinates,
             ))
               hit.toJson(),
