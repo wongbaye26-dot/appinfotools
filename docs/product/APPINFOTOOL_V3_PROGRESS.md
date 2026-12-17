@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
-更新：2026-12-06（Asia/Bangkok）
-基线：`main @ cc343ee`（3.1.0-rc.2）
+更新：2026-12-17（Asia/Bangkok）
+基线：`main @ f79b3ea`（3.1.0-rc.17）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -26,8 +26,9 @@
 | 5 | F07 API 调用关系 | ✅ | 类级调用图 + 敏感 API 归属 + 1 跳上游 | 关系有证据、预算生效 |
 | 6 | F08 离线漏洞情报 | ✅ | 本地 OSV 导入 + Maven/npm/PyPI 坐标匹配 + 面板 | 未导入时必须显示「未检查」；未知版本不定性；CocoaPods 不在范围（无坐标来源）；CLI 暂无漏洞匹配 |
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 | 规则不执行代码；无预置模板库 |
-| 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v15）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` | 调用图只输出摘要与 Top 30 |
-| 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
+| 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v16）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` / `--vuln` / `--ai` / `--fail-on` / `--baseline` | 调用图只输出摘要与 Top 30；门禁退出码 3，基线只报新增或升级 |
+| 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
+| 10 | 3.1.0 AI Security Analyst + 批量分析 / CLI 门禁 | ✅ | 代码 + `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`（功能 93 / 质量 95 / 交付 55） | 真实模型端到端未验证；Key 仅内存；Windows 最大化闪退未实机确认 |
 
 ## 阶段 1 明细（分析基础设施）
 
@@ -84,7 +85,7 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | 7.3 | 配置持久化与导入导出 | ✅ | `lib/utils/scan_profile_store.dart`：`scan_profiles.json`（先写 `.tmp` 再 rename），按 id 合并导入，坏文件回落默认 |
 | 7.4 | 设置页「扫描配置」卡 | ✅ | 当前配置下拉、规则列表与启停、导入/导出/删除；i18n 18 键 ×6 语言 |
 | 7.5 | 规则结果接入安全审计与报告 | ✅ | 解析成功后按当前配置补扫，`SecurityAnalysisResult.withFinding` 合并；发现项随 schema v13 报告导出 |
-| 7.6 | 规则编辑器（图形化） | ✅ | `CustomRuleEditorDialog` + 设置页增删改；`test/custom_rule_editor_test.dart` 2 passed | 本版只支持 JSON 编辑/导入；图形化编辑器留到后续 |
+| 7.6 | 规则编辑器（图形化） | ✅ | `CustomRuleEditorDialog` + 设置页增删改；`test/custom_rule_editor_test.dart` 2 passed |
 | 7.7 | Profile 影响扫描器开关与预算 | ✅ | `ScanProfileBundle.disabledStages`（secrets/dexGraph/vulnerabilities/sdk/sbom）真实跳过；`test/scan_profile_store_test.dart` +2 | 当前配置只承载自定义规则；扫描器开关仍由设置页控制，避免两处开关互相矛盾（见 `scan_profile_store.dart` 注释） |
 
 阶段 7 命令证据（2026-11-28）：
@@ -165,8 +166,33 @@ flutter test                                       # 2074 passed / 20 skipped
 | 8.3 输出契约 `appinfotool.cli.v1` | ✅ | `docs/contracts/appinfotool-cli-v1.schema.json` |
 | 8.4 XAPK/APKM 内层 `base.apk` | ✅ | 同一入口自动取内层 |
 | 8.5 `.ipa` 无头分析 | ✅ | 静态事实 + 证书链；不做签名验证（`test/pipeline_ipa_test.dart` 2 passed） |
-| 8.6 CLI 与 GUI 报告格式统一 | ⬜ | 已有 Markdown 人读报告（`--format markdown`）；GUI schema v14 渲染依赖 Flutter `Translations`，未抽取 |
+| 8.6 CLI 与 GUI 报告格式统一 | ✅ | `--format report` 与 GUI 同 schema v16（`ReportSchema.version = 16`）；AI 附录只进 MD / HTML，JSON 故意不混入（走独立 `ai-report-1` 契约） |
 | 8.7 Windows / Linux 实机验证 | ⛔ | 本机只有 macOS |
+
+## 阶段 10 明细（3.1.0 AI Security Analyst + 批量分析 / CLI 门禁）
+
+| 子步骤 | 状态 | 证据 |
+| --- | --- | --- |
+| 10.1 Provider 层（OpenAI / DeepSeek / Gemini / 通义 / 兼容） | ✅ | `packages/ai_provider`（11 passed）；重试 / 429 / 超时 / 取消；零第三方 HTTP 依赖 |
+| 10.2 证据包与引用校验 | ✅ | `packages/ai_evidence`（14 passed）；预算、去重、分批；伪造 / 跨批 / 跨样本引用拒绝 |
+| 10.3 单包研判 / 双包对比 / iOS 重签名对比 | ✅ | `packages/ai_analysis`（25 passed）；契约校验 + 禁用定性词；真实加固 / 重签成对样本未验证 |
+| 10.4 设置 / 任务 / 结果 UI + 历史持久化 | ✅ | `ai_run_store.dart`（`ai_runs/` 最多 50 条，先写 tmp 再 rename）；`ai_history_dialog.dart` |
+| 10.5 报告格式（AI JSON / MD / HTML + 主报告附录） | ✅ | `ai-report-1` 契约；主报告 MD / HTML 可选追加 AI 附录，JSON 不混入 |
+| 10.6 CLI `--ai` | ✅ | `--ai-format json/markdown/html`、`--ai-lang zh/en`；证据不足时打印拒绝，退出码 0 |
+| 10.7 内置 Skills | ✅ | 7 个，CI 校验 S01–S10 |
+| 10.8 批量分析页 | ✅ | `lib/pages/batch_page.dart` + `lib/utils/batch_analysis.dart`；导出 CSV / JSON / HTML；`securityUnavailable` 不折算成 0 条发现 |
+| 10.9 CLI 门禁 `--fail-on` / `--baseline` | ✅ | `packages/app_analysis/lib/src/gate_cli.dart`（9 passed）；退出码 1 / 2 / 3 实测生效 |
+| 10.10 Key 进系统钥匙串 | 🟡 | 仅内存（`AiSessionCredentials`），重启需重输；未接 `flutter_secure_storage` |
+| 10.11 真实模型端到端 | ❌ | 无真实 Key 成功 / 失败 / 拒绝样本留档 |
+
+阶段 10 命令证据（2026-12-17，`main @ f79b3ea`）：
+
+```
+flutter analyze --fatal-infos --fatal-warnings   # No issues found
+dart format --output=none --set-exit-if-changed  # 706 files, 0 changed
+flutter test                                     # 2181 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 964 passed / 3 skipped（合计 3145 / 28）
+```
 
 ## 变更记录
 
@@ -174,3 +200,4 @@ flutter test                                       # 2074 passed / 20 skipped
 | --- | --- | --- |
 | 2026-11-28 | 阶段 0 审计完成 | `01971a2` |
 | 2026-11-28 | 建立进度表（本文件） | 待提交 |
+| 2026-12-17 | 补齐阶段 10（3.1.0 AI + 批量分析 + CLI 门禁），修正 7.6 / 8.6 状态与基线 | `f79b3ea` |

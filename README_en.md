@@ -16,16 +16,16 @@
   ·
   <a href="https://github.com/wongbaye26-dot/appinfotools/issues">Issues</a>
   ·
-  <a href="docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md">Acceptance record</a>
+  <a href="docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md">Acceptance record</a>
   ·
   <a href="README.md">简体中文</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
-  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.0.0--rc.3-blue?style=flat-square" alt="Platforms">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-2%2C140%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C145%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -57,10 +57,11 @@ It does not execute samples, does not upload anything, and never turns "could no
 | **Call graph** | Android class-level DEX graph (classes, call sites, top out-degree, sensitive API hits); iOS ARM64 direct `BL`/`B` calls in the main executable |
 | **Signature** | Certificate details without Java: v1 PKCS#7 and v2/v3/v3.1 blocks — DN, serial, validity, algorithms, key size, SHA-256 / SHA-1 / MD5. Real verification only with `apksigner` / `codesign`; missing tools report "unverified", not "invalid" |
 | **Diff** | Structural difference between two packages: field level plus set level (permissions, components, native libraries, domains), tri-state, exportable to Markdown / JSON |
+| **Batch analysis** | Select or drop multiple APK / IPA files, run headless analysis in a queue, and summarize package name, version, signer SHA-256, and finding counts per severity; stop / clear and export CSV / JSON / HTML; formats without a security audit show "not audited" |
 | **Install** | Android over USB or wireless (pairing, split selection, replace / downgrade / test / uninstall-first); iOS via `ideviceinstaller` (install, uninstall, list apps) |
 | **Reports** | `schema v16`: field tri-state, findings and evidence, coverage, limitations as `{code, text}`, permission grading, libraries, certificates, SBOM components, offline vulnerability hits; Markdown / JSON / HTML |
-| **CLI** | Headless analysis with `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`, plus `--secrets`, `--call-graph`, `--vuln`, `--ai` |
-| **UI** | Overview / Analysis (11 tabs each for Android and iOS) / Diff / Install / Settings; light and dark; six fully translated languages |
+| **CLI** | Headless analysis with `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`, plus `--secrets`, `--call-graph`, `--vuln`, `--ai`; `--fail-on` / `--baseline` for CI gates (exit code 3 on threshold, baseline reports only new or escalated findings) |
+| **UI** | Overview / Analysis (11 tabs each for Android and iOS) / Batch analysis / Diff / Install / Settings; light and dark; six fully translated languages |
 
 ## Supported formats
 
@@ -78,7 +79,7 @@ It does not execute samples, does not upload anything, and never turns "could no
 | Windows | `AppInfoTool-<version>-Windows-x86_64-Setup.exe` / `.zip` (portable) |
 | Linux | `AppInfoTool-<version>-Linux-x86_64.AppImage` |
 
-This is **3.0.0-rc.3**, a release candidate: analysis is complete, while Windows/Linux on-device acceptance and iOS device installs still need confirmation on real machines. See the [acceptance record](docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md).
+This is **3.1.0-rc.17**, a release candidate: analysis is complete, while Windows/Linux on-device acceptance and iOS device installs still need confirmation on real machines. See the [acceptance record](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md).
 
 **macOS:** the build is ad-hoc signed. If Gatekeeper blocks the first launch, right-click → Open, or run:
 
@@ -115,6 +116,9 @@ dart run bin/appinfotool_cli.dart <package> [options]
 | `--ai` | Run AI analysis (evidence package → model → citation check); needs `--ai-key` or `APPINFOTOOL_AI_KEY` |
 | `--ai-provider` / `--ai-model` / `--ai-base-url` | Provider and endpoint (openai / deepseek / gemini / compatible) |
 | `--ai-format` / `--ai-out` | `json`, `markdown` or `html`; writes to stdout by default |
+| `--compact` / `--quiet` | Non-indented JSON / no stderr summary |
+| `--fail-on <level>` | CI gate: `p0` / `p1` / `p2` / `p3` / `any`; exits with code 3 when a finding reaches the threshold (usage error 2, input error 1) |
+| `--baseline <file>` | With `--fail-on`: only findings that are new or escalated relative to the baseline count as violations |
 
 ```bash
 APPINFOTOOL_AI_KEY=sk-... dart run bin/appinfotool_cli.dart app.apk \
@@ -122,7 +126,6 @@ APPINFOTOOL_AI_KEY=sk-... dart run bin/appinfotool_cli.dart app.apk \
 ```
 
 AI output carries only redacted values and stable ids; when evidence is insufficient the CLI prints an explicit refusal (exit code stays 0, so scripts do not retry it as a transport error).
-| `--compact` / `--quiet` | Non-indented JSON / no stderr summary |
 
 Budgets: `--secrets` reads at most 200 text entries, 512 KiB each and 8 MiB total; anything skipped is counted in `skippedByBudget` rather than silently truncated.
 
@@ -146,7 +149,7 @@ Budgets: `--secrets` reads at most 200 text entries, 512 KiB each and 8 MiB tota
 | Verification needs external tools | Without `apksigner` / `codesign`, the result is "unverified" |
 | Windows thumbnail handler is opt-in | Disabled by default; enabling writes `HKCU`. Runtime behaviour still needs confirmation on Windows |
 | Release candidate, not full device acceptance | Windows/Linux on-device checks and iOS device installs remain manual items |
-| **Maximizing the window crashes on Windows** | Upstream embedder bug [flutter#192220](https://github.com/flutter/flutter/issues/192220), unrelated to this project's code; keep the default window size or resize manually, see [docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md](docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md) |
+| **Maximizing the window crashes on Windows** | Upstream embedder bug [flutter#192220](https://github.com/flutter/flutter/issues/192220), unrelated to this project's code; since rc.16 UIA is experimentally disabled (not yet confirmed on real hardware); keep the default window size or resize manually, see [docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md](docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md) |
 
 ## Build from source
 
@@ -176,8 +179,8 @@ macOS one-shot build + signature check + DMG: `tool/build_macos.sh`.
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,151 passed / 25 skipped
-(cd packages/apk_parser && dart test)
+flutter test                       # 2,181 passed / 25 skipped
+for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```
 
@@ -202,6 +205,8 @@ docs/                    Audits, contracts, architecture notes, design reference
 
 ## Documentation
 
+- [3.1.0 acceptance record (GO / NO-GO with evidence)](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md)
+- [3.1.0 completeness audit (2026-12-17)](docs/audit/APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md)
 - [V3 acceptance record (GO / NO-GO with evidence)](docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md)
 - [Analysis architecture](docs/architecture/APPINFOTOOL_V3_ANALYSIS_ARCHITECTURE.md)
 - [Report contract (v16)](docs/contracts/analysis-report-v16.schema.json)

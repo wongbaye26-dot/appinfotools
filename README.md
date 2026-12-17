@@ -15,16 +15,16 @@
   ·
   <a href="https://github.com/wongbaye26-dot/appinfotools/issues">问题反馈</a>
   ·
-  <a href="docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md">验收记录</a>
+  <a href="docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md">验收记录</a>
   ·
   <a href="README_en.md">English</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
-  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.0.0--rc.3-blue?style=flat-square" alt="Platforms">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.17-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-2%2C140%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C145%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -56,10 +56,11 @@
 | **调用关系** | Android DEX 类级调用图（类数 / 调用点 / 出度 Top / 敏感 API 命中）；iOS ARM64 主可执行文件 BL/B 直接调用与敏感符号 |
 | **签名** | 不装 Java 也能读证书：v1 PKCS#7、v2 / v3 / v3.1 Signing Block；DN、序列号、有效期、算法与位数、SHA-256 / SHA-1 / MD5 指纹；有 `apksigner` / `codesign` 时才做真验签，缺失显示「无法确认」 |
 | **对比** | 两个包的结构化差异：字段级 + 权限 / 组件 / 原生库 / 域名等集合级，三态呈现（有 / 无 / 未读到），可导出 Markdown / JSON |
+| **批量分析** | 多选或拖入多个 APK / IPA，队列调用无头分析，汇总包名、版本、签名 SHA-256 与各严重度发现数；可停止 / 清空，导出 CSV / JSON / HTML；未产出安全审计的格式显示「未审计」 |
 | **安装** | Android：USB / 无线配对、分包选择、覆盖 / 降级 / 测试包 / 先卸载；iOS：`ideviceinstaller` 安装 / 卸载 / 列出已装应用 |
 | **报告** | `schema v16`：字段三态、Finding/Evidence、覆盖、限制项（`{code, text}`）、权限分级、库识别、证书、SBOM 组件、离线漏洞匹配；Markdown / JSON / HTML |
-| **CLI** | 无头分析，支持 `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`，以及 `--secrets`、`--call-graph`、`--vuln` |
-| **界面** | 概览 / 分析（Android 11 个 Tab、iOS 11 个 Tab）/ 版本对比 / 安装 / 设置；明暗主题；6 种语言完整覆盖 |
+| **CLI** | 无头分析，支持 `json` / `report` / `sarif` / `markdown` / `cyclonedx` / `spdx`，以及 `--secrets`、`--call-graph`、`--vuln`、`--ai`；`--fail-on` / `--baseline` 做 CI 门禁（发现达到阈值退出码 3，基线只报新增或升级） |
+| **界面** | 概览 / 分析（Android 11 个 Tab、iOS 11 个 Tab）/ 批量分析 / 版本对比 / 安装 / 设置；明暗主题；6 种语言完整覆盖 |
 
 ## 支持格式
 
@@ -77,7 +78,7 @@
 | Windows | `AppInfoTool-<版本>-Windows-x86_64-Setup.exe` / `.zip`（免安装） |
 | Linux | `AppInfoTool-<版本>-Linux-x86_64.AppImage` |
 
-当前是 **3.0.0-rc.3 候选版**：分析能力完整，但 Windows / Linux 实机验收与 iOS 真机安装仍需在目标机器上确认，见 [验收记录](docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md)。
+当前是 **3.1.0-rc.17 候选版**：分析能力完整，但 Windows / Linux 实机验收与 iOS 真机安装仍需在目标机器上确认，见 [验收记录](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md)。
 
 **macOS** 发布包为 ad-hoc 签名。首次打开若被 Gatekeeper 拦截，右键 →「打开」，或：
 
@@ -115,6 +116,8 @@ dart run bin/appinfotool_cli.dart <包路径> [选项]
 | `--ai-provider` / `--ai-model` / `--ai-base-url` | 服务商与端点（openai / deepseek / gemini / compatible） |
 | `--ai-format` / `--ai-out` / `--ai-lang` | `json`、`markdown` 或 `html`；`--ai-lang zh/en` 控制报告语言（默认 zh）|
 | `--compact` / `--quiet` | 不缩进 / 不打印摘要 |
+| `--fail-on <级别>` | CI 门禁：`p0` / `p1` / `p2` / `p3` / `any`，命中阈值时退出码 3（用法错误 2，输入错误 1） |
+| `--baseline <file>` | 配合 `--fail-on`：只把相对基线新增或升级的发现算作违规 |
 
 `--ai` 的例子：
 
@@ -147,7 +150,7 @@ AI 输出只含脱敏值与稳定 id；证据不足时 CLI 打印拒绝结论（
 | 签名验证依赖外部工具 | 未装 `apksigner` / `codesign` 时显示「无法确认」 |
 | Windows 缩略图处理器需手动启用 | 默认关闭，设置里开启后才写 `HKCU`；运行时效果需在 Windows 上确认 |
 | 候选版未做全平台实机验收 | Windows / Linux / iOS 真机的安装、缩放、缩略图等项仍需人工确认 |
-| **Windows 最大化窗口会闪退** | 上游嵌入器缺陷 [flutter#192220](https://github.com/flutter/flutter/issues/192220)，与项目代码无关；暂用默认窗口尺寸或手动拖大，详见 [docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md](docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md) |
+| **Windows 最大化窗口会闪退** | 上游嵌入器缺陷 [flutter#192220](https://github.com/flutter/flutter/issues/192220)，与项目代码无关；rc.16 起实验性屏蔽 UIA（未实机确认），暂用默认窗口尺寸或手动拖大，详见 [docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md](docs/known-issues/WINDOWS_MAXIMIZE_CRASH.md) |
 
 ## 从源码构建
 
@@ -177,8 +180,8 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,151 passed / 25 skipped
-(cd packages/apk_parser && dart test)
+flutter test                       # 2,181 passed / 25 skipped
+for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```
 
@@ -203,6 +206,8 @@ docs/                    审计、契约、架构说明与设计稿
 
 ## 文档
 
+- [3.1.0 验收记录（GO / NO-GO 与证据）](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md)
+- [3.1.0 完成度审计（2026-12-17）](docs/audit/APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md)
 - [V3 验收记录（GO / NO-GO 与证据）](docs/audit/APPINFOTOOL_V3_RELEASE_ACCEPTANCE.md)
 - [分析架构](docs/architecture/APPINFOTOOL_V3_ANALYSIS_ARCHITECTURE.md)
 - [报告契约（v16）](docs/contracts/analysis-report-v16.schema.json)
