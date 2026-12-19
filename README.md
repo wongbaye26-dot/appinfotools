@@ -22,7 +22,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
-  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.18-blue?style=flat-square" alt="Platforms">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.19-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
   <img src="https://img.shields.io/badge/tests-3%2C236%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
@@ -79,7 +79,7 @@
 | Windows | `AppInfoTool-<版本>-Windows-x86_64-Setup.exe` / `.zip`（免安装） |
 | Linux | `AppInfoTool-<版本>-Linux-x86_64.AppImage` |
 
-当前是 **3.1.0-rc.18 候选版**：分析能力完整，但 Windows / Linux 实机验收与 iOS 真机安装仍需在目标机器上确认，见 [验收记录](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md)。
+当前是 **3.1.0-rc.19 候选版**：分析能力完整，但 Windows / Linux 实机验收与 iOS 真机安装仍需在目标机器上确认，见 [验收记录](docs/audit/APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md)。
 
 **macOS** 发布包为 ad-hoc 签名。首次打开若被 Gatekeeper 拦截，右键 →「打开」，或：
 
