@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ipa_parser/ipa_parser.dart' show IosAtsException, IpaInfoPlist;
 
 import '../gen/strings.g.dart';
+import 'copy_icon_button.dart';
 
 /// iOS 传输安全（App Transport Security）摘要。
 ///
@@ -110,6 +111,7 @@ class _ExceptionRow extends StatelessWidget {
                   ),
                 ),
               ),
+              CopyIconButton(text: exception.domain, iconSize: 13),
               if (exception.includesSubdomains == true)
                 _Chip(label: t.ios_ats.subdomains, tone: _Tone.neutral),
             ],

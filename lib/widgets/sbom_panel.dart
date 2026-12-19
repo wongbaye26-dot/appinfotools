@@ -2,6 +2,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 
 /// SBOM 组件清单（GUI 侧）。
 ///
@@ -221,24 +222,42 @@ class _SbomPanelState extends State<SbomPanel> {
                     children: [
                       Expanded(
                         flex: 4,
-                        child: Text(
-                          component.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                component.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            CopyIconButton(text: component.name, iconSize: 12),
+                          ],
                         ),
                       ),
                       Expanded(
                         flex: 2,
-                        child: Text(
-                          component.version ?? '—',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                            fontSize: 11.5,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                component.version ?? '—',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontSize: 11.5,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            if (component.version != null)
+                              CopyIconButton(
+                                  text: component.version!, iconSize: 12),
+                          ],
                         ),
                       ),
                       Expanded(
@@ -261,13 +280,23 @@ class _SbomPanelState extends State<SbomPanel> {
                       ),
                       Expanded(
                         flex: 5,
-                        child: SelectableText(
-                          component.purl ?? '—',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: SelectableText(
+                                component.purl ?? '—',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            if (component.purl != null)
+                              CopyIconButton(
+                                  text: component.purl!, iconSize: 12),
+                          ],
                         ),
                       ),
                     ],
@@ -492,6 +521,7 @@ class _ComponentDetailDialog extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
             ),
           ),
+          CopyIconButton(text: value, iconSize: 12),
         ],
       ),
     );

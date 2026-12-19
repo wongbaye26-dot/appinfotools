@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/strings.g.dart';
 import '../theme/v4_theme.dart';
 import '../utils/dex_call_graph_service.dart';
+import 'copy_icon_button.dart';
 
 /// DEX 类级调用关系面板。
 ///
@@ -257,6 +258,8 @@ class _DexCallGraphPanelState extends State<DexCallGraphPanel> {
                                 ),
                               ),
                             ),
+                            CopyIconButton(text: row.descriptor, iconSize: 12),
+                            const SizedBox(width: 4),
                             Text(
                               '↓${row.outClasses} ↑${row.inClasses}',
                               style: theme.textTheme.labelSmall?.copyWith(

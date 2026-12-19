@@ -1,5 +1,6 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ipa_parser/ipa_parser.dart' show IosBundleKind;
 
@@ -173,7 +174,8 @@ class _BundleRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            CopyIconButton(text: name, iconSize: 13),
+            const SizedBox(width: 2),
             Text(
               _kindLabel(t, bundle.kind),
               style: theme.textTheme.labelSmall?.copyWith(
@@ -194,13 +196,21 @@ class _BundleRow extends StatelessWidget {
       ],
     );
 
-    final middle = SelectableText(
-      bundle.path,
-      style: theme.textTheme.bodySmall?.copyWith(
-        fontFamily: 'monospace',
-        fontSize: 11,
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+    final middle = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: SelectableText(
+            bundle.path,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontFamily: 'monospace',
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        CopyIconButton(text: bundle.path, iconSize: 12),
+      ],
     );
 
     final status = Column(

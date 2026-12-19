@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ipa_parser/ipa_parser.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 
 /// 主可执行文件的调用关系读取器；默认放到后台 isolate。
 ///
@@ -245,12 +246,20 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
                 ),
                 if (selected.path.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  SelectableText(
-                    selected.path,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: SelectableText(
+                          selected.path,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFamily: 'monospace',
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      CopyIconButton(text: selected.path, iconSize: 12),
+                    ],
                   ),
                 ],
                 if (!graph.symbolsRead) ...[
@@ -320,12 +329,19 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      node.name,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(fontFamily: 'monospace'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            node.name,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(fontFamily: 'monospace'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        CopyIconButton(text: node.name, iconSize: 12),
+                      ],
                     ),
                     trailing: Text(
                       '↓${node.outDegree} ↑${node.inDegree}',

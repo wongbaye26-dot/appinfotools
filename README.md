@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-3.1.0--rc.18-blue?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/report%20schema-v16-6E56CF?style=flat-square" alt="Schema v16">
-  <img src="https://img.shields.io/badge/tests-3%2C231%20passing-3DDC84?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-3%2C236%20passing-3DDC84?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT">
 </p>
 
@@ -181,7 +181,7 @@ macOS 一键构建 + 签名校验 + DMG：`tool/build_macos.sh`。
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,223 passed / 25 skipped
+flutter test                       # 2,228 passed / 25 skipped
 for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

@@ -1,6 +1,7 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/privacy_inventory.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 隐私概览卡：权限风险分布 + 高敏权限 + iOS 用途声明。
@@ -91,9 +92,20 @@ class PrivacySummaryCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              permission.label ?? permission.shortName,
-                              style: theme.textTheme.bodyMedium,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    permission.label ?? permission.shortName,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                                CopyIconButton(
+                                  text: permission.name,
+                                  iconSize: 12,
+                                ),
+                              ],
                             ),
                             if (permission.description != null)
                               Text(

@@ -21,8 +21,11 @@
 
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SecurityFinding _finding({String? transform}) => SecurityFinding(
@@ -113,6 +116,45 @@ void main() {
     // 另外两段仍然在。
     expect(find.textContaining(t.security.data_flow_source), findsOneWidget);
     expect(find.textContaining(t.security.data_flow_sink), findsOneWidget);
+  });
+
+  testWidgets('规则 ID / 发现标题 / 证据详情可单独复制', (tester) async {
+    final finding = _finding();
+    await _pumpExpanded(tester, finding);
+
+    final copied = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+    final title = AnalysisReport.findingText(finding, t);
+    final titleButton = find.byWidgetPredicate(
+      (w) => w is CopyIconButton && w.text == title,
+    );
+    expect(titleButton, findsOneWidget);
+    await tester.tap(titleButton);
+    await tester.pump();
+    expect(copied, contains(title));
+
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CopyIconButton && w.text == finding.ruleId,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CopyIconButton && w.text == finding.evidence.first.detail,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('三段全空时整个数据流区块不出现', (tester) async {

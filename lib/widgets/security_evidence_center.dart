@@ -4,6 +4,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 
 /// 本次分析的证据中心：按稳定 ID 汇总所有 Finding 引用的证据。
 class SecurityEvidenceCenterCard extends StatelessWidget {
@@ -108,7 +109,8 @@ class _EvidenceRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          CopyIconButton(text: item.evidenceId, iconSize: 11),
+          const SizedBox(width: 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,13 +123,24 @@ class _EvidenceRow extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  AnalysisReport.detailText(item, t),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        AnalysisReport.detailText(item, t),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    CopyIconButton(
+                      text: AnalysisReport.detailText(item, t),
+                      iconSize: 12,
+                    ),
+                  ],
                 ),
               ],
             ),

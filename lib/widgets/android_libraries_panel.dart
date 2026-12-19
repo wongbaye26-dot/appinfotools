@@ -2,6 +2,7 @@ import 'package:apk_parser/apk_parser.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/libchecker_data.dart';
 import 'package:apk_info_tool/utils/library_scan_service.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -280,7 +281,15 @@ class _LibrariesView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(hit.name, style: const TextStyle(fontFamily: 'monospace')),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(hit.name,
+                          style: const TextStyle(fontFamily: 'monospace')),
+                    ),
+                    CopyIconButton(text: hit.name, iconSize: 12),
+                  ],
+                ),
                 const SizedBox(height: 2),
                 Wrap(
                   spacing: 6,
@@ -303,6 +312,7 @@ class _LibrariesView extends StatelessWidget {
               style: const TextStyle(fontFamily: 'monospace'),
             ),
           ),
+          CopyIconButton(text: hit.name, iconSize: 12),
           _SourceChip(source: hit.source),
         ],
       );
@@ -315,6 +325,7 @@ class _LibrariesView extends StatelessWidget {
               style: const TextStyle(fontFamily: 'monospace'),
             ),
           ),
+          CopyIconButton(text: hit.name, iconSize: 12),
           _SourceChip(source: hit.source),
         ],
       );

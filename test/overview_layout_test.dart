@@ -14,7 +14,9 @@ import 'package:apk_info_tool/config.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/providers/info_page_provider.dart';
 import 'package:apk_info_tool/ui/overview/overview_page.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -191,6 +193,43 @@ void main() {
 
       final text = _visibleText(tester);
       expect(text, isNot(contains('0\n${t.overview.stat_permissions}')));
+    });
+  });
+
+  group('单独复制', () {
+    testWidgets('整页文本可选（SelectionArea）', (tester) async {
+      await _pump(tester, _defaultWindow, state: _fullState());
+      expect(find.byType(SelectionArea), findsOneWidget);
+    });
+
+    testWidgets('元数据与 SHA-256 各有独立复制按钮，点击写入剪贴板', (tester) async {
+      await _pump(tester, _defaultWindow, state: _fullState());
+
+      final copied = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(() =>
+          messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+      final packageButton = find.byWidgetPredicate(
+        (w) => w is CopyIconButton && w.text == 'com.example.demo',
+      );
+      expect(packageButton, findsOneWidget);
+      await tester.tap(packageButton);
+      await tester.pump();
+      expect(copied, contains('com.example.demo'));
+
+      final sha = _fullState().sha256Hash!;
+      final shaButton = find.byWidgetPredicate(
+        (w) => w is CopyIconButton && w.text == sha,
+      );
+      expect(shaButton, findsOneWidget, reason: 'SHA-256 要能一键复制');
     });
   });
 

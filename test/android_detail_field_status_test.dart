@@ -157,4 +157,16 @@ void main() {
       );
     });
   });
+
+  testWidgets('分析页整页文本可选（SelectionArea）', (tester) async {
+    final info = ApkInfo()
+      ..packageName = 'com.example'
+      ..label = '示例'
+      ..versionName = '1.0'
+      ..versionCode = 1
+      ..manifestSource = FieldSource.builtinParser;
+
+    await pumpAndroidPage(tester, info);
+    expect(find.byType(SelectionArea), findsOneWidget);
+  });
 }

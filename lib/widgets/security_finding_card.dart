@@ -3,6 +3,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/utils/disposition_store.dart';
 import 'package:apk_info_tool/utils/finding_identity.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 单条安全发现项的展示卡片。
@@ -216,6 +217,7 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
                       ),
                     ),
                   ),
+                  CopyIconButton(text: finding.ruleId, iconSize: 12),
                   const Spacer(),
                   if (_record != null) ...[
                     _dispositionChip(context, _record!.disposition),
@@ -229,11 +231,22 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
               ),
               const SizedBox(height: 12),
               // 发现标题
-              Text(
-                AnalysisReport.findingText(finding, t),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      AnalysisReport.findingText(finding, t),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  CopyIconButton(
+                    text: AnalysisReport.findingText(finding, t),
+                    iconSize: 14,
+                  ),
+                ],
               ),
               // 展开内容
               AnimatedCrossFade(
@@ -387,6 +400,8 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              const Spacer(),
+              CopyIconButton(text: text, iconSize: 12),
             ],
           ),
           const SizedBox(height: 6),
@@ -427,6 +442,7 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
               ),
             ),
           ),
+          CopyIconButton(text: text, iconSize: 12),
         ],
       ),
     );
@@ -458,6 +474,7 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
               ),
             ),
           ),
+          CopyIconButton(text: text, iconSize: 12),
         ],
       ),
     );
@@ -572,11 +589,22 @@ class _EvidenceTile extends StatelessWidget {
             // 详情
             if (evidence.detail.isNotEmpty) ...[
               if (evidence.location.isNotEmpty) const SizedBox(height: 4),
-              SelectableText(
-                // 详情里的标签（引用 / 调用点 / 导入）也要本地化，
-                // 引擎产出的是稳定 code + 英文回退。
-                AnalysisReport.detailText(evidence, t),
-                style: theme.textTheme.bodySmall,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      // 详情里的标签（引用 / 调用点 / 导入）也要本地化，
+                      // 引擎产出的是稳定 code + 英文回退。
+                      AnalysisReport.detailText(evidence, t),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  CopyIconButton(
+                    text: AnalysisReport.detailText(evidence, t),
+                    iconSize: 12,
+                  ),
+                ],
               ),
             ],
             // 来源类型

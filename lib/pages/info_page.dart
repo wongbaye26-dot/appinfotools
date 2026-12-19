@@ -2235,94 +2235,100 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     // 这些动作原先挂在 `HomePage` 的 `AppBar` 上，于是「分析」这个标题和
     // 它的操作都在页面**外面**，和另外三个页面（标题与操作都在页面内）
     // 完全不是一个路数。现在并进来，四个页面的头部只差标题文字。
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 12, 0),
-          child: Builder(
-            builder: (context) {
-              final apkInfo = fileState.apkInfo;
-              final ios = fileState.analysis?.ios;
-              final appName = apkInfo != null
-                  ? _getDisplayLabel(apkInfo)
-                  : ios?.preferredName.value;
-              final subtitleParts = <String>[];
-              if (apkInfo != null) {
-                final pkg = apkInfo.packageName;
-                if (pkg != null && pkg.isNotEmpty) subtitleParts.add(pkg);
-                final ver = apkInfo.versionName;
-                if (ver != null && ver.isNotEmpty) {
-                  subtitleParts.add(
-                    apkInfo.versionCode == null
-                        ? 'v$ver'
-                        : 'v$ver (${apkInfo.versionCode})',
-                  );
+    // 整页文本可选：页头、Tab 栏、每张卡片、每个面板里的文字都能单独
+    // 拖选 / 右键复制（字段卡片另有一键复制按钮，由 `TitleValueLayout` 提供）。
+    // 包在这里而不是逐个面板改：新增面板或字段时不会再漏掉「能复制」。
+    return SelectionArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 12, 0),
+            child: Builder(
+              builder: (context) {
+                final apkInfo = fileState.apkInfo;
+                final ios = fileState.analysis?.ios;
+                final appName = apkInfo != null
+                    ? _getDisplayLabel(apkInfo)
+                    : ios?.preferredName.value;
+                final subtitleParts = <String>[];
+                if (apkInfo != null) {
+                  final pkg = apkInfo.packageName;
+                  if (pkg != null && pkg.isNotEmpty) subtitleParts.add(pkg);
+                  final ver = apkInfo.versionName;
+                  if (ver != null && ver.isNotEmpty) {
+                    subtitleParts.add(
+                      apkInfo.versionCode == null
+                          ? 'v$ver'
+                          : 'v$ver (${apkInfo.versionCode})',
+                    );
+                  }
+                  subtitleParts.add('APK');
+                } else if (ios != null) {
+                  final bundle = ios.bundleIdentifier.value;
+                  if (bundle != null && bundle.isNotEmpty) {
+                    subtitleParts.add(bundle);
+                  }
+                  final ver = ios.shortVersion.value;
+                  if (ver != null && ver.isNotEmpty) {
+                    subtitleParts
+                        .add('v$ver (${ios.buildNumber.value ?? '-'})');
+                  }
+                  subtitleParts.add('IPA');
                 }
-                subtitleParts.add('APK');
-              } else if (ios != null) {
-                final bundle = ios.bundleIdentifier.value;
-                if (bundle != null && bundle.isNotEmpty) {
-                  subtitleParts.add(bundle);
+                if (fileState.fileSize != null) {
+                  subtitleParts.add(formatFileSize(fileState.fileSize));
                 }
-                final ver = ios.shortVersion.value;
-                if (ver != null && ver.isNotEmpty) {
-                  subtitleParts.add('v$ver (${ios.buildNumber.value ?? '-'})');
-                }
-                subtitleParts.add('IPA');
-              }
-              if (fileState.fileSize != null) {
-                subtitleParts.add(formatFileSize(fileState.fileSize));
-              }
-              return PageHeader(
-                kicker: fileState.platform == PackagePlatform.ios
-                    ? t.analysis_aside.kicker_ios
-                    : t.analysis_aside.kicker_android,
-                title: (appName != null && appName.isNotEmpty)
-                    ? appName
-                    : t.nav.analysis,
-                subtitle: subtitleParts.isEmpty
-                    ? t.home.subtitle
-                    : subtitleParts.join(' · '),
-                actions: ref.watch(pageActionsProvider),
-              );
-            },
-          ),
-        ),
-        Expanded(
-          child: DropTarget(
-            // 只有当前可见时才接收拖放。三个页面同时活在 `IndexedStack` 里、
-            // 布局尺寸完全重叠，而拖放事件是全局扇出的 —— 不关掉这一层，
-            // 在概览页拖一个文件会**同时**触发本页的 `openApk` 和概览页发出的
-            // `pendingOpenRequest`，同一个文件被解析两遍。
-            enable: Visibility.of(context),
-            onDragDone: (details) {
-              // 只处理第一个文件
-              if (details.files.isNotEmpty) {
-                final file = details.files.first;
-                // 判定抽到 `isSupportedPackagePath` —— 原先这串 `endsWith` 埋在
-                // 这个闭包里，只能靠真的拖一个文件进去才碰得到。
-                if (isSupportedPackagePath(file.path)) {
-                  openApk(file.path);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(t.open.invalid_file_type),
-                    ),
-                  );
-                }
-              }
-            },
-            child: _buildAnalysisContent(
-              status: pageStatus,
-              tabs: tabContent,
-              fileState: fileState,
-              isParsing: isParsing,
-              parseStageLabel: parseStageLabel,
-              failureMessage: _failureMessage,
+                return PageHeader(
+                  kicker: fileState.platform == PackagePlatform.ios
+                      ? t.analysis_aside.kicker_ios
+                      : t.analysis_aside.kicker_android,
+                  title: (appName != null && appName.isNotEmpty)
+                      ? appName
+                      : t.nav.analysis,
+                  subtitle: subtitleParts.isEmpty
+                      ? t.home.subtitle
+                      : subtitleParts.join(' · '),
+                  actions: ref.watch(pageActionsProvider),
+                );
+              },
             ),
           ),
-        ),
-      ],
+          Expanded(
+            child: DropTarget(
+              // 只有当前可见时才接收拖放。三个页面同时活在 `IndexedStack` 里、
+              // 布局尺寸完全重叠，而拖放事件是全局扇出的 —— 不关掉这一层，
+              // 在概览页拖一个文件会**同时**触发本页的 `openApk` 和概览页发出的
+              // `pendingOpenRequest`，同一个文件被解析两遍。
+              enable: Visibility.of(context),
+              onDragDone: (details) {
+                // 只处理第一个文件
+                if (details.files.isNotEmpty) {
+                  final file = details.files.first;
+                  // 判定抽到 `isSupportedPackagePath` —— 原先这串 `endsWith` 埋在
+                  // 这个闭包里，只能靠真的拖一个文件进去才碰得到。
+                  if (isSupportedPackagePath(file.path)) {
+                    openApk(file.path);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(t.open.invalid_file_type),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: _buildAnalysisContent(
+                status: pageStatus,
+                tabs: tabContent,
+                fileState: fileState,
+                isParsing: isParsing,
+                parseStageLabel: parseStageLabel,
+                failureMessage: _failureMessage,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -4071,14 +4077,22 @@ class _FactsGrid extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          cell.$1,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            letterSpacing: 0.4,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                cell.$1,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ),
+                            if (cell.$2.isNotEmpty && cell.$2 != '-')
+                              CopyIconButton(text: cell.$2, iconSize: 12),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Text(

@@ -1,4 +1,5 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/ios_icon_preview.dart';
 import 'package:apk_info_tool/widgets/arch_badge.dart';
 import 'package:apk_info_tool/widgets/package_icon_metrics.dart';
@@ -155,14 +156,23 @@ class IosHeroCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       // 应用名
-                      Text(
-                        appName.isNotEmpty ? appName : '-',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              appName.isNotEmpty ? appName : '-',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (appName.isNotEmpty)
+                            CopyIconButton(text: appName, iconSize: 14),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       // Bundle ID（等宽字体）
@@ -197,16 +207,28 @@ class IosHeroCard extends StatelessWidget {
                               ),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
-                              version.isNotEmpty
-                                  ? (buildNumber.isNotEmpty
-                                      ? 'v$version ($buildNumber)'
-                                      : 'v$version')
-                                  : '-',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  version.isNotEmpty
+                                      ? (buildNumber.isNotEmpty
+                                          ? 'v$version ($buildNumber)'
+                                          : 'v$version')
+                                      : '-',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (version.isNotEmpty)
+                                  CopyIconButton(
+                                    text: buildNumber.isNotEmpty
+                                        ? '$version ($buildNumber)'
+                                        : version,
+                                    iconSize: 12,
+                                  ),
+                              ],
                             ),
                           ),
                           if (architectureLabel != null)
@@ -295,7 +317,10 @@ class IosInfoCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            if (trailing != null)
+              trailing!
+            else if (value.isNotEmpty && value != '-')
+              CopyIconButton(text: value, iconSize: 14),
           ],
         ),
       ),

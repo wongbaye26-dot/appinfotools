@@ -1,5 +1,6 @@
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 静态网络线索卡：域名 / IPv4 / IPv6 / URL / WebSocket。
@@ -171,19 +172,36 @@ class _NetworkCluesDialog extends StatelessWidget {
             ),
             Expanded(
               flex: 5,
-              child: SelectableText(
-                clue.value,
-                style: theme.textTheme.bodySmall,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      clue.value,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  CopyIconButton(text: clue.value, iconSize: 12),
+                ],
               ),
             ),
             Expanded(
               flex: 3,
-              child: SelectableText(
-                clue.sourcePath ?? '—',
-                maxLines: 2,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontFamily: 'monospace',
-                ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      clue.sourcePath ?? '—',
+                      maxLines: 2,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                  if (clue.sourcePath != null)
+                    CopyIconButton(text: clue.sourcePath!, iconSize: 12),
+                ],
               ),
             ),
           ],
@@ -206,9 +224,17 @@ class _NetworkCluesDialog extends StatelessWidget {
             ),
             Expanded(
               flex: 5,
-              child: SelectableText(
-                clue.value,
-                style: theme.textTheme.bodySmall,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      clue.value,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  CopyIconButton(text: clue.value, iconSize: 12),
+                ],
               ),
             ),
             Expanded(
@@ -223,12 +249,20 @@ class _NetworkCluesDialog extends StatelessWidget {
                     ),
                   ),
                   if (clue.sourcePath != null)
-                    SelectableText(
-                      clue.sourcePath!,
-                      maxLines: 2,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontFamily: 'monospace',
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: SelectableText(
+                            clue.sourcePath!,
+                            maxLines: 2,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ),
+                        CopyIconButton(text: clue.sourcePath!, iconSize: 12),
+                      ],
                     ),
                   Text(
                     clue.sourceSnippet,

@@ -3,6 +3,7 @@ import 'package:apk_parser/apk_parser.dart'
 import 'package:material_ui/material_ui.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 
 /// Android 组件（activity / service / receiver / provider）列表。
 ///
@@ -324,13 +325,22 @@ class _ComponentRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(
-            component.name ?? t.apk_info.component_unnamed,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontFamily: 'monospace',
-              fontSize: 12,
-              color: scheme.onSurface,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: SelectableText(
+                  component.name ?? t.apk_info.component_unnamed,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              if (component.name != null)
+                CopyIconButton(text: component.name!, iconSize: 13),
+            ],
           ),
           if (chips.isNotEmpty) ...[
             const SizedBox(height: 6),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/ios_dynamic_library_catalog.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 
 /// iOS 动态库识别：主可执行文件的 `LC_LOAD_DYLIB` 依赖。
 ///
@@ -224,13 +225,21 @@ class _DylibRow extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                SelectableText(
-                  lib.path,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        lib.path,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    CopyIconButton(text: lib.path, iconSize: 12),
+                  ],
                 ),
                 if (known) ...[
                   const SizedBox(height: 4),

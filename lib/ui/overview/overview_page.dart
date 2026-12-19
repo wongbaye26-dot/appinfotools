@@ -23,6 +23,7 @@ import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:apk_info_tool/utils/package_file_type.dart';
 import 'package:apk_info_tool/utils/recent_files.dart';
 import 'package:apk_info_tool/widgets/batch_rename_dialog.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/export_report_dialog.dart';
 import 'package:apk_info_tool/widgets/ios_icon_preview.dart';
 import 'package:apk_info_tool/widgets/manifest_partial_banner.dart';
@@ -244,7 +245,10 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
     // 能走到这里说明整棵子树已经构造完成；之后的崩溃发生在布局/绘制。
     RunTrace.markOnce(
         'overview.build.done ${traceSize.width.round()}x${traceSize.height.round()}');
-    return page;
+    // 整页文本可选：卡片、统计、日志里每一段文字都能单独拖选 / 右键复制，
+    // 不依赖每处都挂复制按钮（新增字段时不会再漏掉「能复制」这件事）。
+    // 关键字段另外还有一键复制按钮（见 `_MetaTable` / `_MetaPair` 等）。
+    return SelectionArea(child: page);
   }
 
   List<Widget> _headerActions(FileState fileState, bool compact) => [
@@ -551,15 +555,21 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    rows[i].$2,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontFamily: 'monospace',
-                      fontFamilyFallback: const ['Menlo', 'Courier'],
-                      fontSize: 10,
-                      color: scheme.onSurface,
+                  Flexible(
+                    child: Text(
+                      rows[i].$2,
+                      textAlign: TextAlign.right,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFamily: 'monospace',
+                        fontFamilyFallback: const ['Menlo', 'Courier'],
+                        fontSize: 10,
+                        color: scheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  CopyIconButton(text: rows[i].$2, iconSize: 12),
                 ],
               ),
             ),
@@ -821,12 +831,17 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
       return size == 0 ? '—' : formatFileSize(size);
     }
 
+    final size = sizeText();
     return SizedBox(
       width: 132,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          _MetaPair(label: t.overview.field_file, value: sizeText()),
+          _MetaPair(
+            label: t.overview.field_file,
+            value: size,
+            copyText: _copyableValue(size),
+          ),
           const SizedBox(height: 8),
           if (sha != null)
             _MetaPair(
@@ -835,6 +850,7 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
               mono: true,
               maxLines: 2,
               textAlign: TextAlign.right,
+              copyText: sha,
             )
           else if (fileState.isComputingHash)
             _MetaPair(
@@ -1433,14 +1449,22 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
                 for (final line in lines)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      line,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontFamily: 'monospace',
-                        fontFamilyFallback: const ['Menlo', 'Courier'],
-                        color: scheme.onSurfaceVariant,
-                        height: 1.5,
-                      ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontFamily: 'monospace',
+                              fontFamilyFallback: const ['Menlo', 'Courier'],
+                              color: scheme.onSurfaceVariant,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                        CopyIconButton(text: line, iconSize: 12),
+                      ],
                     ),
                   ),
                 if (lines.isEmpty)
@@ -2224,35 +2248,45 @@ class _MetaTable extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    Widget cell((String, String) data) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                data.$1.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontFamily: 'monospace',
-                  fontFamilyFallback: const ['Menlo', 'Courier'],
-                  fontSize: 9,
-                  letterSpacing: 0.9,
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+    Widget cell((String, String) data) {
+      final copy = _copyableValue(data.$2);
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    data.$1.toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontFamily: 'monospace',
+                      fontFamilyFallback: const ['Menlo', 'Courier'],
+                      fontSize: 9,
+                      letterSpacing: 0.9,
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                if (copy.isNotEmpty) CopyIconButton(text: copy, iconSize: 12),
+              ],
+            ),
+            const SizedBox(height: 3),
+            SelectableText(
+              data.$2,
+              maxLines: 1,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 3),
-              SelectableText(
-                data.$2,
-                maxLines: 1,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        );
+            ),
+          ],
+        ),
+      );
+    }
 
     final rows = <Widget>[];
     for (var i = 0; i < cells.length; i += 3) {
@@ -2303,35 +2337,51 @@ class _MetaPair extends StatelessWidget {
   final int maxLines;
   final TextAlign textAlign;
 
+  /// 复制按钮写入剪贴板的文本；为空时不渲染按钮（`—` / 「计算中」这类占位
+  /// 不该被当成可复制的事实）。
+  final String copyText;
+
   const _MetaPair({
     required this.label,
     required this.value,
     this.mono = false,
     this.maxLines = 1,
     this.textAlign = TextAlign.left,
+    this.copyText = '',
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final right = textAlign == TextAlign.right;
     return Column(
-      crossAxisAlignment: textAlign == TextAlign.right
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
+      crossAxisAlignment:
+          right ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
-        Text(
-          label.toUpperCase(),
-          textAlign: textAlign,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontFamily: 'monospace',
-            fontFamilyFallback: const ['Menlo', 'Courier'],
-            fontSize: 8.5,
-            letterSpacing: 0.8,
-            color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment:
+              right ? MainAxisAlignment.end : MainAxisAlignment.start,
+          children: [
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                textAlign: textAlign,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontFamily: 'monospace',
+                  fontFamilyFallback: const ['Menlo', 'Courier'],
+                  fontSize: 8.5,
+                  letterSpacing: 0.8,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (copyText.isNotEmpty)
+              CopyIconButton(text: copyText, iconSize: 12),
+          ],
         ),
         const SizedBox(height: 2),
         Text(
@@ -2425,6 +2475,11 @@ class _RecentRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            CopyIconButton(
+              text: entry.path,
+              tooltip: t.home.copy_file_path,
+              iconSize: 13,
+            ),
           ],
         ),
       ),
@@ -2493,6 +2548,10 @@ class _HeaderActionButton extends StatelessWidget {
     );
   }
 }
+
+/// 占位符（`—`、空串）不当作可复制内容：复制一个横杠没有意义。
+String _copyableValue(String value) =>
+    value.isEmpty || value == '—' ? '' : value;
 
 String _relativeTime(DateTime at, Translations t) {
   final diff = DateTime.now().difference(at);

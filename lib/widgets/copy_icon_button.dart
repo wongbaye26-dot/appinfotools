@@ -53,6 +53,12 @@ class CopyIconButton extends StatelessWidget {
         visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.only(left: 4),
         constraints: const BoxConstraints(),
+        // M3 的 IconButton 默认 tapTargetSize=padded 会把 48px 的点击热区
+        // 算进布局，塞进列表行里每行凭空高出三四十像素（证据行因此把弹层
+        // 第 6 条挤出视口）。这里显式收紧，热区仍由父级行保证。
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         splashRadius: iconSize,
         icon: Icon(
           Icons.content_copy,

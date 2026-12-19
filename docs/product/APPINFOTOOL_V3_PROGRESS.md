@@ -205,13 +205,13 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-18 凌晨，`main @ 48f27ca`）
+## 最新全量门禁（2026-12-19，`main @ c546da9` + 复制改动）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 721 files, 0 changed
-flutter test                                     # 2223 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3231 / 28）
+flutter test                                     # 2228 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3236 / 28）
 i18n 六语言                                       # 各 2260 键
 ```
 
@@ -234,3 +234,4 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-18 | 文档：记录 3.1.0-rc.18 发布与标签信息 | `3488e3d` |
 | 2026-12-18 | 修复漏洞库历史回滚测试竞态（等 SnackBar 出现再断言）；CI 根测试失败写进注解 | `4c73cad` |
 | 2026-12-18 | `v3.1.0-rc.18` 标签移到 `4c73cad` 重推；标签 run #413 成功，GitHub Release 已创建（Pre-release，5 个资产） | `4c73cad` |
+| 2026-12-19 | 概览、分析页所有内容可单独复制（整页 `SelectionArea` + 关键字段一键复制按钮）；收紧 `CopyIconButton` 点击热区 | 待提交 |

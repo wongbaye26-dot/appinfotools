@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/widgets/arch_badge.dart';
+import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:apk_info_tool/widgets/package_icon_metrics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -158,14 +159,23 @@ class AndroidHeroCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       // 应用名
-                      Text(
-                        appName.isNotEmpty ? appName : '-',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              appName.isNotEmpty ? appName : '-',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (appName.isNotEmpty)
+                            CopyIconButton(text: appName, iconSize: 14),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       // 包名（等宽字体）
@@ -200,16 +210,28 @@ class AndroidHeroCard extends StatelessWidget {
                               ),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
-                              versionName.isNotEmpty
-                                  ? (versionCode.isNotEmpty
-                                      ? 'v$versionName ($versionCode)'
-                                      : 'v$versionName')
-                                  : '-',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  versionName.isNotEmpty
+                                      ? (versionCode.isNotEmpty
+                                          ? 'v$versionName ($versionCode)'
+                                          : 'v$versionName')
+                                      : '-',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (versionName.isNotEmpty)
+                                  CopyIconButton(
+                                    text: versionCode.isNotEmpty
+                                        ? '$versionName ($versionCode)'
+                                        : versionName,
+                                    iconSize: 12,
+                                  ),
+                              ],
                             ),
                           ),
                           if (architectureLabel != null)
