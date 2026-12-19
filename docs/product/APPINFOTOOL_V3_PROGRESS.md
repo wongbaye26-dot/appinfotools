@@ -236,4 +236,4 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-18 | `v3.1.0-rc.18` 标签移到 `4c73cad` 重推；标签 run #413 成功，GitHub Release 已创建（Pre-release，5 个资产） | `4c73cad` |
 | 2026-12-19 | 概览、分析页所有内容可单独复制（整页 `SelectionArea` + 关键字段一键复制按钮）；收紧 `CopyIconButton` 点击热区 | `56ccb9c` |
 | 2026-12-19 | 发布 `3.1.0-rc.19`（CHANGELOG 归档 + 版本号/README 同步） | `194fe4f` |
-| 2026-12-19 | 文档：记录 3.1.0-rc.19 发布与标签信息；标签 run #417 成功，GitHub Release 已创建（Pre-release，5 个资产） | 待提交 |
+| 2026-12-19 | 文档：记录 3.1.0-rc.19 发布与标签信息；标签 run #417 成功，GitHub Release 已创建（Pre-release，5 个资产） | `9da08ef` |
