@@ -1,7 +1,13 @@
 targets:
   $default:
     builders:
+      # slang 4.18+ 默认构建器改走 build_runner 的 asset writer，与 build_runner
+      # 2.16 组合会报 `Asset already exists`（且 post-process 不落盘）。
+      # 按官方建议改用 legacy 构建器：直接写文件到 lib/gen。
       slang_build_runner:
+        enabled: false
+      slang_build_runner:legacy:
+        enabled: true
         options:
           base_locale: en
           fallback_strategy: base_locale
