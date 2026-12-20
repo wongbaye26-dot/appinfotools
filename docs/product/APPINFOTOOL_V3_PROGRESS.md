@@ -70,7 +70,7 @@ flutter test test/analysis_run_test.dart            # 12 passed
 | --- | --- | --- | --- |
 | 3.1 | Android SDK → `Component` 映射（复用 LibChecker/LibraryReport） | ✅ | `lib/utils/component_catalog.dart`：`ruleMatch` + `confidence.low` + 规则证据；组件 id 稳定 |
 | 3.2 | iOS framework 身份识别（bundle id / 版本，可证实才填） | ✅ | 解析期记录 `IosNestedBinary.bundleIdentifier/shortVersion` → `IosComponentCatalog` |
-| 3.3 | `PrivacySignal` 与 SDK↔权限↔API↔网络关系 | 🟡 | `PrivacyInventory` 聚合权限风险 + SDK + iOS 用途声明；不做因果归因（设计边界） |
+| 3.3 | `PrivacySignal` 与 SDK↔权限↔API↔网络关系 | ✅ | `PrivacyInventory` 聚合权限风险 + SDK + iOS 用途声明；**有意边界**：只做同视图聚合，不做因果归因 |
 | 3.4 | SBOM 生成器（CycloneDX 先行） | ✅ | `lib/utils/sbom_builder.dart` + 导出对话框新增 SBOM 格式；3 条单测 |
 | 3.5 | SPDX 输出 | ✅ | `lib/utils/spdx_builder.dart`（SPDX 2.3 JSON），与 CycloneDX 共用 Component |
 | 3.6 | Schema 校验测试 | ✅ | `test/sbom_builder_test.dart`、`test/spdx_builder_test.dart` 结构断言；未接官方 schema 校验器（离线、无新依赖） |
@@ -120,7 +120,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 5.2b | iOS 调用关系（Mach-O 直接调用 + 敏感导入） | ✅ | `packages/ipa_parser/lib/src/security/ios_call_graph.dart`：扫 `__TEXT,__text` 的 ARM64 `BL` / `B`，用 `LC_FUNCTION_STARTS` 建函数表；目标越界记未解析、超预算标记截断；`ios_sensitive_api_catalog.dart` 17 条导入符号规则；`IosCallGraphPanel` 接入 iOS「调用关系」Tab。限制：ObjC 消息派发 / Swift witness table 静态不可见；真实 IPA 样本未跑（无可用分发包），仅合成指令单测 + 面板 widget 测试 |
 | 6.1 | 组件身份 → PURL → OSV 导入 | ✅ | |
 | 6.2 | 版本范围比较 + 匹配置信度 | ✅ | |
-| 6.3 | 本地库版本化 / 更新 / 回滚 | 🟡 | |
+| 6.3 | 本地库版本化 / 更新 / 回滚 | ✅ | 已由 6.9 覆盖：版本快照 `versions/<id>.json` + `osv.versions.json`，最多保留 5 版，设置页历史版本可回滚 |
 | 7.1 | Profile Schema + 预设 Profile | ✅ | |
 | 7.2 | 规则 Registry + 声明式匹配器（正则安全） | ✅ | |
 | 7.3 | Rule Pack 导入/导出/校验 + UI | ✅ | |
@@ -139,8 +139,8 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | |
-| 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,229 条 + 9 子包 1,008 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
 | 9.5 | 性能 A/B（2.11.x vs 3.0） | ⬜ | |
@@ -205,13 +205,13 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-19，`main @ c546da9` + 复制改动）
+## 最新全量门禁（2026-12-20，依赖升级后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 721 files, 0 changed
-flutter test                                     # 2228 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3236 / 28）
+flutter test                                     # 2229 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3237 / 28）
 i18n 六语言                                       # 各 2260 键
 ```
 
@@ -237,3 +237,5 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-19 | 概览、分析页所有内容可单独复制（整页 `SelectionArea` + 关键字段一键复制按钮）；收紧 `CopyIconButton` 点击热区 | `56ccb9c` |
 | 2026-12-19 | 发布 `3.1.0-rc.19`（CHANGELOG 归档 + 版本号/README 同步） | `194fe4f` |
 | 2026-12-19 | 文档：记录 3.1.0-rc.19 发布与标签信息；标签 run #417 成功，GitHub Release 已创建（Pre-release，5 个资产） | `9da08ef` |
+| 2026-12-20 | 概览页引擎表改读真实版本 / 基线库条数 / 报告 schema 版本；进度表状态清理 | 待提交 |
+| 2026-12-20 | 约束内升级直接依赖（crypto / material_ui / slang 4.19 等）；`build.yaml` 切 slang legacy 构建器 | 待提交 |

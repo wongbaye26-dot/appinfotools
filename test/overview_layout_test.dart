@@ -7,6 +7,7 @@
 // 3. 有文件时 Hero + POSTURE + 四张证据卡 + 最近分析 + 会话日志都在；
 // 4. 「没读到」渲染成 `—`，不渲染成 0（0 会被读成「一个都没有」）。
 
+import 'package:analysis_model/analysis_model.dart' show ReportSchema;
 import 'package:apk_info_tool/apkparser/apk_info.dart';
 import 'package:apk_parser/apk_parser.dart'
     show AndroidComponent, ComponentType;
@@ -148,6 +149,19 @@ void main() {
       expect(text, contains(t.overview.pipeline));
       expect(text, contains(t.overview.pipeline_drop));
       expect(text, contains(t.overview.no_recent_files));
+    });
+
+    testWidgets('引擎表读真实基线条数，报告格式跟随当前 schema 版本', (tester) async {
+      await _pump(tester, _defaultWindow, state: const FileState());
+      // 基线库与版本号都是异步加载的。
+      await tester.pumpAndSettle();
+
+      final text = _visibleText(tester);
+      expect(text, contains('schema v${ReportSchema.version}'));
+      expect(text, isNot(contains('schema v9')), reason: '不能写死旧 schema 版本');
+      expect(text, contains('2 ANDROID / 0 IOS'),
+          reason: '基线条数应来自 assets/baseline 的实际条目');
+      expect(text, isNot(contains('2.10.6')), reason: '版本号不应有写死的旧默认值');
     });
   });
 

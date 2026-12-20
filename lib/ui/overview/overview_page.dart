@@ -19,6 +19,7 @@ import 'package:apk_info_tool/utils/detail_renderer.dart';
 import 'package:apk_info_tool/utils/format.dart';
 import 'package:apk_info_tool/utils/ios_icon_decoder.dart';
 import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool/utils/official_baseline_store.dart';
 import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:apk_info_tool/utils/package_file_type.dart';
 import 'package:apk_info_tool/utils/recent_files.dart';
@@ -63,7 +64,14 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
   bool _dragging = false;
 
   /// 应用版本：设置页也显示，这里只用于引擎表。
-  String _appVersion = '2.10.6';
+  ///
+  /// 读不到之前保持 `null`（界面只显示引擎名），**不要写死一个旧版本号** ——
+  /// 那样插件失败或首帧会短暂显示与当前包不符的版本。
+  String? _appVersion;
+
+  /// 官方基线库的条目数（Android / iOS）；加载失败或未加载完时为 `null`，
+  /// 引擎表显示 `—` 而不是写死的数字。
+  (int, int)? _baselineCounts;
 
   @override
   void initState() {
@@ -71,6 +79,15 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
     PackageInfo.fromPlatform().then((info) {
       if (!mounted) return;
       setState(() => _appVersion = info.version);
+    }).catchError((Object _) {});
+    OfficialBaselineStore.load().then((db) {
+      if (!mounted || db == null) return;
+      final android = db.entries
+          .where((e) => e.platform == SecurityPlatform.android)
+          .length;
+      final ios =
+          db.entries.where((e) => e.platform == SecurityPlatform.ios).length;
+      setState(() => _baselineCounts = (android, ios));
     }).catchError((Object _) {});
   }
 
@@ -523,11 +540,18 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
   Widget _buildEngineTable(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final version = _appVersion;
+    final engine = version == null || version.isEmpty
+        ? t.overview.engine_builtin
+        : '$version · ${t.overview.engine_builtin}';
+    final counts = _baselineCounts;
+    final baseline =
+        counts == null ? '—' : '${counts.$1} ANDROID / ${counts.$2} IOS';
     final rows = <(String, String)>[
-      (t.overview.engine, '$_appVersion · ${t.overview.engine_builtin}'),
+      (t.overview.engine, engine),
       (t.overview.mode, t.overview.mode_static),
       (t.overview.network, t.overview.network_off),
-      (t.overview.baseline, '2 ANDROID / 0 IOS'),
+      (t.overview.baseline, baseline),
     ];
 
     return Container(
@@ -618,7 +642,7 @@ class _OverviewPageState extends ConsumerState<OverviewPage> {
         icon: Icons.description_outlined,
         value: 'JSON',
         label: t.overview.stat_report_format,
-        hint: 'schema v9 · Markdown / JSON',
+        hint: 'schema v${ReportSchema.version} · Markdown / JSON',
       ),
     ];
     return _StatRow(cards: cards, compact: compact);
