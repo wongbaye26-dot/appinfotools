@@ -237,5 +237,5 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-19 | 概览、分析页所有内容可单独复制（整页 `SelectionArea` + 关键字段一键复制按钮）；收紧 `CopyIconButton` 点击热区 | `56ccb9c` |
 | 2026-12-19 | 发布 `3.1.0-rc.19`（CHANGELOG 归档 + 版本号/README 同步） | `194fe4f` |
 | 2026-12-19 | 文档：记录 3.1.0-rc.19 发布与标签信息；标签 run #417 成功，GitHub Release 已创建（Pre-release，5 个资产） | `9da08ef` |
-| 2026-12-20 | 概览页引擎表改读真实版本 / 基线库条数 / 报告 schema 版本；进度表状态清理 | 待提交 |
-| 2026-12-20 | 约束内升级直接依赖（crypto / material_ui / slang 4.19 等）；`build.yaml` 切 slang legacy 构建器 | 待提交 |
+| 2026-12-20 | 概览页引擎表改读真实版本 / 基线库条数 / 报告 schema 版本；进度表状态清理 | `bede88f` |
+| 2026-12-20 | 约束内升级直接依赖（crypto / material_ui / slang 4.19 等）；`build.yaml` 切 slang legacy 构建器 | `929e441` |
