@@ -9,7 +9,10 @@
   启动时自动读回，不再每次重启重输；不写 SharedPreferences、日志与报告。
   钥匙串不可用（无 keyring / 权限被拒）时自动降级为仅本次运行有效，并在设置页
   提示。Linux 构建新增 `libsecret-1-dev` 依赖。同时修复设置页两列网格下
-  AI 区按钮行溢出。
+  AI 区按钮行溢出。Linux 上启动时先探测会话总线的 `org.freedesktop.secrets`
+  是否有 owner，没有则不调用插件（避免 `flutter_secure_storage_linux 3.0.3`
+  在无 keyring 环境抛出未捕获的 `LibsecretError` 终止进程），直接按
+  「仅本次运行有效」降级。
 
 ## 3.1.0-rc.19 — 2026-12-19
 

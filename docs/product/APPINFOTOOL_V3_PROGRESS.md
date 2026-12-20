@@ -187,7 +187,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 10.7 内置 Skills | ✅ | 7 个，CI 校验 S01–S10 |
 | 10.8 批量分析页 | ✅ | `lib/pages/batch_page.dart` + `lib/utils/batch_analysis.dart`；导出 CSV / JSON / HTML；`securityUnavailable` 不折算成 0 条发现；**同源聚类** `clusterBatchSummaries`（同签名证书 / 同包名并查集，同包名不同签名标 `mixedSigners`），页面可切换分组视图，导出带组号 |
 | 10.9 CLI 门禁 `--fail-on` / `--baseline` | ✅ | `packages/app_analysis/lib/src/gate_cli.dart`（9 passed）；退出码 1 / 2 / 3 实测生效 |
-| 10.10 Key 进系统钥匙串 | ✅ | `flutter_secure_storage` 10.3.4 + `lib/utils/ai_credential_backend.dart`：macOS 登录钥匙串（`usesDataProtectionKeychain: false`）/ Windows Credential Manager / Linux libsecret；启动 `load()` 读回、`put/clear` 写穿，不可用时降级仅内存并在设置页提示；`ai_provider_settings_test.dart` +3、`ai_key_settings_test.dart` +2；设置页 AI 区按钮行改 `Wrap` 修两列网格溢出 |
+| 10.10 Key 进系统钥匙串 | ✅ | `flutter_secure_storage` 10.3.4 + `lib/utils/ai_credential_backend.dart`：macOS 登录钥匙串（`usesDataProtectionKeychain: false`）/ Windows Credential Manager / Linux libsecret；启动 `load()` 读回、`put/clear` 写穿，不可用时降级仅内存并在设置页提示；Linux 启动先探测会话总线 `org.freedesktop.secrets` 是否有 owner，没有则不调用插件（避免 `flutter_secure_storage_linux 3.0.3` 在无 keyring 环境抛未捕获 `LibsecretError` 终止进程）；`ai_provider_settings_test.dart` +3、`ai_key_settings_test.dart` +2、`ai_credential_backend_test.dart` +5；设置页 AI 区按钮行改 `Wrap` 修两列网格溢出 |
 | 10.11 真实模型端到端 | ❌ | 无真实 Key 成功 / 失败 / 拒绝样本留档 |
 
 阶段 10 命令证据（2026-12-17，`main @ f79b3ea`）：
@@ -209,9 +209,9 @@ flutter test                                     # 2181 passed / 25 skipped
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 723 files, 0 changed
-flutter test                                     # 2234 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3242 / 28）
+dart format --output=none --set-exit-if-changed  # 724 files, 0 changed
+flutter test                                     # 2239 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3247 / 28）
 i18n 六语言                                       # 各 2261 键
 ```
 
