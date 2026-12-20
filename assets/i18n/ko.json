@@ -587,7 +587,10 @@
     "bitmap_label": "{format} ({dpi})",
     "vector_label": "XML 벡터 ({dpi})",
     "loading": "로딩 중...",
-    "error_svg_conversion": "SVG 변환 실패"
+    "error_svg_conversion": "SVG 변환 실패",
+    "catalog_title": "아이콘 목록",
+    "catalog_hint": "항목을 클릭하면 표시 아이콘을 전환합니다. 경로는 패키지 내부 항목입니다",
+    "catalog_empty": "아이콘 후보를 찾을 수 없습니다"
   },
   "rename": {
     "rename_file": "파일 이름 바꾸기",

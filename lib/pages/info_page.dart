@@ -60,6 +60,7 @@ import 'package:apk_info_tool/widgets/secret_scan_panel.dart';
 import 'package:apk_info_tool/widgets/security_notice_banner.dart';
 import 'package:apk_info_tool/widgets/android_detail_widgets.dart';
 import 'package:apk_info_tool/widgets/android_components_panel.dart';
+import 'package:apk_info_tool/widgets/android_icon_catalog.dart';
 import 'package:apk_info_tool/widgets/android_libraries_panel.dart';
 import 'package:apk_info_tool/widgets/android_manifest_extras.dart';
 import 'package:apk_info_tool/widgets/android_permissions_panel.dart';
@@ -2982,6 +2983,15 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                     .join('\n'),
           ),
         ]),
+      // 图标目录：列出包内全部图标候选（目录 + 文件名、格式、DPI）。
+      // 此前 Android 侧候选只藏在 Hero 图标的右键菜单里，界面上看不到图标
+      // 来自哪些目录；与 iOS 侧的「图标」卡片对位，且点击即可切换图标。
+      if (apkInfo != null)
+        AndroidIconCatalog(
+          candidates: apkInfo.iconCandidates,
+          selectedIndex: ref.watch(selectedIconIndexProvider),
+          onSelect: (index) => _switchIcon(apkInfo, index),
+        ),
       // 证书摘要（对齐 reference 概览的「证书信息」卡）：详情仍在签名 Tab。
       if (apkInfo != null &&
           fileState.signature != null &&

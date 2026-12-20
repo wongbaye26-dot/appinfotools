@@ -209,10 +209,10 @@ flutter test                                     # 2181 passed / 25 skipped
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 724 files, 0 changed
-flutter test                                     # 2239 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3247 / 28）
-i18n 六语言                                       # 各 2261 键
+dart format --output=none --set-exit-if-changed  # 726 files, 0 changed
+flutter test                                     # 2242 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3250 / 28）
+i18n 六语言                                       # 各 2264 键
 ```
 
 ## 变更记录
@@ -242,3 +242,4 @@ i18n 六语言                                       # 各 2261 键
 | 2026-12-20 | macOS 性能基线（9.5 部分）：9.6 MB 样本 getApkInfo 1617–1708 ms / 解析端到端 621 ms；v2.11.0 A/B 因依赖解析失败未跑 | `3ee0a4b` |
 | 2026-12-20 | API Key 进系统钥匙串（flutter_secure_storage，10.10 ✅）；设置页 AI 区按钮行修溢出 | `68b3896` |
 | 2026-12-20 | 修复 Linux 无 keyring 启动崩溃：钥匙串后端先探测 org.freedesktop.secrets，不可用时不调用插件（降级仅内存） | `2f0e9b6` |
+| 2026-12-20 | Android 详情页新增「图标目录」卡片（候选路径 / 格式 / DPI，点击切换、可复制） | `待提交` |

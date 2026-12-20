@@ -587,7 +587,10 @@
     "bitmap_label": "{format} ({dpi})",
     "vector_label": "XML 向量圖 ({dpi})",
     "loading": "載入中...",
-    "error_svg_conversion": "SVG 轉換失敗"
+    "error_svg_conversion": "SVG 轉換失敗",
+    "catalog_title": "圖示目錄",
+    "catalog_hint": "點擊項目可切換目前顯示的圖示；路徑為封裝內的項目目錄",
+    "catalog_empty": "找不到圖示候選資源"
   },
   "rename": {
     "rename_file": "重新命名檔案",

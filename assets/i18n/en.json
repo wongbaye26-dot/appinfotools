@@ -587,7 +587,10 @@
     "bitmap_label": "{format} ({dpi})",
     "vector_label": "XML Vector ({dpi})",
     "loading": "Loading...",
-    "error_svg_conversion": "SVG conversion failed"
+    "error_svg_conversion": "SVG conversion failed",
+    "catalog_title": "Icon Catalog",
+    "catalog_hint": "Click an entry to switch the displayed icon; paths are entries inside the package",
+    "catalog_empty": "No icon candidates found"
   },
   "rename": {
     "rename_file": "Rename File",

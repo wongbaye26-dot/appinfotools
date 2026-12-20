@@ -587,7 +587,10 @@
     "bitmap_label": "{format} ({dpi})",
     "vector_label": "XML 矢量图 ({dpi})",
     "loading": "加载中...",
-    "error_svg_conversion": "SVG 转换失败"
+    "error_svg_conversion": "SVG 转换失败",
+    "catalog_title": "图标目录",
+    "catalog_hint": "点击条目可切换当前显示的图标；路径为安装包内的条目目录",
+    "catalog_empty": "未找到图标候选资源"
   },
   "rename": {
     "rename_file": "重命名文件",

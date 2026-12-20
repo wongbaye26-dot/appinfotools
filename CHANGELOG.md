@@ -13,6 +13,11 @@
   是否有 owner，没有则不调用插件（避免 `flutter_secure_storage_linux 3.0.3`
   在无 keyring 环境抛出未捕获的 `LibsecretError` 终止进程），直接按
   「仅本次运行有效」降级。
+- **Android 详情页新增「图标目录」卡片**：列出安装包内的全部图标候选
+  （如 `res/mipmap-xxxhdpi-v4/ic_launcher.png` 的完整路径、格式与 DPI），
+  点击条目切换当前显示的图标，路径可一键复制；此前 Android 侧的候选只藏在
+  Hero 图标的右键菜单里，与 iOS 的「图标」卡片不对位。六语言新增
+  `icon.catalog_title` / `catalog_hint` / `catalog_empty`。
 
 ## 3.1.0-rc.19 — 2026-12-19
 
