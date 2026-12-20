@@ -240,4 +240,4 @@ i18n 六语言                                       # 各 2261 键
 | 2026-12-20 | 概览页引擎表改读真实版本 / 基线库条数 / 报告 schema 版本；进度表状态清理 | `bede88f` |
 | 2026-12-20 | 约束内升级直接依赖（crypto / material_ui / slang 4.19 等）；`build.yaml` 切 slang legacy 构建器 | `929e441` |
 | 2026-12-20 | macOS 性能基线（9.5 部分）：9.6 MB 样本 getApkInfo 1617–1708 ms / 解析端到端 621 ms；v2.11.0 A/B 因依赖解析失败未跑 | `3ee0a4b` |
-| 2026-12-20 | API Key 进系统钥匙串（flutter_secure_storage，10.10 ✅）；设置页 AI 区按钮行修溢出 | 待提交 |
+| 2026-12-20 | API Key 进系统钥匙串（flutter_secure_storage，10.10 ✅）；设置页 AI 区按钮行修溢出 | `68b3896` |
