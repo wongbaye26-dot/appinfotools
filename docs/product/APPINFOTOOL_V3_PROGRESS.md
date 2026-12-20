@@ -143,7 +143,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
-| 9.5 | 性能 A/B（2.11.x vs 3.0） | ⬜ | |
+| 9.5 | 性能 A/B（2.11.x vs 3.0） | 🟡 | macOS 基线已记：`docs/plans/2026-12-20-perf-baseline-macos.md`（9.6 MB 样本 getApkInfo 1617–1708 ms / 解析端到端 621 ms）；v2.11.0 侧因 Flutter 3.50.2 下依赖解析失败未跑，Windows 无数字 |
 | 9.6 | 验收报告 GO/NO-GO | ✅ | |
 
 ## 阶段 6 明细（F08 离线漏洞情报，本地版）
@@ -239,3 +239,4 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-19 | 文档：记录 3.1.0-rc.19 发布与标签信息；标签 run #417 成功，GitHub Release 已创建（Pre-release，5 个资产） | `9da08ef` |
 | 2026-12-20 | 概览页引擎表改读真实版本 / 基线库条数 / 报告 schema 版本；进度表状态清理 | `bede88f` |
 | 2026-12-20 | 约束内升级直接依赖（crypto / material_ui / slang 4.19 等）；`build.yaml` 切 slang legacy 构建器 | `929e441` |
+| 2026-12-20 | macOS 性能基线（9.5 部分）：9.6 MB 样本 getApkInfo 1617–1708 ms / 解析端到端 621 ms；v2.11.0 A/B 因依赖解析失败未跑 | 待提交 |
