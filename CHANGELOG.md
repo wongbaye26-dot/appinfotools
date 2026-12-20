@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 新功能
+
+- **API Key 进系统钥匙串**：引入 `flutter_secure_storage`，设置页保存的 AI Key
+  持久化到 macOS Keychain / Windows Credential Manager / Linux Secret Service，
+  启动时自动读回，不再每次重启重输；不写 SharedPreferences、日志与报告。
+  钥匙串不可用（无 keyring / 权限被拒）时自动降级为仅本次运行有效，并在设置页
+  提示。Linux 构建新增 `libsecret-1-dev` 依赖。同时修复设置页两列网格下
+  AI 区按钮行溢出。
+
 ## 3.1.0-rc.19 — 2026-12-19
 
 ### 新功能

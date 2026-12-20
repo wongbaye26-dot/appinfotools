@@ -166,7 +166,7 @@
 ## 8. 审计后补记（2026-12-17 晚）
 
 > 以上第 1–7 节保留审计当时（`main @ f7cbeda`，`3.1.0-rc.16`）的快照，不改写。
-> 审计后 `main` 已推进到 `194fe4f`（`v3.1.0-rc.19` tag = `194fe4f`；`v3.1.0-rc.18` tag = `4c73cad`）。
+> 审计后 `main` 已推进到 `e2a1b65` 之后（`v3.1.0-rc.19` tag = `194fe4f`；`v3.1.0-rc.18` tag = `4c73cad`）。
 > 下列条目状态更新：
 
 | 原条目 | 当前状态 | 证据 |
@@ -177,12 +177,13 @@
 | F08 漏洞库版本化 / 回滚未做（第 5 节 #9） | ✅ 已解决 | `1ea88c1`；版本快照 `versions/<id>.json` + `osv.versions.json`，最多保留 5 版，设置页「历史版本」可回滚 |
 | 进度表 6.8 OSV 之外的格式（NVD/CVSS 完整字段） | ✅ 已解决 | OSV 补全 `references` / `published` / `modified` / `withdrawn` 与多版本 CVSS（取最高版本）；NVD JSON 2.0 / 1.1 解析为富化记录（不参与坐标匹配），设置页单独导入 `nvd.json`，按 id / CVE 别名补全命中的 CVSS 基础分（仅数据源 `baseScore`，向量不一致不采用）、等级、引用与时间；面板 / JSON / Markdown / CycloneDX `ratings.score` / CLI `--vuln-nvd` 同步；`vulnerability_test.dart` +5 等 10 条新测试 |
 | 第 5 节 #10 官方基线仅 2 条 / 性能基线 | 🟡 部分解决 | 本地证据包基线已建（`docs/plans/2026-12-18-ai-evidence-baseline.md` + `tool/perf_probe_ai_evidence_test.dart`）；真实模型耗时 / token / 费用与 ΔRSS 基线仍未建；官方基线仍为 2 条 |
-| 其余交付类条目（P1-2 Windows 闪退、P1-6 真实模型、P1-7 Key 钥匙串、P2-10 iOS 实机、P2-11 性能基准、P2-12 签名公证） | ❌ / 未验证 | 需实机、真实 Key 或签名证书，本次未变 |
+| P1-7 Key 未进系统钥匙串 | ✅ 已解决 | `flutter_secure_storage` 10.3.4；`SecureAiCredentialBackend`（macOS 登录钥匙串 / Windows Credential Manager / Linux libsecret），启动读回、写入/清除写穿；钥匙串不可用降级仅内存并在设置页提示；`ai_provider_settings_test.dart` +3、`ai_key_settings_test.dart` +2 |
+| 其余交付类条目（P1-2 Windows 闪退、P1-6 真实模型、P2-10 iOS 实机、P2-11 性能基准、P2-12 签名公证） | ❌ / 未验证 | 需实机、真实 Key 或签名证书，本次未变 |
 
 新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）、漏洞库完整 CVSS 字段与 NVD 富化。
 
-最新回归（2026-12-18 凌晨，`main @ 48f27ca`）：根 `flutter test` 2,223 passed / 25 skipped；
-9 个子包 1008 passed / 3 skipped；合计 3,231 passed / 28 skipped；`dart format` 721 文件 0 changed；
-`flutter analyze` 0 issue；6 个语言包各 2,260 键。
+最新回归（2026-12-20，Key 进系统钥匙串后）：根 `flutter test` 2,234 passed / 25 skipped；
+9 个子包 1008 passed / 3 skipped；合计 3,242 passed / 28 skipped；`dart format` 723 文件 0 changed；
+`flutter analyze` 0 issue；6 个语言包各 2,261 键。
 
 结论不变：**3.1.0 正式版 NO-GO**，阻塞项与第 1 节一致。

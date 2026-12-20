@@ -28,7 +28,7 @@
 | 7 | F10 Profile 与自定义规则 | ✅ | 图形化规则编辑器 + 扫描器开关 + 规则文件导入导出 + 预置声明式规则模板库（8 条） | 规则不执行代码；模板只是声明式起点，加入后仍可编辑 / 停用 |
 | 8 | F09 CLI / CI | ✅ | `packages/app_analysis`：`report`（v16）/ `cyclonedx` / `spdx` / `--secrets` / `--call-graph` / `--vuln` / `--ai` / `--fail-on` / `--baseline` | 调用图只输出摘要与 Top 30；门禁退出码 3，基线只报新增或升级 |
 | 9 | 集成 / 跨平台 / 验收 | 🟡 | `APPINFOTOOL_3.1.0_RELEASE_ACCEPTANCE.md`（NO-GO） | 功能 9 项可用；平台实机、签名、发布流程未满足 |
-| 10 | 3.1.0 AI Security Analyst + 批量分析 / CLI 门禁 | ✅ | 代码 + `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`（功能 93 / 质量 95 / 交付 55） | 真实模型端到端未验证；Key 仅内存；Windows 最大化闪退未实机确认 |
+| 10 | 3.1.0 AI Security Analyst + 批量分析 / CLI 门禁 | ✅ | 代码 + `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`（功能 93 / 质量 95 / 交付 55） | 真实模型端到端未验证；Windows 最大化闪退未实机确认 |
 
 ## 阶段 1 明细（分析基础设施）
 
@@ -187,7 +187,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 10.7 内置 Skills | ✅ | 7 个，CI 校验 S01–S10 |
 | 10.8 批量分析页 | ✅ | `lib/pages/batch_page.dart` + `lib/utils/batch_analysis.dart`；导出 CSV / JSON / HTML；`securityUnavailable` 不折算成 0 条发现；**同源聚类** `clusterBatchSummaries`（同签名证书 / 同包名并查集，同包名不同签名标 `mixedSigners`），页面可切换分组视图，导出带组号 |
 | 10.9 CLI 门禁 `--fail-on` / `--baseline` | ✅ | `packages/app_analysis/lib/src/gate_cli.dart`（9 passed）；退出码 1 / 2 / 3 实测生效 |
-| 10.10 Key 进系统钥匙串 | 🟡 | 仅内存（`AiSessionCredentials`），重启需重输；未接 `flutter_secure_storage` |
+| 10.10 Key 进系统钥匙串 | ✅ | `flutter_secure_storage` 10.3.4 + `lib/utils/ai_credential_backend.dart`：macOS 登录钥匙串（`usesDataProtectionKeychain: false`）/ Windows Credential Manager / Linux libsecret；启动 `load()` 读回、`put/clear` 写穿，不可用时降级仅内存并在设置页提示；`ai_provider_settings_test.dart` +3、`ai_key_settings_test.dart` +2；设置页 AI 区按钮行改 `Wrap` 修两列网格溢出 |
 | 10.11 真实模型端到端 | ❌ | 无真实 Key 成功 / 失败 / 拒绝样本留档 |
 
 阶段 10 命令证据（2026-12-17，`main @ f79b3ea`）：
@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-20，依赖升级后）
+## 最新全量门禁（2026-12-20，Key 进系统钥匙串后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 721 files, 0 changed
-flutter test                                     # 2229 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3237 / 28）
-i18n 六语言                                       # 各 2260 键
+dart format --output=none --set-exit-if-changed  # 723 files, 0 changed
+flutter test                                     # 2234 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3242 / 28）
+i18n 六语言                                       # 各 2261 键
 ```
 
 ## 变更记录
@@ -240,3 +240,4 @@ i18n 六语言                                       # 各 2260 键
 | 2026-12-20 | 概览页引擎表改读真实版本 / 基线库条数 / 报告 schema 版本；进度表状态清理 | `bede88f` |
 | 2026-12-20 | 约束内升级直接依赖（crypto / material_ui / slang 4.19 等）；`build.yaml` 切 slang legacy 构建器 | `929e441` |
 | 2026-12-20 | macOS 性能基线（9.5 部分）：9.6 MB 样本 getApkInfo 1617–1708 ms / 解析端到端 621 ms；v2.11.0 A/B 因依赖解析失败未跑 | `3ee0a4b` |
+| 2026-12-20 | API Key 进系统钥匙串（flutter_secure_storage，10.10 ✅）；设置页 AI 区按钮行修溢出 | 待提交 |

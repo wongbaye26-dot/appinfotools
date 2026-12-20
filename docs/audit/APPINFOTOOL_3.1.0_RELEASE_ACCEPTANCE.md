@@ -8,7 +8,7 @@
 
 ### 结论
 
-**NO-GO（不可作为 3.1.0 正式版发布）。** 自 rc.2 以来，AI 历史持久化、AI HTML 报告、主报告 MD / HTML AI 附录、批量分析、CLI 门禁均已完成并有测试；rc.17 之后又补齐了许可证清单（F05 数据源）、类级调用图 N 跳路径、批量同源聚类、网络线索去混淆候选、预置规则模板库、离线漏洞库版本化与回滚，并把 README / 进度表 / 验收记录 / known-issues 对齐到 rc.17。但仍有三项阻塞未验证：真实模型端到端、三平台实机验收（Windows 最大化闪退 rc.16 UIA 屏蔽未实机确认）、API Key 未进系统钥匙串。完整评分（功能 93 / 质量 95 / 交付 55）见 `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`。
+**NO-GO（不可作为 3.1.0 正式版发布）。** 自 rc.2 以来，AI 历史持久化、AI HTML 报告、主报告 MD / HTML AI 附录、批量分析、CLI 门禁均已完成并有测试；rc.17 之后又补齐了许可证清单（F05 数据源）、类级调用图 N 跳路径、批量同源聚类、网络线索去混淆候选、预置规则模板库、离线漏洞库版本化与回滚，并把 README / 进度表 / 验收记录 / known-issues 对齐到 rc.17。但仍有两项阻塞未验证：真实模型端到端、三平台实机验收（Windows 最大化闪退 rc.16 UIA 屏蔽未实机确认）。API Key 已改存系统钥匙串（`flutter_secure_storage`，不可用时降级仅本次运行）。完整评分（功能 93 / 质量 95 / 交付 55）见 `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`。
 
 ### 自 rc.2 已解决
 
@@ -26,6 +26,7 @@
 | 漏洞库只有导入 / 清除 / 读取 | ✅ | `1ea88c1`；版本快照 + 历史版本回滚（最多保留 5 版）；本轮补齐 OSV 完整 CVSS 字段（多版本取最高、`references` / 时间）与 NVD JSON 2.0 / 1.1 富化（单独 `nvd.json`，不参与坐标匹配；面板 / 报告 / SBOM / CLI `--vuln-nvd`） |
 | CLI `--ai` 取证为空 / IPA 无安全审计 | ✅ | `498609b` 兼容无头输出形状；本轮 `IpaAnalysisReader` 移入 `ipa_parser`，CLI `.ipa` 接入 iOS 安全审计（`sun_signed.ipa` 17 条发现、`wnsr_signed.ipa` 16 条） |
 | 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
+| API Key 只存内存（P1-7） | ✅ | `flutter_secure_storage` 10.3.4 + `SecureAiCredentialBackend`（macOS 登录钥匙串 / Windows Credential Manager / Linux libsecret）；启动读回 + 写穿 + 不可用降级提示；测试 +5 |
 
 ### 回归数字（2026-12-18 凌晨，`main @ 48f27ca`）
 
@@ -50,7 +51,6 @@ app_icon_extractor                       24 passed / 1 skipped
 
 - 真实模型端到端未验证（无真实 Key 成功 / 失败 / 拒绝样本留档）。
 - Windows / Linux / iOS 真机验收清单未执行；Windows 最大化闪退 rc.16 实验性屏蔽 UIA 未实机确认。
-- API Key 仅内存（`AiSessionCredentials`），未接系统钥匙串。
 - macOS ad-hoc / Windows 未签名；macOS 未公证。
 - 真实加固成对样本 / 真实重签 IPA 未验证。
 - 官方基线库仅 2 条；AI 性能 / 成本基准与 ΔRSS 回归基线未建立。
@@ -61,8 +61,7 @@ app_icon_extractor                       24 passed / 1 skipped
 1. 用真实 Key 对一份真实 APK 跑一次端到端，把模型返回与校验结果留档。
 2. Windows 11 实机确认 rc.16 UIA 屏蔽是否解决最大化闪退；若仍崩，回退实验并更新 known-issues。
 3. Windows / Linux / iOS 真机按 `APPINFOTOOL_2.11.1_MANUAL_ACCEPTANCE.md` 走一遍并回填。
-4. 决定 Key 是否进系统钥匙串（需引入 `flutter_secure_storage` + Linux libsecret）。
-5. 在此之前保持 prerelease（当前最新正式 Release 仍为 v2.11.0）。
+4. 在此之前保持 prerelease（当前最新正式 Release 仍为 v2.11.0）。
 
 ---
 
