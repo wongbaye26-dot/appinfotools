@@ -21,8 +21,8 @@ import 'package:ipa_parser/ipa_parser.dart'
 /// **只渲染解析器按 `Info.plist` 点名的文件找到的候选**，找不到就说明原因。
 ///
 /// 本文件只负责**画图**：候选清单、来源、「为什么取不到」这些文字由
-/// `DetailRenderer.iosIcon` 渲染成普通卡片 —— 与 Android 侧的字段走同一套
-/// 版式，两侧才对得齐。
+/// `IconCatalog`（`icon_catalog.dart`）渲染成普通卡片 —— 与 Android 侧
+/// 共用同一个组件，两侧才对得齐。
 class IosIconThumbnail extends StatelessWidget {
   final IosIconResolution? resolution;
   final double size;

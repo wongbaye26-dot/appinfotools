@@ -590,6 +590,7 @@
     "error_svg_conversion": "SVG 转换失败",
     "catalog_title": "图标目录",
     "catalog_hint": "点击条目可切换当前显示的图标；路径为安装包内的条目目录",
+    "catalog_hint_ios": "iOS 候选为同一图标的不同分辨率，Hero 区显示分辨率最高的一张；路径为安装包内的条目目录",
     "catalog_empty": "未找到图标候选资源"
   },
   "rename": {

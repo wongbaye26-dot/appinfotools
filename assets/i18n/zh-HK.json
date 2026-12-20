@@ -590,6 +590,7 @@
     "error_svg_conversion": "SVG 轉換失敗",
     "catalog_title": "圖示目錄",
     "catalog_hint": "點擊項目可切換目前顯示的圖示；路徑為封裝內的項目目錄",
+    "catalog_hint_ios": "iOS 候選為同一圖示的不同解析度，Hero 區顯示解析度最高的一張；路徑為封裝內的項目目錄",
     "catalog_empty": "找不到圖示候選資源"
   },
   "rename": {

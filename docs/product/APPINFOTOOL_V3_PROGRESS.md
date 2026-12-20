@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-20，Key 进系统钥匙串后）
+## 最新全量门禁（2026-12-20，Android/iOS 共用「图标目录」后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 726 files, 0 changed
-flutter test                                     # 2242 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3250 / 28）
-i18n 六语言                                       # 各 2264 键
+flutter test                                     # 2239 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1008 passed / 3 skipped（合计 3247 / 28）
+i18n 六语言                                       # 各 2265 键
 ```
 
 ## 变更记录
@@ -243,3 +243,4 @@ i18n 六语言                                       # 各 2264 键
 | 2026-12-20 | API Key 进系统钥匙串（flutter_secure_storage，10.10 ✅）；设置页 AI 区按钮行修溢出 | `68b3896` |
 | 2026-12-20 | 修复 Linux 无 keyring 启动崩溃：钥匙串后端先探测 org.freedesktop.secrets，不可用时不调用插件（降级仅内存） | `2f0e9b6` |
 | 2026-12-20 | Android 详情页新增「图标目录」卡片（候选路径 / 格式 / DPI，点击切换、可复制） | `d5da434` |
+| 2026-12-20 | Android 与 iOS 共用 `IconCatalog`「图标目录」组件（同版式同位置；Android 单选可切换，iOS 图片标记不可切换，未解析条目带原因）；删除旧 iOS 文本卡与 Android 专属组件 | 待回填 |

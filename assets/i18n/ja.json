@@ -590,6 +590,7 @@
     "error_svg_conversion": "SVG への変換に失敗しました",
     "catalog_title": "アイコン一覧",
     "catalog_hint": "項目をクリックすると表示アイコンを切り替えます。パスはパッケージ内のエントリです",
+    "catalog_hint_ios": "iOS の候補は同じアイコンの異なる解像度です。Hero には最も高い解像度を表示します。パスはパッケージ内のエントリです",
     "catalog_empty": "アイコン候補が見つかりません"
   },
   "rename": {

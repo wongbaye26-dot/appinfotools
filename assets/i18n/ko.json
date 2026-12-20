@@ -590,6 +590,7 @@
     "error_svg_conversion": "SVG 변환 실패",
     "catalog_title": "아이콘 목록",
     "catalog_hint": "항목을 클릭하면 표시 아이콘을 전환합니다. 경로는 패키지 내부 항목입니다",
+    "catalog_hint_ios": "iOS 후보는 같은 아이콘의 다른 해상도이며 Hero 영역에는 가장 높은 해상도를 표시합니다. 경로는 패키지 내부 항목입니다",
     "catalog_empty": "아이콘 후보를 찾을 수 없습니다"
   },
   "rename": {

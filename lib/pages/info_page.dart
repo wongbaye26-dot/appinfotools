@@ -46,7 +46,12 @@ import 'package:apk_info_tool/utils/signature_analyzer.dart';
 import 'package:apk_info_tool/utils/zip_helper.dart';
 import 'package:ipa_parser/ipa_parser.dart' show X509Parser;
 import 'package:ipa_parser/ipa_parser.dart'
-    show IosBundle, IosSignatureMaterials, MachOImage;
+    show
+        IosBundle,
+        IosIconResolution,
+        IosIconSource,
+        IosSignatureMaterials,
+        MachOImage;
 import 'package:apk_info_tool/widgets/analysis_state_panel.dart';
 import 'package:apk_info_tool/widgets/manifest_partial_banner.dart';
 import 'package:apk_info_tool/widgets/package_browser_panel.dart';
@@ -60,7 +65,7 @@ import 'package:apk_info_tool/widgets/secret_scan_panel.dart';
 import 'package:apk_info_tool/widgets/security_notice_banner.dart';
 import 'package:apk_info_tool/widgets/android_detail_widgets.dart';
 import 'package:apk_info_tool/widgets/android_components_panel.dart';
-import 'package:apk_info_tool/widgets/android_icon_catalog.dart';
+import 'package:apk_info_tool/widgets/icon_catalog.dart';
 import 'package:apk_info_tool/widgets/android_libraries_panel.dart';
 import 'package:apk_info_tool/widgets/android_manifest_extras.dart';
 import 'package:apk_info_tool/widgets/android_permissions_panel.dart';
@@ -1041,6 +1046,14 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       (t.ios_info.nested_binaries, '${ios.nestedBinaries.length}'),
     ]));
 
+    // 图标目录：与 Android 侧同一组件、同一版式、同一位置（概览 Tab，
+    // 基本信息之后、证书摘要之前）。iOS 候选是同一图标的不同分辨率，
+    // 不做切换；未解析条目（Assets.car 等）连同原因一起列出。
+    cards.add(IconCatalog(
+      hint: t.icon.catalog_hint_ios,
+      entries: _iosIconEntries(ios.icon),
+    ));
+
     // ===== 证书（静态材料，与 Android 的「证书信息」对位）=====
     cards.add(_SectionHeader(
         title: t.ios_info.certificate_chain, tab: DetailTab.overview));
@@ -1230,13 +1243,6 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         selectable: true,
       ));
     }
-
-    // 图标清单
-    cards.add(card(
-      t.ios_info.icon_section,
-      DetailRenderer.iosIcon(ios.icon, t),
-      selectable: true,
-    ));
 
     // ===== 容器与二进制 =====
     cards.add(_SectionHeader(
@@ -2985,12 +2991,14 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         ]),
       // 图标目录：列出包内全部图标候选（目录 + 文件名、格式、DPI）。
       // 此前 Android 侧候选只藏在 Hero 图标的右键菜单里，界面上看不到图标
-      // 来自哪些目录；与 iOS 侧的「图标」卡片对位，且点击即可切换图标。
+      // 来自哪些目录；与 iOS 侧共用同一个「图标目录」组件，点击即可切换图标。
       if (apkInfo != null)
-        AndroidIconCatalog(
-          candidates: apkInfo.iconCandidates,
-          selectedIndex: ref.watch(selectedIconIndexProvider),
-          onSelect: (index) => _switchIcon(apkInfo, index),
+        IconCatalog(
+          hint: t.icon.catalog_hint,
+          entries: _androidIconEntries(
+            apkInfo,
+            ref.watch(selectedIconIndexProvider),
+          ),
         ),
       // 证书摘要（对齐 reference 概览的「证书信息」卡）：详情仍在签名 Tab。
       if (apkInfo != null &&
@@ -3459,6 +3467,74 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
           .setActions(_buildActions(fileState));
     }
   }
+
+  /// Android 图标目录条目：包内完整路径 + 格式/DPI；点击切换当前显示图标。
+  List<IconCatalogEntry> _androidIconEntries(
+    ApkInfo apkInfo,
+    int selectedIndex,
+  ) {
+    final entries = <IconCatalogEntry>[];
+    for (var i = 0; i < apkInfo.iconCandidates.length; i++) {
+      final candidate = apkInfo.iconCandidates[i];
+      final dpi = candidate.dpiLabel ?? '?';
+      final String meta;
+      if (candidate.type == IconCandidateType.xmlVector) {
+        meta = t.icon.vector_label(dpi: dpi);
+      } else {
+        final name = candidate.path.split('/').last;
+        final format = name.contains('.')
+            ? name.substring(name.lastIndexOf('.') + 1).toUpperCase()
+            : '?';
+        meta = t.icon.bitmap_label(format: format, dpi: dpi);
+      }
+      entries.add(IconCatalogEntry(
+        path: candidate.path,
+        meta: meta,
+        selected: i == selectedIndex,
+        onTap: () => _switchIcon(apkInfo, i),
+      ));
+    }
+    return entries;
+  }
+
+  /// iOS 图标目录条目：与 Android 同一版式；候选不切换，未解析条目带原因。
+  List<IconCatalogEntry> _iosIconEntries(IosIconResolution? resolution) {
+    if (resolution == null) return const [];
+    final entries = <IconCatalogEntry>[];
+    for (var i = 0; i < resolution.candidates.length; i++) {
+      final candidate = resolution.candidates[i];
+      final dimensions =
+          candidate.pixelWidth == null || candidate.pixelHeight == null
+              ? '?x?'
+              : '${candidate.pixelWidth}x${candidate.pixelHeight}';
+      entries.add(IconCatalogEntry(
+        path: candidate.archivePath,
+        meta: '${candidate.format.displayName} · $dimensions · '
+            '${candidate.size} B · [${_iosIconSourceLabel(candidate.source)}]',
+        selected: i == 0,
+      ));
+    }
+    for (final item in resolution.unresolved) {
+      entries.add(IconCatalogEntry(
+        path: item.declared,
+        meta: '${t.ios_info.icon_declared_unresolved} · '
+            '[${_iosIconSourceLabel(item.source)}]',
+        detail: item.reason,
+        unresolved: true,
+      ));
+    }
+    return entries;
+  }
+
+  String _iosIconSourceLabel(IosIconSource source) => switch (source) {
+        IosIconSource.primaryIconFiles => t.ios_info.icon_source_primary,
+        IosIconSource.alternateIconFiles => t.ios_info.icon_source_alternate,
+        IosIconSource.primaryIconFilesIpad => t.ios_info.icon_source_ipad,
+        IosIconSource.legacyIconFiles ||
+        IosIconSource.legacyIconFile =>
+          t.ios_info.icon_source_legacy,
+        IosIconSource.assetCatalogName => t.ios_info.icon_source_asset_catalog,
+      };
 
   void _showIconContextMenu(
       BuildContext context, Offset position, ApkInfo apkInfo) {

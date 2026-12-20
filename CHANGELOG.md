@@ -13,11 +13,15 @@
   是否有 owner，没有则不调用插件（避免 `flutter_secure_storage_linux 3.0.3`
   在无 keyring 环境抛出未捕获的 `LibsecretError` 终止进程），直接按
   「仅本次运行有效」降级。
-- **Android 详情页新增「图标目录」卡片**：列出安装包内的全部图标候选
-  （如 `res/mipmap-xxxhdpi-v4/ic_launcher.png` 的完整路径、格式与 DPI），
-  点击条目切换当前显示的图标，路径可一键复制；此前 Android 侧的候选只藏在
-  Hero 图标的右键菜单里，与 iOS 的「图标」卡片不对位。六语言新增
-  `icon.catalog_title` / `catalog_hint` / `catalog_empty`。
+- **Android 与 iOS 详情页共用「图标目录」卡片**：新增共享组件
+  `IconCatalog`，两页在概览 Tab 同一位置（基本信息之后、证书摘要之前）
+  以相同版式展示——标题 + 条目数量、说明、每行「包内完整路径（等宽字体）
+  + 格式/尺寸/字节/来源摘要 + 一键复制」。Android 候选（如
+  `res/mipmap-xxxhdpi-v4/ic_launcher.png`）带单选标记，点击切换当前显示
+  图标；iOS 候选是同一图标的不同分辨率，图片标记、不可切换，最高分辨率
+  高亮；声明了但取不到的条目（如指向 `Assets.car`）以警示标记连同原因
+  列出。移除旧的 iOS「图标」文本卡与 Android 专属组件。六语言新增
+  `icon.catalog_title` / `catalog_hint` / `catalog_hint_ios` / `catalog_empty`。
 
 ## 3.1.0-rc.19 — 2026-12-19
 

@@ -590,6 +590,7 @@
     "error_svg_conversion": "SVG conversion failed",
     "catalog_title": "Icon Catalog",
     "catalog_hint": "Click an entry to switch the displayed icon; paths are entries inside the package",
+    "catalog_hint_ios": "iOS candidates are the same icon at different resolutions; the Hero shows the highest resolution. Paths are entries inside the package",
     "catalog_empty": "No icon candidates found"
   },
   "rename": {

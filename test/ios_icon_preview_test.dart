@@ -200,7 +200,7 @@ void main() {
 
   group('IosIconThumbnail — 只画图', () {
     // 候选清单、尺寸、来源、「为什么取不到」这些**文字**由
-    // `DetailRenderer.iosIcon` 渲染成普通卡片（见 detail_renderer_test.dart），
+    // `IconCatalog` 渲染成普通卡片（见 icon_catalog_test.dart），
     // 这里只钉住「画不画得出图」以及「画不出时说没说原因」。
 
     testWidgets('完全没有图标信息时说明「未找到」，而不是留空', (tester) async {
@@ -241,7 +241,7 @@ void main() {
 
       expect(find.byType(RawImage), findsOneWidget);
       expect(find.textContaining('Icon@3x.png'), findsNothing,
-          reason: '候选清单属于 DetailRenderer.iosIcon，不该出现在缩略图里');
+          reason: '候选清单属于 IconCatalog，不该出现在缩略图里');
     });
 
     testWidgets('解码失败时在图片位置显示原因', (tester) async {
@@ -272,7 +272,7 @@ void main() {
         ]),
       );
 
-      // 具体原因由 DetailRenderer.iosIcon 负责，缩略图这里只说「没有可预览的图」。
+      // 具体原因由 IconCatalog 负责，缩略图这里只说「没有可预览的图」。
       expect(
           find.textContaining('no previewable icon resource'), findsOneWidget);
       expect(find.byType(RawImage), findsNothing);

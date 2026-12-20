@@ -18,6 +18,7 @@ import 'package:apk_info_tool/ipaparser/ipa_analysis.dart';
 import 'package:apk_info_tool/pages/info_page.dart';
 import 'package:apk_info_tool/providers/info_page_provider.dart';
 import 'package:apk_info_tool/widgets/copy_icon_button.dart';
+import 'package:apk_info_tool/widgets/icon_catalog.dart';
 import 'package:apk_info_tool/widgets/ios_detail_widgets.dart';
 import 'package:apk_info_tool/widgets/ios_icon_preview.dart';
 import 'package:apk_info_tool/widgets/title_value_layout.dart';
@@ -427,12 +428,23 @@ void main() {
       );
     });
 
-    testWidgets('图标清单连同「为什么取不到」一起列出', (tester) async {
+    testWidgets('图标目录连同「为什么取不到」一起列出', (tester) async {
       await _pumpPage(tester, _ipaState(analysis: _ipa()));
 
-      final icon = _layoutTitled(tester, t.ios_info.icon_section);
-      expect(icon.value, contains(t.ios_info.icon_declared_unresolved));
-      expect(icon.value, contains('Assets.car'));
+      // 与 Android 共用同一个「图标目录」组件，不再走旧的「图标」文本卡。
+      expect(_cardTitles(tester), isNot(contains(t.ios_info.icon_section)));
+      final catalog = tester.widget<IconCatalog>(find.byType(IconCatalog));
+      expect(catalog.hint, t.icon.catalog_hint_ios);
+      expect(catalog.entries, hasLength(1));
+
+      final entry = catalog.entries.single;
+      expect(entry.path, 'CFBundleIconName=AppIcon');
+      expect(entry.meta, contains(t.ios_info.icon_declared_unresolved));
+      expect(entry.meta, contains(t.ios_info.icon_source_asset_catalog));
+      expect(entry.detail, contains('Assets.car'));
+      expect(entry.unresolved, isTrue);
+      // iOS 候选不做切换。
+      expect(entry.onTap, isNull);
     });
 
     testWidgets('容器里没有主应用时说明原因，而不是留一页短横线', (tester) async {
