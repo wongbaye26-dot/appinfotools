@@ -987,7 +987,9 @@ jobs:
           # 而它跟构建本身毫无关系 —— 加重试，别让基础设施抖动浪费一次发布。
           sudo apt-get -o Acquire::Retries=3 update
           # sudo apt-get install -y cmake clang
-          sudo apt-get -o Acquire::Retries=3 install -y ninja-build libgtk-3-dev xvfb
+          # libsecret-1-dev：flutter_secure_storage 的 Linux 插件（AI Key 存系统钥匙串）
+          # 编译期需要 libsecret 头文件；运行时 libsecret-1-0 由桌面环境提供。
+          sudo apt-get -o Acquire::Retries=3 install -y ninja-build libgtk-3-dev xvfb libsecret-1-dev
 
           flutter pub get --enforce-lockfile
           # 与 quality job 保持一致：不带 --delete-conflicting-outputs 时，

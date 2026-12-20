@@ -1,11 +1,13 @@
 /// AI 研判的 Provider 配置（**不含 API Key**）。
 ///
-/// Key 只存在内存里（`AiSessionCredentials`），不写 SharedPreferences：
-/// - 明文写盘等于把凭据留在用户磁盘上，而本项目没有系统钥匙串依赖；
-/// - 本阶段（Stage 7）的取舍是「每次启动重输」而不是「静默持久化」。
-/// 设置页必须把这条限制原样告诉用户。
+/// Key 由 `AiSessionCredentials` 管理：内存缓存 + 系统钥匙串持久化
+/// （macOS Keychain / Windows Credential Manager / Linux Secret Service），
+/// 不写 SharedPreferences / 配置文件，也不进日志与报告。
+/// 钥匙串不可用时（插件缺失、Linux 没有 keyring、权限被拒）自动降级为
+/// 仅本次运行有效，由设置页把这条限制原样告诉用户。
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ai_provider/ai_provider.dart';
@@ -143,20 +145,112 @@ class AiProviderSettings {
       };
 }
 
-/// 本次运行的 Key（只存在内存）。
+/// 凭据持久化后端（系统钥匙串）。
 ///
-/// 故意用可变单例：设置页写入、研判对话框读取，重启即失效。
+/// 抽成接口是为了让测试注入内存实现；应用默认使用
+/// `SecureAiCredentialBackend`（`lib/utils/ai_credential_backend.dart`）。
+abstract class AiCredentialBackend {
+  Future<String?> read(String providerId);
+  Future<void> write(String providerId, String value);
+  Future<void> delete(String providerId);
+}
+
+/// AI 服务商的 API Key 存储：内存缓存 + 系统钥匙串持久化。
+///
+/// 读取是同步的（界面与研判流程都按同步读），持久化在后端完成：
+/// - 启动时 [load] 从系统钥匙串读回各服务商的 Key；
+/// - [put] / [clear] 同时更新内存与钥匙串；
+/// - 钥匙串不可用时不抛异常，降级为仅本次运行有效，并通过 [persistent]
+///   告诉界面（设置页据此显示「仅本次运行有效」）。
+///
+/// **不要**把 Key 写进日志、异常文案或 SharedPreferences。
 class AiSessionCredentials {
   AiSessionCredentials._();
 
   static final AiSessionCredentials instance = AiSessionCredentials._();
-  static final Map<String, String> _keys = {};
 
-  void put(String providerId, String key) => _keys[providerId] = key;
+  final Map<String, String> _keys = {};
+  AiCredentialBackend? _backend;
+  bool _persistent = false;
+  bool _loaded = false;
+  bool _loading = false;
+
+  /// 是否已经完成（或尝试过）从钥匙串加载。
+  bool get loaded => _loaded;
+
+  /// 最近一次与钥匙串交互是否成功；`false` 表示当前只有内存副本。
+  bool get persistent => _persistent;
+
+  /// 挂接持久化后端；传 `null` 可断开（测试用）。会重置加载状态。
+  void attachBackend(AiCredentialBackend? backend) {
+    _backend = backend;
+    _persistent = false;
+    _loaded = false;
+  }
+
+  /// 从系统钥匙串读回所有服务商的 Key（幂等）。
+  ///
+  /// 单个服务商读取失败不影响其它服务商；整体超时 4 秒，避免 Linux 没有
+  /// keyring 时卡住启动流程。失败时 `persistent` 为 `false`。
+  Future<void> load() async {
+    final backend = _backend;
+    if (backend == null || _loading || _loaded) return;
+    _loading = true;
+    try {
+      final ids =
+          AiProviderKind.values.map((k) => k.id).toList(growable: false);
+      var ok = true;
+      final reads = await Future.wait<String?>([
+        for (final id in ids)
+          backend.read(id).catchError((Object _) {
+            ok = false;
+            return null;
+          }),
+      ]).timeout(const Duration(seconds: 4), onTimeout: () {
+        ok = false;
+        return List<String?>.filled(ids.length, null);
+      });
+      for (var i = 0; i < ids.length; i++) {
+        final value = reads[i];
+        if (value != null && value.isNotEmpty) _keys[ids[i]] = value;
+      }
+      _persistent = ok;
+    } catch (_) {
+      _persistent = false;
+    } finally {
+      _loading = false;
+      _loaded = true;
+    }
+  }
+
+  /// 写入 Key：内存立即生效，同时尽力写入系统钥匙串。
+  Future<void> put(String providerId, String key) async {
+    _keys[providerId] = key;
+    final backend = _backend;
+    if (backend == null) return;
+    try {
+      await backend.write(providerId, key).timeout(const Duration(seconds: 4));
+      _persistent = true;
+    } catch (_) {
+      _persistent = false;
+    }
+    _loaded = true;
+  }
+
+  /// 清除 Key：内存与系统钥匙串一起删。
+  Future<void> clear(String providerId) async {
+    _keys.remove(providerId);
+    final backend = _backend;
+    if (backend == null) return;
+    try {
+      await backend.delete(providerId).timeout(const Duration(seconds: 4));
+      _persistent = true;
+    } catch (_) {
+      _persistent = false;
+    }
+  }
 
   String? read(String providerId) => _keys[providerId];
-
-  void clear(String providerId) => _keys.remove(providerId);
 
   bool has(String providerId) => (_keys[providerId] ?? '').trim().isNotEmpty;
 }

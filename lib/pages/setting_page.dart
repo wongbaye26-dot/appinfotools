@@ -126,6 +126,14 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     _aiBaseUrl.text = ai.baseUrl;
     _aiModel.text = ai.model;
     _aiKey.text = AiSessionCredentials.instance.read(ai.kind.id) ?? '';
+    // 启动时的钥匙串读取在后台进行；这里等它完成后回填输入框与状态文案。
+    unawaited(AiSessionCredentials.instance.load().then((_) {
+      if (!mounted) return;
+      final stored = AiSessionCredentials.instance.read(_aiKind.id) ?? '';
+      setState(() {
+        if (stored.isNotEmpty && _aiKey.text.isEmpty) _aiKey.text = stored;
+      });
+    }));
   }
 
   /// 盘点缓存占用。
@@ -2020,11 +2028,10 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     );
   }
 
-  /// AI 研判配置：Provider 端点、模型与会话 Key。
+  /// AI 研判配置：Provider 端点、模型与 Key。
   ///
-  /// Key 不落盘（见 [AiSessionCredentials]），所以这一节把「只存内存」写在
-  /// 输入框下面而不是藏进 tooltip —— 用户重启后要重新输入，提前知道比事后
-  /// 再猜好。
+  /// Key 存系统钥匙串（见 [AiSessionCredentials]），输入框下面写明存储位置；
+  /// 钥匙串不可用时改写为「仅本次运行有效」，让用户提前知道需要重输。
   Widget _buildAiSection() {
     final d = AiProviderDefaults.of(_aiKind);
     Widget field(String value, TextEditingController controller,
@@ -2114,15 +2121,28 @@ class _SettingPageState extends ConsumerState<SettingPage> {
               field('', _aiKey, obscure: true, hint: 'sk-…'),
               const SizedBox(height: 6),
               Text(
-                t.settings.ai_key_hint,
+                AiSessionCredentials.instance.loaded &&
+                        !AiSessionCredentials.instance.persistent
+                    ? t.settings.ai_key_session_only
+                    : t.settings.ai_key_hint,
                 style: TextStyle(
                   fontSize: 10,
                   height: 1.5,
-                  color: Theme.of(context).hintColor,
+                  color: AiSessionCredentials.instance.loaded &&
+                          !AiSessionCredentials.instance.persistent
+                      ? Theme.of(context).colorScheme.tertiary
+                      : Theme.of(context).hintColor,
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              // 用 Wrap 而不是 Row + Spacer：两列网格下卡片只有约 360px 宽，
+              // 英文界面「Past AI analyses + Apply」两个按钮会把 Row 撑破
+              // （实测溢出 23px）；放不下时换行而不是溢出。
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   TextButton.icon(
                     onPressed: () => showAiHistoryDialog(context),
@@ -2130,7 +2150,6 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                     label: Text(t.settings.ai_history,
                         style: const TextStyle(fontSize: 12)),
                   ),
-                  const Spacer(),
                   FilledButton.tonal(
                     onPressed: _saveAiSettings,
                     child: Text(t.settings.ai_apply,
@@ -2145,7 +2164,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     );
   }
 
-  /// 保存 AI 配置：端点/模型进 SharedPreferences，Key 只进内存。
+  /// 保存 AI 配置：端点/模型进 SharedPreferences，Key 进系统钥匙串（+内存缓存）。
   Future<void> _saveAiSettings() async {
     final settings = AiProviderSettings(
       kind: _aiKind,
@@ -2159,13 +2178,20 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     await Config.aiProviderJson.updateValue(jsonEncode(settings.toJson()));
     final key = _aiKey.text.trim();
     if (key.isEmpty) {
-      AiSessionCredentials.instance.clear(settings.kind.id);
+      await AiSessionCredentials.instance.clear(settings.kind.id);
     } else {
-      AiSessionCredentials.instance.put(settings.kind.id, key);
+      await AiSessionCredentials.instance.put(settings.kind.id, key);
     }
     if (!mounted) return;
+    final sessionOnly =
+        key.isNotEmpty && !AiSessionCredentials.instance.persistent;
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(t.settings.ai_applied)),
+      SnackBar(
+        content: Text(sessionOnly
+            ? t.settings.ai_key_session_only
+            : t.settings.ai_applied),
+      ),
     );
   }
 

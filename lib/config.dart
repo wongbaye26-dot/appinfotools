@@ -140,7 +140,7 @@ class Config {
 
   /// AI 研判的 Provider 配置（JSON 字符串）。
   ///
-  /// **不含 API Key**：Key 只存在 `AiSessionCredentials` 的内存里。
+  /// **不含 API Key**：Key 由 `AiSessionCredentials` 存系统钥匙串（内存缓存），不写这里。
   static final aiProviderJson = ConfigItem("ai_provider", "");
 
   /// 最近分析过的文件列表，JSON 数组字符串。

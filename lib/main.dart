@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:apk_info_tool/config.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/models/ai/ai_provider_settings.dart';
 import 'package:apk_info_tool/theme/theme_manager.dart';
 import 'package:apk_info_tool/ui/shell/app_shell.dart';
+import 'package:apk_info_tool/utils/ai_credential_backend.dart';
 import 'package:apk_info_tool/utils/android_metadata.dart';
 import 'package:apk_info_tool/utils/scan_profile_store.dart';
 import 'package:apk_info_tool/utils/file_association.dart';
@@ -166,6 +168,12 @@ void main(List<String> arguments) async {
   await AndroidMetadata.instance.ensureLoaded();
   // 扫描配置决定哪些扫描器要跑，启动时先读一次（坏文件会回落默认）。
   await ScanProfileStore.instance.ensureLoaded();
+
+  // AI Key 存系统钥匙串（macOS Keychain / Windows Credential Manager /
+  // Linux Secret Service）。挂接后端并在后台读回；钥匙串不可用时自动降级
+  // 为仅本次运行，不阻塞首帧。
+  AiSessionCredentials.instance.attachBackend(SecureAiCredentialBackend());
+  unawaited(AiSessionCredentials.instance.load());
 
   runApp(ProviderScope(child: TranslationProvider(child: const MyApp())));
 }
