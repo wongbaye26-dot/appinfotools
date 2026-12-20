@@ -243,4 +243,4 @@ i18n 六语言                                       # 各 2265 键
 | 2026-12-20 | API Key 进系统钥匙串（flutter_secure_storage，10.10 ✅）；设置页 AI 区按钮行修溢出 | `68b3896` |
 | 2026-12-20 | 修复 Linux 无 keyring 启动崩溃：钥匙串后端先探测 org.freedesktop.secrets，不可用时不调用插件（降级仅内存） | `2f0e9b6` |
 | 2026-12-20 | Android 详情页新增「图标目录」卡片（候选路径 / 格式 / DPI，点击切换、可复制） | `d5da434` |
-| 2026-12-20 | Android 与 iOS 共用 `IconCatalog`「图标目录」组件（同版式同位置；Android 单选可切换，iOS 图片标记不可切换，未解析条目带原因）；删除旧 iOS 文本卡与 Android 专属组件 | 待回填 |
+| 2026-12-20 | Android 与 iOS 共用 `IconCatalog`「图标目录」组件（同版式同位置；Android 单选可切换，iOS 图片标记不可切换，未解析条目带原因）；删除旧 iOS 文本卡与 Android 专属组件 | `dc3a396` |
