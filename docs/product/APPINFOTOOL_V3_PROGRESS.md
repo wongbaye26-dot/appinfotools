@@ -246,4 +246,4 @@ i18n 六语言                                       # 各 2265 键
 | 2026-12-20 | Android 与 iOS 共用 `IconCatalog`「图标目录」组件（同版式同位置；Android 单选可切换，iOS 图片标记不可切换，未解析条目带原因）；删除旧 iOS 文本卡与 Android 专属组件 | `dc3a396` |
 | 2026-12-21 | 修复加固包解析失败：`archive` 4.0.9 fork → 4.7.1（本地头 extra 字段奇数长度 + 伪造加密位触发 `RangeError` 被判 `archive is corrupt`）；新增回归测试 | `4cc17d4` |
 | 2026-12-21 | 发布 `3.1.0-rc.20`（CHANGELOG 归档 + 版本号/README 同步） | `9be26c7` |
-| 2026-12-21 | 文档：记录 3.1.0-rc.20 发布与标签信息；标签 run #429 成功，GitHub Release 已创建（Pre-release，5 个资产） | 待提交 |
+| 2026-12-21 | 文档：记录 3.1.0-rc.20 发布与标签信息；标签 run #429 成功，GitHub Release 已创建（Pre-release，5 个资产） | `cc3948b` |
