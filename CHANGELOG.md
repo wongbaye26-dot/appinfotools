@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.1.0-rc.20 — 2026-12-21
+
 ### 新功能
 
 - **API Key 进系统钥匙串**：引入 `flutter_secure_storage`，设置页保存的 AI Key
