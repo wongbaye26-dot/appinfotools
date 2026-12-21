@@ -23,6 +23,17 @@
   列出。移除旧的 iOS「图标」文本卡与 Android 专属组件。六语言新增
   `icon.catalog_title` / `catalog_hint` / `catalog_hint_ios` / `catalog_empty`。
 
+### 修复
+
+- **加固包解析失败（`archive is corrupt`）**：`dysq.apk` 这类加固包在本地文件头
+  的 extra 字段写入奇数长度的 REAP 记录并伪造加密位，`archive 4.0.9` fork 的
+  `ZipFile.read` 解析加密条目的 extra 字段时按 2 字节遍历，遇到奇数长度会在
+  最后 1 字节抛 `RangeError`，导致整个归档被判为损坏、无法打开。升级
+  `archive` 到 4.7.1（上游改为剩余不足 4 字节即停止解析子字段），根与 5 个子包
+  的 `pubspec.yaml` / `pubspec.lock` 同步切换；`dysq.apk` 现可正常解析
+  （840 条目，包名 / 版本 / 权限 / 组件 / 22 项安全发现），新增
+  `packages/archive_safety/test/zip_extra_field_test.dart` 回归用例。
+
 ## 3.1.0-rc.19 — 2026-12-19
 
 ### 新功能

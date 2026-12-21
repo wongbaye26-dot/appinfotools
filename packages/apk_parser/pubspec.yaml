@@ -9,10 +9,7 @@ environment:
 dependencies:
   analysis_model:
     path: ../analysis_model
-  archive:
-    git:
-      url: https://github.com/huanfeng/archive.git
-      ref: cb3a07c80d6a475ef8d36e5642bc2691612d074e
+  archive: ^4.7.1
   archive_safety:
     path: ../archive_safety
   logging: ^1.3.0

@@ -9,10 +9,7 @@ environment:
 dependencies:
   analysis_model:
     path: ../analysis_model
-  archive:
-    git:
-      url: https://github.com/huanfeng/archive.git
-      ref: cb3a07c80d6a475ef8d36e5642bc2691612d074e
+  archive: ^4.7.1
   archive_safety:
     path: ../archive_safety
   # 证书指纹（SHA-256/SHA-1/MD5）要按字节算：调用方拿到 DER 就能直接算出，

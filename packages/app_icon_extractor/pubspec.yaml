@@ -20,10 +20,7 @@ dependencies:
     path: ../archive_safety
   # 与其它三个包**同一个 git ref**：归档解码器的行为（尤其是边界处理）
   # 必须全仓一致。用 hosted 版本会让两边的 `archive` 出现两份不同实现。
-  archive:
-    git:
-      url: https://github.com/huanfeng/archive.git
-      ref: cb3a07c80d6a475ef8d36e5642bc2691612d074e
+  archive: ^4.7.1
   path: ^1.9.0
 
 dev_dependencies:

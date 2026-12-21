@@ -17,10 +17,7 @@ dependencies:
     path: ../analysis_model
   apk_parser:
     path: ../apk_parser
-  archive:
-    git:
-      url: https://github.com/huanfeng/archive.git
-      ref: cb3a07c80d6a475ef8d36e5642bc2691612d074e
+  archive: ^4.7.1
   crypto: ^3.0.6
   ipa_parser:
     path: ../ipa_parser
