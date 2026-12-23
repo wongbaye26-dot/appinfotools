@@ -56,6 +56,29 @@ IosCallGraph _graph2() {
   );
 }
 
+/// entry(0x1000) → mid(0x1010) → sink(0x1020) 的链。
+IosCallGraph _chainGraph() {
+  const base = 0x1000;
+  return IosCallGraphBuilder.fromSections(
+    textBytes: _text(base, [
+      _bl(0x1000, 0x1010),
+      0xd503201f,
+      0xd503201f,
+      0xd503201f,
+      _bl(0x1010, 0x1020),
+      ...List<int>.filled(11, 0xd503201f),
+    ]),
+    textAddress: base,
+    functionStarts: const [0x1000, 0x1010, 0x1020],
+    symbols: const [
+      MachOSymbol(name: '_entry', type: 0x0f, sectionIndex: 1, value: 0x1000),
+      MachOSymbol(name: '_mid', type: 0x0f, sectionIndex: 1, value: 0x1010),
+      MachOSymbol(name: '_sink', type: 0x0f, sectionIndex: 1, value: 0x1020),
+    ],
+    symbolsRead: true,
+  );
+}
+
 Widget _host(Widget child) => ProviderScope(
       child: TranslationProvider(
         child: MaterialApp(
@@ -139,5 +162,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Main executable was not retained'),
         findsOneWidget);
+  });
+
+  testWidgets('函数详情可查 N 跳路径', (tester) async {
+    await tester.pumpWidget(_host(
+      IosCallGraphPanel(
+        macho: macho,
+        bytes: Uint8List.fromList(const [1]),
+        loader: (_, __) async => _chainGraph(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Path query'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('ios-path-target')),
+      'sink',
+    );
+    await tester.tap(find.text('Find paths'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 paths found'), findsOneWidget);
+    expect(find.textContaining('entry → mid → sink'), findsOneWidget);
+  });
+
+  testWidgets('路径查询：目标不存在 / 匹配多个 / 地址目标', (tester) async {
+    await tester.pumpWidget(_host(
+      IosCallGraphPanel(
+        macho: macho,
+        bytes: Uint8List.fromList(const [1]),
+        loader: (_, __) async => _chainGraph(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('entry'));
+    await tester.pumpAndSettle();
+
+    final field = find.byKey(const ValueKey('ios-path-target'));
+    await tester.enterText(field, 'nothing-here');
+    await tester.tap(find.text('Find paths'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching function'), findsOneWidget);
+
+    // 'i' 同时命中 mid 与 sink。
+    await tester.enterText(field, 'i');
+    await tester.tap(find.text('Find paths'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Multiple functions match'),
+      findsOneWidget,
+    );
+
+    // 地址也可作为目标；默认 3 跳内找到 2 跳链。
+    await tester.enterText(field, '0x1020');
+    await tester.tap(find.text('Find paths'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('entry → mid → sink'), findsOneWidget);
   });
 }

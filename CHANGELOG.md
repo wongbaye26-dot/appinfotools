@@ -10,6 +10,12 @@
   索引解析失败（带原因）、声明了但缺文件 / 读不出、存在但未声明（未解析）、
   不存在（`notApplicable`）、未传入图标解析结果（`notScanned`）。六语言新增
   `coverage.dimensions.ios_assets` 与 7 条说明；新增 `ios_assets_coverage_test.dart`。
+- **iOS 调用关系补齐 N 跳路径查询**：`IosCallGraph.findPaths` 与 Android
+  `DexCallGraph.findPaths` 同口径——只走 `BL` / `B` 直接调用边，逐层加深
+  （最短优先）、简单路径防环、邻居按地址升序可复现，`maxPaths` / `maxExpanded`
+  用尽置 `truncated`；函数详情弹窗新增「路径查询」区（目标函数名或地址输入、
+  2 / 3 / 4 跳选择、未匹配 / 多个匹配提示、结果可选中复制）。六语言新增
+  `ios_graph.path_*` 9 个键；`ios_call_graph_test.dart` +5、面板 widget 测试 +2。
 - **「疑似」级安全发现给出可执行的验证路径**：此前所有 `suspected` 发现共用一句
   通用提示，现在按规则语义分组给出验证手段（数据外发类：抓包 + 日志 / 代理；
   相册相机与用途说明类：权限弹窗与设置项观察；权限声明无 API、加固、WebView 桥

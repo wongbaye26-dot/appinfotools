@@ -2196,7 +2196,16 @@
     "cat_hardware": "硬件",
     "cat_network": "网络",
     "target_label": "分析对象",
-    "main_executable": "主可执行文件"
+    "main_executable": "主可执行文件",
+    "path_title": "路径查询",
+    "path_hint": "目标函数名或地址（如 entry 或 0x1010）",
+    "path_hops": "{count} 跳",
+    "path_search": "查找路径",
+    "path_target_missing": "没有匹配的函数",
+    "path_target_ambiguous": "匹配到多个函数，请输入更完整的名字或地址",
+    "path_none": "{hops} 跳内没有找到路径",
+    "path_found": "找到 {count} 条路径",
+    "path_truncated": "已达查询上限，可能还有更多路径"
   },
   "ios_perm": {
     "empty": "该应用没有声明任何隐私用途说明。",

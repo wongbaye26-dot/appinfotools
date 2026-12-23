@@ -363,55 +363,256 @@ class _IosCallGraphPanelState extends State<IosCallGraphPanel> {
     IosFunctionNode node,
     Translations t,
   ) {
-    String nameAt(int address) =>
-        graph.functionAt(address)?.name ?? 'sub_0x${address.toRadixString(16)}';
-
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          node.name,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
-        ),
-        content: SizedBox(
-          width: 560,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(t.ios_graph.callers,
-                    style: Theme.of(context).textTheme.titleSmall),
-                if (node.callers.isEmpty)
-                  Text(t.ios_graph.none,
-                      style: Theme.of(context).textTheme.bodySmall)
-                else
-                  for (final address in node.callers.take(30))
-                    Text('← ${nameAt(address)}',
-                        style: const TextStyle(
-                            fontFamily: 'monospace', fontSize: 12)),
-                const SizedBox(height: 12),
-                Text(t.ios_graph.callees,
-                    style: Theme.of(context).textTheme.titleSmall),
-                if (node.callees.isEmpty)
-                  Text(t.ios_graph.none,
-                      style: Theme.of(context).textTheme.bodySmall)
-                else
-                  for (final address in node.callees.take(30))
-                    Text('→ ${nameAt(address)}',
-                        style: const TextStyle(
-                            fontFamily: 'monospace', fontSize: 12)),
-              ],
-            ),
+      builder: (_) => _IosFunctionDetailDialog(graph: graph, node: node),
+    );
+  }
+}
+
+/// 单个函数的详情：调用者 / 被调用者 + N 跳路径查询。
+///
+/// 路径查询与 Android 的 `DexCallGraph.findPaths` 同口径：只走直接调用边、
+/// 逐层加深、简单路径防环、预算用尽置截断。
+class _IosFunctionDetailDialog extends StatefulWidget {
+  const _IosFunctionDetailDialog({required this.graph, required this.node});
+
+  final IosCallGraph graph;
+  final IosFunctionNode node;
+
+  @override
+  State<_IosFunctionDetailDialog> createState() =>
+      _IosFunctionDetailDialogState();
+}
+
+class _IosFunctionDetailDialogState extends State<_IosFunctionDetailDialog> {
+  final TextEditingController _targetController = TextEditingController();
+  int _hops = 3;
+  IosPathResult? _result;
+  String? _message;
+
+  @override
+  void dispose() {
+    _targetController.dispose();
+    super.dispose();
+  }
+
+  String _nameAt(int address) =>
+      widget.graph.functionAt(address)?.name ??
+      'sub_0x${address.toRadixString(16)}';
+
+  /// 返回目标函数地址；-1 = 没有匹配；-2 = 匹配到多个。
+  int _resolveTarget(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return -1;
+    // 地址：`0x1010` 或 `sub_0x1010`。
+    final hex = q.startsWith('0x')
+        ? q.substring(2)
+        : (q.startsWith('sub_0x') ? q.substring(6) : null);
+    if (hex != null) {
+      final address = int.tryParse(hex, radix: 16);
+      if (address != null && widget.graph.functionAt(address) != null) {
+        return address;
+      }
+    }
+    final exact = <int>[];
+    for (final f in widget.graph.functions) {
+      if (f.name.toLowerCase() == q) exact.add(f.address);
+    }
+    if (exact.length == 1) return exact.single;
+    if (exact.length > 1) return -2;
+    final matches = <int>[];
+    for (final f in widget.graph.functions) {
+      if (f.name.toLowerCase().contains(q)) matches.add(f.address);
+    }
+    if (matches.isEmpty) return -1;
+    if (matches.length > 1) return -2;
+    return matches.single;
+  }
+
+  void _runQuery() {
+    final t = context.t;
+    final query = _targetController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _result = null;
+        _message = null;
+      });
+      return;
+    }
+    final target = _resolveTarget(query);
+    if (target == -1) {
+      setState(() {
+        _result = null;
+        _message = t.ios_graph.path_target_missing;
+      });
+      return;
+    }
+    if (target == -2) {
+      setState(() {
+        _result = null;
+        _message = t.ios_graph.path_target_ambiguous;
+      });
+      return;
+    }
+    final result = widget.graph.findPaths(
+      widget.node.address,
+      target,
+      maxHops: _hops,
+    );
+    setState(() {
+      _result = result;
+      _message = null;
+    });
+  }
+
+  String _formatPath(IosCallPath path) =>
+      path.addresses.map(_nameAt).join(' → ');
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    final node = widget.node;
+    return AlertDialog(
+      title: Text(
+        node.name,
+        style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
+      ),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(t.ios_graph.callers, style: theme.textTheme.titleSmall),
+              if (node.callers.isEmpty)
+                Text(t.ios_graph.none, style: theme.textTheme.bodySmall)
+              else
+                for (final address in node.callers.take(30))
+                  Text('← ${_nameAt(address)}',
+                      style: const TextStyle(
+                          fontFamily: 'monospace', fontSize: 12)),
+              const SizedBox(height: 12),
+              Text(t.ios_graph.callees, style: theme.textTheme.titleSmall),
+              if (node.callees.isEmpty)
+                Text(t.ios_graph.none, style: theme.textTheme.bodySmall)
+              else
+                for (final address in node.callees.take(30))
+                  Text('→ ${_nameAt(address)}',
+                      style: const TextStyle(
+                          fontFamily: 'monospace', fontSize: 12)),
+              const SizedBox(height: 12),
+              _pathQuery(context, t, theme),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.base.close),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.base.close),
+        ),
+      ],
+    );
+  }
+
+  Widget _pathQuery(BuildContext context, Translations t, ThemeData theme) {
+    final scheme = theme.colorScheme;
+    final result = _result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t.ios_graph.path_title, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('ios-path-target'),
+                controller: _targetController,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: t.ios_graph.path_hint,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onSubmitted: (_) => _runQuery(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _runQuery,
+              child: Text(t.ios_graph.path_search),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final hops in const [2, 3, 4])
+              ChoiceChip(
+                label: Text(t.ios_graph.path_hops(count: '$hops')),
+                selected: _hops == hops,
+                onSelected: (_) {
+                  setState(() => _hops = hops);
+                  if (_result != null || _message != null) _runQuery();
+                },
+              ),
+          ],
+        ),
+        if (_message != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _message!,
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
           ),
         ],
-      ),
+        if (result != null) ...[
+          const SizedBox(height: 8),
+          if (result.paths.isEmpty)
+            Text(
+              t.ios_graph.path_none(hops: '$_hops'),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            )
+          else ...[
+            Row(
+              children: [
+                Text(
+                  t.ios_graph.path_found(count: '${result.paths.length}'),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                if (result.truncated) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      t.ios_graph.path_truncated,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: scheme.tertiary),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final path in result.paths)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: SelectableText(
+                  _formatPath(path),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(fontFamily: 'monospace'),
+                ),
+              ),
+          ],
+        ],
+      ],
     );
   }
 }

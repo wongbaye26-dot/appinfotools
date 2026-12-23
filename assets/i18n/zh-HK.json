@@ -2196,7 +2196,16 @@
     "cat_hardware": "硬體",
     "cat_network": "網路",
     "target_label": "分析對象",
-    "main_executable": "主執行檔"
+    "main_executable": "主執行檔",
+    "path_title": "路徑查詢",
+    "path_hint": "目標函式名或位址（如 entry 或 0x1010）",
+    "path_hops": "{count} 跳",
+    "path_search": "搵路徑",
+    "path_target_missing": "冇匹配嘅函式",
+    "path_target_ambiguous": "匹配到多個函式，請輸入更完整嘅名或位址",
+    "path_none": "{hops} 跳內搵唔到路徑",
+    "path_found": "搵到 {count} 條路徑",
+    "path_truncated": "已達查詢上限，可能仲有更多路徑"
   },
   "ios_perm": {
     "empty": "此應用程式沒有聲明任何私隱用途說明。",

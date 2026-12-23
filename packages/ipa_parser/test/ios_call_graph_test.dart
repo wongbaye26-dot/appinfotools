@@ -138,4 +138,118 @@ void main() {
     expect(graph.isEmpty, isTrue);
     expect(graph.symbolsRead, isFalse);
   });
+
+  group('findPaths —— N 跳静态调用路径查询', () {
+    // 0x1000=A, 0x1010=B, 0x1020=C, 0x1030=D
+    // A→B, A→C, B→C, B→D, C→D
+    IosCallGraph graph() => IosCallGraphBuilder.fromSections(
+          textBytes: _text(base, [
+            _bl(0x1000, 0x1010),
+            _bl(0x1004, 0x1020),
+            0xd503201f,
+            0xd503201f,
+            _bl(0x1010, 0x1020),
+            _bl(0x1014, 0x1030),
+            0xd503201f,
+            0xd503201f,
+            _bl(0x1020, 0x1030),
+            ...List<int>.filled(7, 0xd503201f),
+          ]),
+          textAddress: base,
+          functionStarts: const [0x1000, 0x1010, 0x1020, 0x1030],
+          symbols: const [
+            MachOSymbol(name: '_a', type: 0x0f, sectionIndex: 1, value: 0x1000),
+            MachOSymbol(name: '_b', type: 0x0f, sectionIndex: 1, value: 0x1010),
+            MachOSymbol(name: '_c', type: 0x0f, sectionIndex: 1, value: 0x1020),
+            MachOSymbol(name: '_d', type: 0x0f, sectionIndex: 1, value: 0x1030),
+          ],
+          symbolsRead: true,
+        );
+
+    test('按跳数从少到多返回路径，同层按地址升序', () {
+      final result = graph().findPaths(0x1000, 0x1030, maxHops: 3);
+      expect(result.truncated, isFalse);
+      expect(result.paths.map((p) => p.hops).toList(), [2, 2, 3]);
+      expect(result.paths[0].addresses, [0x1000, 0x1010, 0x1030]);
+      expect(result.paths[1].addresses, [0x1000, 0x1020, 0x1030]);
+      expect(result.paths[2].addresses, [0x1000, 0x1010, 0x1020, 0x1030]);
+    });
+
+    test('跳数不足时不返回路径，且不标记截断', () {
+      final result = graph().findPaths(0x1000, 0x1030, maxHops: 1);
+      expect(result.isEmpty, isTrue);
+      expect(result.truncated, isFalse);
+    });
+
+    test('不重复经过同一个函数（环不会无限展开）', () {
+      final cyclic = IosCallGraphBuilder.fromSections(
+        textBytes: _text(base, [
+          _bl(0x1000, 0x1010),
+          0xd503201f,
+          0xd503201f,
+          0xd503201f,
+          _bl(0x1010, 0x1000),
+          _bl(0x1014, 0x1020),
+          ...List<int>.filled(10, 0xd503201f),
+        ]),
+        textAddress: base,
+        functionStarts: const [0x1000, 0x1010, 0x1020],
+        symbols: const [],
+        symbolsRead: true,
+      );
+      final result = cyclic.findPaths(0x1000, 0x1020, maxHops: 6);
+      expect(result.paths, hasLength(1));
+      expect(result.paths.single.addresses, [0x1000, 0x1010, 0x1020]);
+      expect(result.truncated, isFalse);
+    });
+
+    test('条数上限与展开预算会置 truncated', () {
+      // A 直接连到 B/C/D，三者都连到 E。
+      final wide = IosCallGraphBuilder.fromSections(
+        textBytes: _text(base, [
+          _bl(0x1000, 0x1010),
+          _bl(0x1004, 0x1020),
+          _bl(0x1008, 0x1030),
+          0xd503201f,
+          _bl(0x1010, 0x1040),
+          0xd503201f,
+          0xd503201f,
+          0xd503201f,
+          _bl(0x1020, 0x1040),
+          0xd503201f,
+          0xd503201f,
+          0xd503201f,
+          _bl(0x1030, 0x1040),
+          0xd503201f,
+          0xd503201f,
+          0xd503201f,
+          ...List<int>.filled(4, 0xd503201f),
+        ]),
+        textAddress: base,
+        functionStarts: const [0x1000, 0x1010, 0x1020, 0x1030, 0x1040],
+        symbols: const [],
+        symbolsRead: true,
+      );
+      final capped = wide.findPaths(0x1000, 0x1040, maxHops: 2, maxPaths: 2);
+      expect(capped.paths, hasLength(2));
+      expect(capped.truncated, isTrue);
+
+      final exact = wide.findPaths(0x1000, 0x1040, maxHops: 2, maxPaths: 3);
+      expect(exact.paths, hasLength(3));
+      expect(exact.truncated, isFalse, reason: '3 条路径正好用满上限但没有提前停止，不算截断');
+
+      final starved =
+          wide.findPaths(0x1000, 0x1040, maxHops: 2, maxExpanded: 1);
+      expect(starved.paths, isEmpty);
+      expect(starved.truncated, isTrue);
+    });
+
+    test('相同函数与未知地址返回空结果', () {
+      final g = graph();
+      expect(g.findPaths(0x1000, 0x1000).isEmpty, isTrue);
+      expect(g.findPaths(0x9999, 0x1000).isEmpty, isTrue);
+      expect(g.findPaths(0x1000, 0x9999).isEmpty, isTrue);
+      expect(g.findPaths(0x1000, 0x1030).truncated, isFalse);
+    });
+  });
 }

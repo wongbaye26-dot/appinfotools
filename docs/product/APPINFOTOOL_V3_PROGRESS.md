@@ -117,7 +117,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | --- | --- | --- | --- |
 | 5.1 | 敏感 API 分类库 + 通用调用图模型 | ✅ | `sensitive_api_catalog.dart` 17 类 22 条规则（类+方法匹配），`DexCallGraph.sensitiveHits` 聚合到调用者类； `packages/apk_parser/lib/src/dex/dex_call_graph.dart`：类级边 + 调用点数，走 `DexMethodBodies.walk` 的 `onCallSite`；上限 `maxCallSites 2000000` / `maxEdges 200000`，自环不建边 |
 | 5.2 | 图查询 / 深度与节点限制 / UI | ✅ | `DexCallGraphPanel`：类搜索、调用者/被调用者（限 50）、截断提示、敏感调用标记与筛选；敏感命中带方法名与 1 跳上游（`DexUpstreamCaller`）；**N 跳路径查询**：`DexCallGraph.findPaths` 逐层加深（最短优先）、简单路径防环、条数与展开预算（超限置 `truncated`），详情弹窗支持 2 / 3 / 4 跳与目标类输入 |
-| 5.2b | iOS 调用关系（Mach-O 直接调用 + 敏感导入） | ✅ | `packages/ipa_parser/lib/src/security/ios_call_graph.dart`：扫 `__TEXT,__text` 的 ARM64 `BL` / `B`，用 `LC_FUNCTION_STARTS` 建函数表；目标越界记未解析、超预算标记截断；`ios_sensitive_api_catalog.dart` 17 条导入符号规则；`IosCallGraphPanel` 接入 iOS「调用关系」Tab。限制：ObjC 消息派发 / Swift witness table 静态不可见；真实 IPA 样本未跑（无可用分发包），仅合成指令单测 + 面板 widget 测试 |
+| 5.2b | iOS 调用关系（Mach-O 直接调用 + 敏感导入） | ✅ | `packages/ipa_parser/lib/src/security/ios_call_graph.dart`：扫 `__TEXT,__text` 的 ARM64 `BL` / `B`，用 `LC_FUNCTION_STARTS` 建函数表；目标越界记未解析、超预算标记截断；`ios_sensitive_api_catalog.dart` 17 条导入符号规则；`IosCallGraphPanel` 接入 iOS「调用关系」Tab；**N 跳路径查询**：`IosCallGraph.findPaths` 逐层加深（最短优先）、简单路径防环、条数与展开预算（超限置 `truncated`），函数详情弹窗支持 2 / 3 / 4 跳与目标函数名/地址输入。限制：ObjC 消息派发 / Swift witness table 静态不可见；真实 IPA 样本未跑（无可用分发包），仅合成指令单测 + 面板 widget 测试 |
 | 6.1 | 组件身份 → PURL → OSV 导入 | ✅ | |
 | 6.2 | 版本范围比较 + 匹配置信度 | ✅ | |
 | 6.3 | 本地库版本化 / 更新 / 回滚 | ✅ | 已由 6.9 覆盖：版本快照 `versions/<id>.json` + `osv.versions.json`，最多保留 5 版，设置页历史版本可回滚 |
@@ -139,7 +139,7 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,229 条 + 9 子包 1,008 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,255 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-23，iOS 证据补强后）
+## 最新全量门禁（2026-12-23，iOS 调用关系补齐路径查询后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 729 files, 0 changed
-flutter test                                     # 2253 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1009 passed / 3 skipped（合计 3262 / 28）
-i18n 六语言                                       # 各 2281 键
+flutter test                                     # 2255 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3269 / 28）
+i18n 六语言                                       # 各 2290 键
 ```
 
 ## 变更记录
@@ -248,3 +248,4 @@ i18n 六语言                                       # 各 2281 键
 | 2026-12-21 | 发布 `3.1.0-rc.20`（CHANGELOG 归档 + 版本号/README 同步） | `9be26c7` |
 | 2026-12-21 | 文档：记录 3.1.0-rc.20 发布与标签信息；标签 run #429 成功，GitHub Release 已创建（Pre-release，5 个资产） | `cc3948b` |
 | 2026-12-23 | iOS 证据补强：新增 `ios.assets` 覆盖维度（`Assets.car` 声明 / 存在 / 解析状态，六语言说明 7 条）；疑似级发现按规则分组给出验证路径（卡片 + Markdown，可复制）；审计文档回归数字纠偏 | `ac8e0e1` |
+| 2026-12-23 | iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths` + 面板路径查询 UI + 六语言 9 键）；`ipa_parser` +5、面板 widget +2 测试 | 待提交 |

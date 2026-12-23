@@ -2196,7 +2196,16 @@
     "cat_hardware": "Hardware",
     "cat_network": "Network",
     "target_label": "Analyzed binary",
-    "main_executable": "Main executable"
+    "main_executable": "Main executable",
+    "path_title": "Path query",
+    "path_hint": "Target function name or address (e.g. entry or 0x1010)",
+    "path_hops": "{count} hops",
+    "path_search": "Find paths",
+    "path_target_missing": "No matching function",
+    "path_target_ambiguous": "Multiple functions match — enter a more specific name or address",
+    "path_none": "No static path within {hops} hops",
+    "path_found": "{count} paths found",
+    "path_truncated": "Query limit reached — there may be more paths"
   },
   "ios_perm": {
     "empty": "This app declares no privacy usage descriptions.",

@@ -245,5 +245,10 @@ Android 有 `ANDROID-UPLOAD-API`（info 级，独立成项），iOS 的 `network
   （`notScanned`）、索引解析成功（`covered`，带 rendition / 资产数）、解析失败
   （带原因）、声明但缺文件或读不出、存在但未声明、不存在（`notApplicable`）。
 - 第 4 节「iOS 缺独立上传规则」：已存在 `IOS-UPLOAD-API`，评审当时已过时。
-- 仍未做：第 3 节的 Android 侧对称维度（iOS 有 `privacyManifest`）、第 5 节
-  签名块证书指纹、第 6 节真实样本期望清单回归、第 7 节能力视图。
+- 第 5 节「签名块证书指纹」：已落地 —— `SignatureAnalyzer.readLocalCertificateSha256` /
+  `localCertificates`（v2/v3/v3.1 签名块 + v1 `META-INF`），工具不可用时作为替代信息展示，
+  不替代签名结论。
+- 仍未做：第 3 节的 Android 侧对称维度（iOS 有 `privacyManifest`）、
+  第 6 节真实样本期望清单回归、第 7 节能力视图。
+- iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths`，与 Android
+  `DexCallGraph.findPaths` 同口径，面板函数详情支持 2 / 3 / 4 跳）。

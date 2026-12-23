@@ -31,6 +31,39 @@ class IosFunctionNode {
   int get inDegree => callers.length;
 }
 
+/// 一条从起点函数到终点函数的静态调用路径（N 跳）。
+///
+/// 路径是**静态直接调用**（`BL` / `B`）的串联，不保证运行时真的按这个
+/// 顺序执行（ObjC 消息派发、Swift witness table、条件分支都可能绕开）。
+class IosCallPath {
+  /// 路径上的函数地址（起点 → … → 终点），长度 = 边数 + 1。
+  final List<int> addresses;
+
+  const IosCallPath({required this.addresses});
+
+  /// 跳数（边数）。
+  int get hops => addresses.length - 1;
+
+  @override
+  String toString() => 'IosCallPath($addresses, hops=$hops)';
+}
+
+/// 路径查询结果。
+///
+/// [truncated] 为 true 表示因条数上限或展开预算提前停止 —— 此时「没找到」
+/// 不能当成「没有路径」。
+class IosPathResult {
+  /// 找到的路径（按跳数从少到多，同跳数按遍历顺序，保证可复现）。
+  final List<IosCallPath> paths;
+
+  /// 是否因预算截断（路径条数上限 / 展开次数上限）。
+  final bool truncated;
+
+  const IosPathResult({required this.paths, this.truncated = false});
+
+  bool get isEmpty => paths.isEmpty;
+}
+
 /// 一个导入的敏感符号。
 class IosSensitiveImport {
   final String symbol;
@@ -92,6 +125,101 @@ class IosCallGraph {
       if (f.address == address) return f;
     }
     return null;
+  }
+
+  /// 路径查询允许的最大跳数。超过时按此值钳制。
+  static const int maxPathHops = 6;
+
+  /// 查找从 [from] 到 [to] 的静态调用路径，最多 [maxHops] 跳。
+  ///
+  /// 口径与 Android 的 `DexCallGraph.findPaths` 一致：
+  /// - 只走简单路径（不重复经过同一个函数），避免环上无限展开；
+  /// - 逐层加深：先找 1 跳，再 2 跳……结果按跳数从少到多；
+  /// - 同层邻居按目标地址升序，结果可复现；
+  /// - [maxPaths] 限制返回条数，[maxExpanded] 限制展开次数（防大图爆炸）；
+  ///   任一用尽即停止并置 [IosPathResult.truncated] —— 此时「没找到」不能
+  ///   当成「没有路径」。
+  ///
+  /// 只走 `BL` / `B` 建出来的直接调用边；ObjC 消息派发、Swift witness table
+  /// 与间接跳转看不到，所以这里是静态可见路径，不是运行时调用栈。
+  IosPathResult findPaths(
+    int from,
+    int to, {
+    int maxHops = 3,
+    int maxPaths = 20,
+    int maxExpanded = 20000,
+  }) {
+    if (from == to) return const IosPathResult(paths: []);
+    final byAddress = <int, IosFunctionNode>{
+      for (final f in functions) f.address: f,
+    };
+    if (!byAddress.containsKey(from) || !byAddress.containsKey(to)) {
+      return const IosPathResult(paths: []);
+    }
+    final hops = maxHops.clamp(1, maxPathHops);
+    final pathLimit = maxPaths.clamp(1, 100);
+    final expandLimit = maxExpanded.clamp(1, 2000000);
+
+    final results = <IosCallPath>[];
+    var expanded = 0;
+    var truncated = false;
+
+    // 邻居排序缓存：同一节点在同一次查询里只排一次。
+    final neighbors = <int, List<int>>{};
+    List<int> neighborsOf(int node) => neighbors.putIfAbsent(
+          node,
+          () => [...?byAddress[node]?.callees]..sort(),
+        );
+
+    final visited = <int>{from};
+    final pathNodes = <int>[from];
+
+    void dfs(int current, int remaining) {
+      if (results.length >= pathLimit) {
+        truncated = true;
+        return;
+      }
+      if (remaining == 0) {
+        if (current == to) {
+          results.add(
+            IosCallPath(addresses: List<int>.unmodifiable(pathNodes)),
+          );
+        }
+        return;
+      }
+      if (expanded >= expandLimit) {
+        truncated = true;
+        return;
+      }
+      expanded++;
+      for (final next in neighborsOf(current)) {
+        if (results.length >= pathLimit) {
+          truncated = true;
+          return;
+        }
+        if (visited.contains(next)) continue;
+        visited.add(next);
+        pathNodes.add(next);
+        dfs(next, remaining - 1);
+        pathNodes.removeLast();
+        visited.remove(next);
+      }
+    }
+
+    for (var depth = 1; depth <= hops; depth++) {
+      if (results.length >= pathLimit) {
+        // 还有更深的层没展开，可能藏着更多路径 —— 必须置 truncated，
+        // 不能把「查到这里为止」读成「只有这么多」。
+        truncated = true;
+        break;
+      }
+      dfs(from, depth);
+    }
+
+    return IosPathResult(
+      paths: List<IosCallPath>.unmodifiable(results),
+      truncated: truncated,
+    );
   }
 
   /// 按出度降序（同度按地址升序，保证可复现）。

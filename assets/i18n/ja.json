@@ -2196,7 +2196,16 @@
     "cat_hardware": "ハードウェア",
     "cat_network": "ネットワーク",
     "target_label": "解析対象のバイナリ",
-    "main_executable": "メイン実行ファイル"
+    "main_executable": "メイン実行ファイル",
+    "path_title": "パス検索",
+    "path_hint": "対象関数名またはアドレス（例: entry または 0x1010）",
+    "path_hops": "{count} ホップ",
+    "path_search": "パスを検索",
+    "path_target_missing": "一致する関数がありません",
+    "path_target_ambiguous": "複数の関数が一致しました。より具体的な名前またはアドレスを入力してください",
+    "path_none": "{hops} ホップ以内に静的なパスが見つかりません",
+    "path_found": "{count} 件のパスが見つかりました",
+    "path_truncated": "検索上限に達しました。他にもパスがある可能性があります"
   },
   "ios_perm": {
     "empty": "このアプリはプライバシー用途の説明を宣言していません。",
