@@ -1938,7 +1938,19 @@
     "file": "FILE",
     "sha": "SHA-256",
     "no_evidence": "No itemized evidence",
-    "more_evidence": "{count} more"
+    "more_evidence": "{count} more",
+    "col_severity": "Severity",
+    "col_rule": "Rule",
+    "col_finding": "Finding",
+    "col_evidence": "Evidence",
+    "col_dimension": "Dimension",
+    "col_status": "Status",
+    "col_coverage": "Covered / limit",
+    "col_note": "Note",
+    "col_type": "Type",
+    "col_value": "Value",
+    "col_source": "Source",
+    "col_encoding": "Encoding"
   },
   "libraries": {
     "identified_sdks": "Identified {count} SDKs",

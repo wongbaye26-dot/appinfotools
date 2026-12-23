@@ -1938,7 +1938,19 @@
     "file": "FILE",
     "sha": "SHA-256",
     "no_evidence": "无逐条证据",
-    "more_evidence": "还有 {count} 条"
+    "more_evidence": "还有 {count} 条",
+    "col_severity": "严重度",
+    "col_rule": "规则",
+    "col_finding": "结论",
+    "col_evidence": "证据",
+    "col_dimension": "维度",
+    "col_status": "状态",
+    "col_coverage": "覆盖 / 上限",
+    "col_note": "说明",
+    "col_type": "类型",
+    "col_value": "值",
+    "col_source": "来源",
+    "col_encoding": "解码方式"
   },
   "libraries": {
     "identified_sdks": "识别到 {count} 个 SDK",

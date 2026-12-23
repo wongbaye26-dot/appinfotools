@@ -1873,7 +1873,19 @@
     "file": "FILE",
     "sha": "SHA-256",
     "no_evidence": "항목별 증거 없음",
-    "more_evidence": "{count}건 더"
+    "more_evidence": "{count}건 더",
+    "col_severity": "심각도",
+    "col_rule": "규칙",
+    "col_finding": "결론",
+    "col_evidence": "증거",
+    "col_dimension": "차원",
+    "col_status": "상태",
+    "col_coverage": "커버리지 / 상한",
+    "col_note": "설명",
+    "col_type": "유형",
+    "col_value": "값",
+    "col_source": "출처",
+    "col_encoding": "디코딩 방식"
   },
   "libraries": {
     "identified_sdks": "{count}개 SDK 식별",

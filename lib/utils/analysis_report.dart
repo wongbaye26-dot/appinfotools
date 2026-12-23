@@ -647,17 +647,45 @@ class AnalysisReport {
     List<SecurityFinding> findings,
     Translations t,
   ) {
+    final groups = capabilityGroups(findings);
+    if (groups.isEmpty) return;
+
+    sb
+      ..writeln('### ${t.security.capability_overview}')
+      ..writeln()
+      ..writeln(
+          '| ${t.security.capability_theme} | ${t.security.capability_count} | '
+          '${t.security.capability_rules} |')
+      ..writeln('|---|---|---|');
+    for (final group in groups) {
+      sb.writeln('| ${_categoryLabel(group.category, t)} | ${group.count} | '
+          '${group.rules.join(', ')} |');
+    }
+    sb
+      ..writeln()
+      ..writeln(t.security.capability_hint)
+      ..writeln();
+  }
+
+  /// 能力视图的分组：按主题聚合发现项（排除元信息与否定结论），按
+  /// 「最高等级 → 条数」排序。
+  ///
+  /// 少于两个主题时返回空 —— 只有一个主题时聚合没有信息量。Markdown 与
+  /// HTML 共用同一份分组，不各算一遍。
+  static List<CapabilityGroup> capabilityGroups(
+    List<SecurityFinding> findings,
+  ) {
     // **排除元信息与否定结论。** `ANDROID-RULE-F`（「本次没找到上传特征」）
     // 与 `IOS-SCAN-COVERAGE` 都带 category，但它们不是发现；让它们参与聚合，
     // 「未发现上传」会在表里显示成「数据外发 1 条」——否定结论被读成风险。
     final real = findings.where((f) => !f.isMeta).toList();
-    if (real.isEmpty) return;
+    if (real.isEmpty) return const [];
 
     final groups = <SecurityCategory, List<SecurityFinding>>{};
     for (final finding in real) {
       (groups[finding.category] ??= []).add(finding);
     }
-    if (groups.length < 2) return; // 只有一个主题时，聚合没有信息量
+    if (groups.length < 2) return const [];
 
     // 按「最高等级 → 条数」排序：先看最严重的。
     int rank(SecuritySeverity s) => switch (s) {
@@ -682,22 +710,14 @@ class AnalysisReport {
         return b.value.length.compareTo(a.value.length);
       });
 
-    sb
-      ..writeln('### ${t.security.capability_overview}')
-      ..writeln()
-      ..writeln(
-          '| ${t.security.capability_theme} | ${t.security.capability_count} | '
-          '${t.security.capability_rules} |')
-      ..writeln('|---|---|---|');
-    for (final entry in ordered) {
-      final rules = entry.value.map((f) => f.ruleId).toSet().toList()..sort();
-      sb.writeln('| ${_categoryLabel(entry.key, t)} | ${entry.value.length} | '
-          '${rules.join(', ')} |');
-    }
-    sb
-      ..writeln()
-      ..writeln(t.security.capability_hint)
-      ..writeln();
+    return [
+      for (final entry in ordered)
+        CapabilityGroup(
+          category: entry.key,
+          count: entry.value.length,
+          rules: entry.value.map((f) => f.ruleId).toSet().toList()..sort(),
+        ),
+    ];
   }
 
   /// 主题名的本地化。
@@ -3144,6 +3164,11 @@ class AnalysisReport {
       };
 
   /// 自包含 HTML 报告。渲染同一份 JSON 数据，避免三种格式结论漂移。
+  ///
+  /// HTML 是给人读的：这里在**渲染用的数据副本**上给每条发现挂本地化文本
+  /// （`findingLocalized` / `recommendationLocalized` / `verificationLocalized` /
+  /// `limitationLocalized`）与能力视图（`capabilitySummary`）。JSON 契约本身
+  /// 不变 —— `renderJson` 仍然只输出英文回退 + 稳定 code。
   static String renderHtml(
     PackageAnalysisResult result,
     Translations t, {
@@ -3152,19 +3177,49 @@ class AnalysisReport {
     AnalysisRun? analysisRun,
     ReportExtras? extras,
     String? aiSectionHtml,
-  }) =>
-      HtmlReport.render(
-        jsonDecode(renderJson(
-          result,
-          generatedAt: generatedAt,
-          t: t,
-          securityOnly: securityOnly,
-          analysisRun: analysisRun,
-          extras: extras,
-        )) as Map<String, dynamic>,
-        t,
-        aiSectionHtml: aiSectionHtml,
-      );
+  }) {
+    final map = jsonDecode(renderJson(
+      result,
+      generatedAt: generatedAt,
+      t: t,
+      securityOnly: securityOnly,
+      analysisRun: analysisRun,
+      extras: extras,
+    )) as Map<String, dynamic>;
+    final security = result.security;
+    if (security != null) {
+      final rawFindings = (map['findings'] as List?) ?? const [];
+      final localized = <Map<String, dynamic>>[];
+      for (var i = 0; i < security.findings.length; i++) {
+        final f = security.findings[i];
+        final entry = i < rawFindings.length && rawFindings[i] is Map
+            ? Map<String, dynamic>.from(rawFindings[i] as Map)
+            : <String, dynamic>{
+                'ruleId': f.ruleId,
+                'severity': f.severity.name,
+                'confidence': f.confidence.name,
+              };
+        entry['findingLocalized'] = findingText(f, t);
+        entry['recommendationLocalized'] = recommendationText(f, t);
+        entry['verificationLocalized'] = verificationText(f, t);
+        entry['limitationLocalized'] = limitationText(f, t);
+        localized.add(entry);
+      }
+      map['findings'] = localized;
+      final groups = capabilityGroups(security.findings);
+      if (groups.isNotEmpty) {
+        map['capabilitySummary'] = [
+          for (final group in groups)
+            {
+              'label': _categoryLabel(group.category, t),
+              'count': group.count,
+              'rules': group.rules,
+            },
+        ];
+      }
+    }
+    return HtmlReport.render(map, t, aiSectionHtml: aiSectionHtml);
+  }
 
   static String renderJson(
     PackageAnalysisResult result, {
@@ -3556,4 +3611,22 @@ class AnalysisReport {
         PackagePlatform.ios => t.ios_info.platform_badge,
         PackagePlatform.unknown => '-',
       };
+}
+
+/// 能力视图的一条分组：主题 + 发现条数 + 规则 id（排序去重）。
+class CapabilityGroup {
+  /// 检测主题（`SecurityCategory`）。
+  final SecurityCategory category;
+
+  /// 该主题下的发现条数（已排除 `isMeta`）。
+  final int count;
+
+  /// 该主题命中的规则 id（排序去重）。
+  final List<String> rules;
+
+  const CapabilityGroup({
+    required this.category,
+    required this.count,
+    required this.rules,
+  });
 }

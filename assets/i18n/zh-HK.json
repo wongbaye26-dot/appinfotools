@@ -1938,7 +1938,19 @@
     "file": "FILE",
     "sha": "SHA-256",
     "no_evidence": "無逐條證據",
-    "more_evidence": "還有 {count} 條"
+    "more_evidence": "還有 {count} 條",
+    "col_severity": "嚴重度",
+    "col_rule": "規則",
+    "col_finding": "結論",
+    "col_evidence": "證據",
+    "col_dimension": "維度",
+    "col_status": "狀態",
+    "col_coverage": "覆蓋 / 上限",
+    "col_note": "說明",
+    "col_type": "類型",
+    "col_value": "值",
+    "col_source": "來源",
+    "col_encoding": "解碼方式"
   },
   "libraries": {
     "identified_sdks": "識別到 {count} 個 SDK",

@@ -23,6 +23,12 @@
   Markdown 报告同步输出 `验证路径` 行；`confirmed` / `independentCapability`
   不输出。删除旧的 `security.verify_suspected_hint`，六语言新增 `security.verify`
   组 8 个键；新增 `finding_verification_test.dart`。
+- **HTML 报告补齐能力概览、本地化文案与表头**：表头改走六语言
+  `html_report.col_*`（12 个键，不再硬编码中文）；`AnalysisReport.renderHtml`
+  在渲染副本上挂每条发现的本地化正文 / 建议 / 验证路径 / 局限，发现表格同步
+  展示；能力概览与 Markdown 共用 `AnalysisReport.capabilityGroups`（排除
+  `isMeta`、少于两个主题不渲染）。JSON 契约不变（不输出 `findingLocalized`
+  等仅渲染字段，schema 仍 v16）；新增 `html_report_localization_test.dart`。
 
 ## 3.1.0-rc.20 — 2026-12-21
 

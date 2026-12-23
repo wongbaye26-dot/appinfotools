@@ -1873,7 +1873,19 @@
     "file": "FILE",
     "sha": "SHA-256",
     "no_evidence": "項目別の証拠なし",
-    "more_evidence": "ほか {count} 件"
+    "more_evidence": "ほか {count} 件",
+    "col_severity": "重大度",
+    "col_rule": "ルール",
+    "col_finding": "結論",
+    "col_evidence": "証拠",
+    "col_dimension": "次元",
+    "col_status": "状態",
+    "col_coverage": "カバレッジ / 上限",
+    "col_note": "説明",
+    "col_type": "種類",
+    "col_value": "値",
+    "col_source": "ソース",
+    "col_encoding": "デコード方式"
   },
   "libraries": {
     "identified_sdks": "SDK を {count} 件識別",
