@@ -248,4 +248,4 @@ i18n 六语言                                       # 各 2290 键
 | 2026-12-21 | 发布 `3.1.0-rc.20`（CHANGELOG 归档 + 版本号/README 同步） | `9be26c7` |
 | 2026-12-21 | 文档：记录 3.1.0-rc.20 发布与标签信息；标签 run #429 成功，GitHub Release 已创建（Pre-release，5 个资产） | `cc3948b` |
 | 2026-12-23 | iOS 证据补强：新增 `ios.assets` 覆盖维度（`Assets.car` 声明 / 存在 / 解析状态，六语言说明 7 条）；疑似级发现按规则分组给出验证路径（卡片 + Markdown，可复制）；审计文档回归数字纠偏 | `ac8e0e1` |
-| 2026-12-23 | iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths` + 面板路径查询 UI + 六语言 9 键）；`ipa_parser` +5、面板 widget +2 测试 | 待提交 |
+| 2026-12-23 | iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths` + 面板路径查询 UI + 六语言 9 键）；`ipa_parser` +5、面板 widget +2 测试 | `3db8730` |
