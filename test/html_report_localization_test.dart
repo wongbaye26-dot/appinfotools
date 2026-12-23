@@ -3,13 +3,19 @@
 // 此前 HTML 报告：
 // - 表头是**硬编码中文**（英文界面导出也是「严重度 / 维度 / 类型」）；
 // - 发现项直接印 JSON 里的英文回退正文，中文界面导出成中英混排；
-// - 没有 Markdown 里已有的能力视图，也没有建议 / 验证路径 / 局限。
+// - 没有 Markdown 里已有的能力视图，也没有建议 / 验证路径 / 局限；
+// - 统计卡片读不存在的 `counts['high']` / `counts['review']`，恒为 0；
+// - 覆盖表的维度列是机器 id、状态是枚举名、说明是英文回退；
+// - `<html lang>` 固定 `zh-CN`，卡片标签固定英文。
 // 本文件钉住：
-// 1. 表头走 i18n，中英文界面各自正确；
+// 1. 表头 / 卡片 / 覆盖表 / 置信度走 i18n，中英文界面各自正确；
 // 2. 发现项用呈现层本地化文本（`findingText` 等），不是引擎英文回退；
 // 3. 能力视图与 Markdown 同口径（排除 isMeta、少于两个主题不渲染）；
-// 4. JSON 契约不受影响（不出现 `findingLocalized` / `capabilitySummary`）；
-// 5. 本地化文本与回退文本都仍然转义。
+// 4. 统计卡片与概览页同口径（p0+p1 高危、p2+p3 待复核、其余信息）；
+// 5. `<html lang>` 跟随语言包；覆盖量与 Markdown 同口径（无法量化显示 `—`）；
+// 6. 引擎方法论局限在 HTML 中本地化呈现；
+// 7. JSON 契约不受影响（不出现仅用于渲染的本地化字段）；
+// 8. 本地化文本与回退文本都仍然转义。
 
 import 'dart:convert';
 
@@ -51,7 +57,18 @@ SecurityFinding _finding({
       isMeta: isMeta,
     );
 
-PackageAnalysisResult _result(List<SecurityFinding> findings) =>
+PackageAnalysisResult _result(
+  List<SecurityFinding> findings, {
+  List<CoverageEntry> coverageEntries = const [
+    CoverageEntry(
+      id: 'ios.infoPlist',
+      status: CoverageStatus.covered,
+      covered: 1,
+      limit: 1,
+    ),
+  ],
+  List<AnalysisNote> limitations = const [],
+}) =>
     PackageAnalysisResult(
       platform: PackagePlatform.ios,
       fileName: const FieldValue<String>.extracted(
@@ -67,14 +84,8 @@ PackageAnalysisResult _result(List<SecurityFinding> findings) =>
         engineVersion: 'e',
         rulesVersion: 'r',
         findings: findings,
-        coverage: const AnalysisCoverage(entries: [
-          CoverageEntry(
-            id: 'ios.infoPlist',
-            status: CoverageStatus.covered,
-            covered: 1,
-            limit: 1,
-          ),
-        ]),
+        limitations: limitations,
+        coverage: AnalysisCoverage(entries: coverageEntries),
         network: const NetworkFacts(
           clues: [
             NetworkClue(
@@ -128,11 +139,17 @@ List<SecurityFinding> _findings() => [
       ),
     ];
 
-void main() {
-  final zh = AppLocale.zhCn.translations;
-  final en = AppLocale.en.translations;
+/// 语言包是 deferred（懒加载）的：必须 await `setLocaleRaw` 再取 `t`。
+/// 直接 `AppLocale.zhCn.translations` 在未加载时会**静默回退成英文**，
+/// 断言两边都是英文，等于没测本地化。
+Future<Translations> _useLocale(String raw) async {
+  await LocaleSettings.setLocaleRaw(raw);
+  return t;
+}
 
-  test('中文界面：表头、发现项、建议、验证路径、局限都本地化', () {
+void main() {
+  test('中文界面：表头、发现项、建议、验证路径、局限都本地化', () async {
+    final zh = await _useLocale('zh-CN');
     final findings = _findings();
     final html = AnalysisReport.renderHtml(
       _result(findings),
@@ -174,7 +191,8 @@ void main() {
     expect(html, contains(_esc(limitation!)));
   });
 
-  test('能力视图与 Markdown 同口径：排除元信息，按主题聚合', () {
+  test('能力视图与 Markdown 同口径：排除元信息，按主题聚合', () async {
+    final zh = await _useLocale('zh-CN');
     final findings = _findings();
     final html = AnalysisReport.renderHtml(
       _result(findings),
@@ -207,13 +225,15 @@ void main() {
     );
   });
 
-  test('只有一个主题时 HTML 也不渲染能力视图', () {
+  test('只有一个主题时 HTML 也不渲染能力视图', () async {
+    final zh = await _useLocale('zh-CN');
     final single = _result([_findings()[1]]);
     final html = AnalysisReport.renderHtml(single, zh, generatedAt: _at);
     expect(html, isNot(contains(zh.security.capability_overview)));
   });
 
-  test('英文界面：表头与发现项是英文，不混入中文表头', () {
+  test('英文界面：表头与发现项是英文，不混入中文表头', () async {
+    final en = await _useLocale('en');
     final findings = _findings();
     final html = AnalysisReport.renderHtml(
       _result(findings),
@@ -233,7 +253,8 @@ void main() {
     );
   });
 
-  test('JSON 契约不受影响：不出现仅用于 HTML 渲染的字段', () {
+  test('JSON 契约不受影响：不出现仅用于 HTML 渲染的字段', () async {
+    final zh = await _useLocale('zh-CN');
     final json = AnalysisReport.renderJson(
       _result(_findings()),
       generatedAt: _at,
@@ -244,10 +265,198 @@ void main() {
     expect(json, isNot(contains('recommendationLocalized')));
     expect(json, isNot(contains('verificationLocalized')));
     expect(json, isNot(contains('capabilitySummary')));
+    expect(json, isNot(contains('dimensionLocalized')));
+    expect(json, isNot(contains('statusLocalized')));
+    expect(json, isNot(contains('noteLocalized')));
+    expect(json, isNot(contains('limitationsLocalized')));
+    expect(json, isNot(contains('ratioText')));
+    expect(json, contains('"id": "ios.infoPlist"'));
     expect(jsonDecode(json)['reportSchemaVersion'], 16);
   });
 
-  test('本地化文本与回退文本都仍然转义', () {
+  test('HTML lang 跟随界面语言', () async {
+    final expected = {
+      'zh-CN': 'zh-CN',
+      'zh-HK': 'zh-HK',
+      'zh-TW': 'zh-TW',
+      'en': 'en',
+      'ja': 'ja',
+      'ko': 'ko',
+    };
+    for (final entry in expected.entries) {
+      final tr = await _useLocale(entry.key);
+      final html = AnalysisReport.renderHtml(
+        _result(_findings()),
+        tr,
+        generatedAt: _at,
+      );
+      expect(
+        html,
+        contains('<html lang="${entry.value}">'),
+        reason: '${entry.key} 的 html lang 应为 ${entry.value}',
+      );
+    }
+  });
+
+  test('统计卡片：p0+p1 归高危，p2+p3 归待复核，其余归信息', () async {
+    final zh = await _useLocale('zh-CN');
+    final findings = [
+      _finding(ruleId: 'R-P0', severity: SecuritySeverity.p0),
+      _finding(ruleId: 'R-P1A', severity: SecuritySeverity.p1),
+      _finding(ruleId: 'R-P1B', severity: SecuritySeverity.p1),
+      _finding(ruleId: 'R-P2', severity: SecuritySeverity.p2),
+      _finding(ruleId: 'R-P3', severity: SecuritySeverity.p3),
+      _finding(ruleId: 'R-INFO', severity: SecuritySeverity.info),
+      _finding(ruleId: 'R-UNKNOWN', severity: SecuritySeverity.unknown),
+    ];
+    final html = AnalysisReport.renderHtml(
+      _result(findings),
+      zh,
+      generatedAt: _at,
+    );
+    expect(
+      html,
+      contains('<div class="num">3</div>'
+          '<div class="label">${_esc(zh.html_report.stat_high)}</div>'),
+      reason: 'p0 + p1 = 3',
+    );
+    expect(
+      html,
+      contains('<div class="num">2</div>'
+          '<div class="label">${_esc(zh.html_report.stat_review)}</div>'),
+      reason: 'p2 + p3 = 2',
+    );
+    expect(
+      html,
+      contains('<div class="num">2</div>'
+          '<div class="label">${_esc(zh.html_report.stat_info)}</div>'),
+      reason: 'info + unknown = 2',
+    );
+    // 结构卡片的标签同样本地化，不再是固定英文。
+    expect(html, contains(_esc(zh.html_report.stat_zip_entries)));
+    expect(html, contains(_esc(zh.html_report.stat_security_artifacts)));
+    expect(html, contains(_esc(zh.html_report.stat_load_nodes)));
+    expect(html, contains(_esc(zh.html_report.stat_load_edges)));
+  });
+
+  test('发现项严重度与置信度本地化，严重度 class 命中样式', () async {
+    final zh = await _useLocale('zh-CN');
+    final findings = _findings();
+    final html = AnalysisReport.renderHtml(
+      _result(findings),
+      zh,
+      generatedAt: _at,
+    );
+    // 第一条：p1 + suspected。
+    expect(html, contains('<td class="high">P1</td>'));
+    expect(
+        html,
+        contains(
+            '<span class="tag">${_esc(zh.security.confidence_suspected)}</span>'));
+    // 第二条：info + confirmed。
+    expect(html, contains('<td class="info">INFO</td>'));
+    expect(
+        html,
+        contains(
+            '<span class="tag">${_esc(zh.security.confidence_confirmed)}</span>'));
+    expect(html, isNot(contains('<span class="tag">suspected</span>')));
+    expect(html, isNot(contains('<span class="tag">confirmed</span>')));
+  });
+
+  test('覆盖表：维度 / 状态 / 说明 / 覆盖量都本地化，不出现机器 id 或英文回退', () async {
+    final zh = await _useLocale('zh-CN');
+    const assetsEntry = CoverageEntry(
+      id: 'ios.assets',
+      status: CoverageStatus.partial,
+      covered: 1,
+      limit: 2,
+      noteCode: 'ios.assets.indexed',
+      noteArgs: {'renditions': 1, 'assets': 2},
+      note: 'RAW-NOTE',
+    );
+    const signatureEntry = CoverageEntry(
+      id: 'ios.signature',
+      status: CoverageStatus.notApplicable,
+    );
+    final html = AnalysisReport.renderHtml(
+      _result(
+        _findings(),
+        coverageEntries: const [
+          CoverageEntry(
+            id: 'ios.infoPlist',
+            status: CoverageStatus.covered,
+            covered: 1,
+            limit: 1,
+          ),
+          assetsEntry,
+          signatureEntry,
+        ],
+      ),
+      zh,
+      generatedAt: _at,
+    );
+
+    expect(
+      html,
+      contains('<tr><td>${_esc(zh.coverage.dimensions.ios_infoPlist)}</td>'
+          '<td>${_esc(zh.coverage.covered)}</td>'),
+    );
+    expect(html, contains('<td>${_esc('1/1')}</td>'));
+
+    expect(
+      html,
+      contains('<tr><td>${_esc(zh.coverage.dimensions.ios_assets)}</td>'
+          '<td>${_esc(zh.coverage.partial)}</td>'),
+    );
+    expect(html, contains('<td>${_esc('1/2')}</td>'));
+    final note = AnalysisReport.coverageNote(assetsEntry, zh);
+    expect(note, isNotNull);
+    expect(note, isNot('RAW-NOTE'));
+    expect(html, contains(_esc(note!)));
+
+    // 无法量化时显示 `—`，不是「0 / —」。
+    expect(
+      html,
+      contains('<tr><td>${_esc(zh.coverage.dimensions.ios_signature)}</td>'
+          '<td>${_esc(zh.coverage.not_applicable)}</td>'),
+    );
+    expect(html, contains('<td>—</td>'));
+    expect(html, isNot(contains('0 / —')));
+
+    // 机器 id 与英文回退都不该出现在正文里。
+    expect(html, isNot(contains('<code>ios.infoPlist</code>')));
+    expect(html, isNot(contains('<code>ios.assets</code>')));
+    expect(html, isNot(contains('<code>ios.signature</code>')));
+    expect(html, isNot(contains('RAW-NOTE')));
+    expect(html, isNot(contains('<td>covered</td>')));
+    expect(html, isNot(contains('<td>partial</td>')));
+  });
+
+  test('引擎方法论局限在 HTML 中本地化呈现', () async {
+    final zh = await _useLocale('zh-CN');
+    const note = AnalysisNote('ios.offline_static_analysis', 'RAW-OFFLINE');
+    final html = AnalysisReport.renderHtml(
+      _result(_findings(), limitations: const [note]),
+      zh,
+      generatedAt: _at,
+    );
+    final expected = AnalysisReport.limitationNoteText(note, zh);
+    expect(expected, isNot('RAW-OFFLINE'));
+    expect(html, contains('<h2>${_esc(zh.security.limitations)}</h2>'));
+    expect(html, contains('<li>${_esc(expected)}</li>'));
+    expect(html, isNot(contains('RAW-OFFLINE')));
+
+    // 没有声明局限时不渲染空小节（空列表会被读成「查了没问题」）。
+    final empty = AnalysisReport.renderHtml(
+      _result(_findings()),
+      zh,
+      generatedAt: _at,
+    );
+    expect(empty, isNot(contains('<h2>${_esc(zh.security.limitations)}</h2>')));
+  });
+
+  test('本地化文本与回退文本都仍然转义', () async {
+    final zh = await _useLocale('zh-CN');
     final evil = _finding(
       ruleId: 'IOS-RULE-X',
       finding: '<script>alert(1)</script>',

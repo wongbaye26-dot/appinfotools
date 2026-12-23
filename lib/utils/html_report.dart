@@ -27,7 +27,7 @@ class HtmlReport {
 
     final b = StringBuffer();
     b.writeln('<!doctype html>');
-    b.writeln('<html lang="zh-CN"><head><meta charset="utf-8">');
+    b.writeln('<html lang="${_htmlLang(t)}"><head><meta charset="utf-8">');
     b.writeln(
         '<meta name="viewport" content="width=device-width, initial-scale=1">');
     b.writeln(
@@ -65,10 +65,28 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
         '${_e(t.html_report.generated)} ${_e(data['generatedAt'] ?? '—')} · ${_e(t.html_report.schema)} ${_e(data['reportSchemaVersion'])}</div></header>');
 
     b.writeln('<div class="cards">');
-    b.writeln(_card(_e(counts['high'] ?? 0), 'HIGH'));
-    b.writeln(_card(_e(counts['review'] ?? 0), 'REVIEW'));
-    b.writeln(_card(_e(counts['info'] ?? 0), 'INFO'));
-    b.writeln(_card(_e(summary['coverageGapCount'] ?? 0), 'COVERAGE GAPS'));
+    // 口径与概览页一致：p0/p1 归高危，p2/p3 归待复核，其余算信息。
+    // 此前直接读 `counts['high']` / `counts['review']`，而 `counts` 的键是
+    // 严重度枚举名（p0..p3 / info / unknown），这两张卡片恒为 0。
+    final hasTypedCounts = counts.containsKey('p0') ||
+        counts.containsKey('p1') ||
+        counts.containsKey('p2') ||
+        counts.containsKey('p3') ||
+        counts.containsKey('unknown');
+    final high = hasTypedCounts
+        ? _countOf(counts, const ['p0', 'p1'])
+        : _countOf(counts, const ['high']);
+    final review = hasTypedCounts
+        ? _countOf(counts, const ['p2', 'p3'])
+        : _countOf(counts, const ['review']);
+    final info = hasTypedCounts
+        ? _countOf(counts, const ['info', 'unknown'])
+        : _countOf(counts, const ['info']);
+    b.writeln(_card(_e(high), _e(t.html_report.stat_high)));
+    b.writeln(_card(_e(review), _e(t.html_report.stat_review)));
+    b.writeln(_card(_e(info), _e(t.html_report.stat_info)));
+    b.writeln(_card(_e(summary['coverageGapCount'] ?? 0),
+        _e(t.html_report.stat_coverage_gaps)));
     b.writeln('</div>');
     b.writeln(
         '<div class="note">${_e(summary['includesRuntimeEvidence'] == true ? t.html_report.runtime_note : t.html_report.static_note)}</div>');
@@ -99,10 +117,12 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
           '<th>${_e(t.html_report.col_evidence)}</th></tr></thead><tbody>');
       for (final item in findings) {
         final f = _map(item);
-        final sev = _e(f['severity'] ?? '');
-        b.writeln('<tr><td class="$sev">${sev.toUpperCase()}</td>');
+        final sev = '${f['severity'] ?? ''}';
         b.writeln(
-            '<td><code>${_e(f['ruleId'] ?? '—')}</code><br><span class="tag">${_e(f['confidence'] ?? '')}</span></td>');
+            '<tr><td class="${_severityClass(sev)}">${_e(_severityText(sev))}</td>');
+        final confidence = _confidenceText(f['confidence'], t);
+        b.writeln(
+            '<td><code>${_e(f['ruleId'] ?? '—')}</code><br><span class="tag">${_e(confidence)}</span></td>');
         b.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
         final rec = f['recommendationLocalized'] ?? f['recommendation'];
         if (rec != null && '$rec'.isNotEmpty) {
@@ -136,12 +156,23 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
           '<th>${_e(t.html_report.col_note)}</th></tr></thead><tbody>');
       for (final item in entries) {
         final c = _map(item);
-        b.writeln(
-            '<tr><td><code>${_e(c['id'] ?? '')}</code></td><td>${_e(c['status'] ?? '')}</td>');
-        b.writeln(
-            '<td>${_e(c['covered'] ?? 0)} / ${_e(c['limit'] ?? '—')}</td><td>${_e(c['note'] ?? '')}</td></tr>');
+        final dimension = c['dimensionLocalized'] ?? c['id'] ?? '';
+        final status = c['statusLocalized'] ?? c['status'] ?? '';
+        final note = c['noteLocalized'] ?? c['note'] ?? '';
+        b.writeln('<tr><td>${_e(dimension)}</td><td>${_e(status)}</td>');
+        b.writeln('<td>${_e(_ratioText(c))}</td><td>${_e(note)}</td></tr>');
       }
       b.writeln('</tbody></table>');
+    }
+
+    final limitations = _list(coverage['limitationsLocalized']);
+    if (limitations.isNotEmpty) {
+      b.writeln('<h2>${_e(t.security.limitations)}</h2>');
+      b.writeln('<ul>');
+      for (final item in limitations) {
+        b.writeln('<li>${_e(item)}</li>');
+      }
+      b.writeln('</ul>');
     }
 
     final clues = _list(network['clues']);
@@ -189,10 +220,14 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     final g = _map(graph);
     b.writeln('<h2>${_e(t.html_report.structure)}</h2>');
     b.writeln('<div class="cards">');
-    b.writeln(_card(_e(inv['totalEntries'] ?? 0), 'ZIP ENTRIES'));
-    b.writeln(_card(_e(inv['inventoriedEntries'] ?? 0), 'SECURITY ARTIFACTS'));
-    b.writeln(_card(_e(_list(g['nodes']).length), 'LOAD NODES'));
-    b.writeln(_card(_e(_list(g['edges']).length), 'LOAD EDGES'));
+    b.writeln(_card(
+        _e(inv['totalEntries'] ?? 0), _e(t.html_report.stat_zip_entries)));
+    b.writeln(_card(_e(inv['inventoriedEntries'] ?? 0),
+        _e(t.html_report.stat_security_artifacts)));
+    b.writeln(
+        _card(_e(_list(g['nodes']).length), _e(t.html_report.stat_load_nodes)));
+    b.writeln(
+        _card(_e(_list(g['edges']).length), _e(t.html_report.stat_load_edges)));
     b.writeln('</div>');
 
     b.writeln('<footer>${_e(t.html_report.footer)}</footer>');
@@ -205,6 +240,67 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
 
   static String _card(String num, String label) =>
       '<div class="card"><div class="num">$num</div><div class="label">$label</div></div>';
+
+  /// `<html lang>` 跟着语言包走（`zh-CN` / `zh-HK` / `zh-TW` / `en` / `ja` / `ko`）。
+  /// 此前固定 `zh-CN`：英文导出的屏幕阅读器与断词仍按中文处理。
+  static String _htmlLang(Translations t) {
+    final locale = t.$meta.locale;
+    final country = locale.countryCode;
+    return country == null || country.isEmpty
+        ? locale.languageCode
+        : '${locale.languageCode}-$country';
+  }
+
+  static int _countOf(Map<String, dynamic> counts, List<String> keys) {
+    var sum = 0;
+    for (final key in keys) {
+      final value = counts[key];
+      if (value is num) sum += value.toInt();
+    }
+    return sum;
+  }
+
+  /// 严重度在表格里的颜色分组，与 CSS 里的 `.high` / `.review` / `.info` 对齐。
+  /// 此前直接拿枚举名当 class（`p1`），三条样式规则从未命中。
+  static String _severityClass(String severity) => switch (severity) {
+        'p0' || 'p1' || 'high' => 'high',
+        'p2' || 'p3' || 'review' => 'review',
+        _ => 'info',
+      };
+
+  /// 严重度徽标文案，与发现卡片一致（未知用 `?`）。
+  static String _severityText(String severity) => switch (severity) {
+        'p0' => 'P0',
+        'p1' => 'P1',
+        'p2' => 'P2',
+        'p3' => 'P3',
+        'info' => 'INFO',
+        'unknown' => '?',
+        _ => severity.toUpperCase(),
+      };
+
+  /// 置信度走与界面相同的 i18n 文案；认不出的原样返回。
+  static String _confidenceText(Object? raw, Translations t) =>
+      switch ('${raw ?? ''}') {
+        'confirmed' => t.security.confidence_confirmed,
+        'suspected' => t.security.confidence_suspected,
+        'independentCapability' => t.security.confidence_capability,
+        'unknown' => t.security.confidence_unknown,
+        final other => other,
+      };
+
+  /// 覆盖量：优先用 `CoverageEntry.ratioText`（与 Markdown 同口径），
+  /// 无法量化时显示 `—` —— 此前 `covered ?? 0` 会把「没量化」写成 `0 / —`。
+  static String _ratioText(Map<String, dynamic> c) {
+    final ratio = c['ratioText'];
+    if (ratio is String && ratio.isNotEmpty) return ratio;
+    final covered = c['covered'];
+    final limit = c['limit'];
+    if (covered != null && limit != null && limit != 0) {
+      return '$covered / $limit';
+    }
+    return '—';
+  }
 
   static String _evidenceList(Object? raw, Translations t) {
     final list = _list(raw);

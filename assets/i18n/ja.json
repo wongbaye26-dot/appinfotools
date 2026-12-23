@@ -1885,7 +1885,15 @@
     "col_type": "種類",
     "col_value": "値",
     "col_source": "ソース",
-    "col_encoding": "デコード方式"
+    "col_encoding": "デコード方式",
+    "stat_high": "高リスク",
+    "stat_review": "要確認",
+    "stat_info": "情報",
+    "stat_coverage_gaps": "カバレッジ不足",
+    "stat_zip_entries": "ZIP エントリ",
+    "stat_security_artifacts": "セキュリティ成果物",
+    "stat_load_nodes": "ロードノード",
+    "stat_load_edges": "ロードエッジ"
   },
   "libraries": {
     "identified_sdks": "SDK を {count} 件識別",

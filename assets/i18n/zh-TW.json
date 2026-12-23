@@ -1950,7 +1950,15 @@
     "col_type": "類型",
     "col_value": "值",
     "col_source": "來源",
-    "col_encoding": "解碼方式"
+    "col_encoding": "解碼方式",
+    "stat_high": "高風險",
+    "stat_review": "待複核",
+    "stat_info": "資訊",
+    "stat_coverage_gaps": "覆蓋缺口",
+    "stat_zip_entries": "壓縮包項目",
+    "stat_security_artifacts": "安全製品",
+    "stat_load_nodes": "載入節點",
+    "stat_load_edges": "載入邊"
   },
   "libraries": {
     "identified_sdks": "識別到 {count} 個 SDK",

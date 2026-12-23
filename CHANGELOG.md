@@ -30,6 +30,21 @@
   `isMeta`、少于两个主题不渲染）。JSON 契约不变（不输出 `findingLocalized`
   等仅渲染字段，schema 仍 v16）；新增 `html_report_localization_test.dart`。
 
+### 修复
+
+- **HTML 报告统计卡片口径修复与细节本地化**：统计卡片的 HIGH / REVIEW 此前读
+  `counts['high']` / `counts['review']`，而 JSON 的 `counts` 键是严重度枚举名
+  （`p0`…`p3` / `info` / `unknown`），两张卡片恒为 0；现与概览页同口径
+  （`p0+p1` 高危、`p2+p3` 待复核、其余信息），标签走六语言
+  `html_report.stat_*` 8 个键。`<html lang>` 跟随语言包；覆盖表维度 / 状态 /
+  说明改走 `coverageDimensionLabel` / `coverageStatusText` / `coverageNote`，
+  覆盖量与 Markdown 同口径（无法量化显示 `—`，不再出现 `0 / —`），并补上引擎
+  方法论局限小节；发现项的严重度 class 命中 CSS（此前 `p1` 不匹配 `.high`），
+  置信度走已有 `security.confidence_*` 文案。JSON 契约不变（渲染字段不写入
+  JSON）；`html_report_localization_test.dart` 由 6 条扩到 11 条，并修正测试用
+  `AppLocale.xx.translations` 未加载时静默回退英文的问题（改为 await
+  `setLocaleRaw`）。
+
 ## 3.1.0-rc.20 — 2026-12-21
 
 ### 新功能

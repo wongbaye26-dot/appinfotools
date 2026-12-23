@@ -1885,7 +1885,15 @@
     "col_type": "유형",
     "col_value": "값",
     "col_source": "출처",
-    "col_encoding": "디코딩 방식"
+    "col_encoding": "디코딩 방식",
+    "stat_high": "고위험",
+    "stat_review": "검토 필요",
+    "stat_info": "정보",
+    "stat_coverage_gaps": "커버리지 누락",
+    "stat_zip_entries": "ZIP 항목",
+    "stat_security_artifacts": "보안 아티팩트",
+    "stat_load_nodes": "로드 노드",
+    "stat_load_edges": "로드 엣지"
   },
   "libraries": {
     "identified_sdks": "{count}개 SDK 식별",

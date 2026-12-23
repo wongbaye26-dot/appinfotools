@@ -1950,7 +1950,15 @@
     "col_type": "Type",
     "col_value": "Value",
     "col_source": "Source",
-    "col_encoding": "Encoding"
+    "col_encoding": "Encoding",
+    "stat_high": "HIGH",
+    "stat_review": "REVIEW",
+    "stat_info": "INFO",
+    "stat_coverage_gaps": "COVERAGE GAPS",
+    "stat_zip_entries": "ZIP ENTRIES",
+    "stat_security_artifacts": "SECURITY ARTIFACTS",
+    "stat_load_nodes": "LOAD NODES",
+    "stat_load_edges": "LOAD EDGES"
   },
   "libraries": {
     "identified_sdks": "Identified {count} SDKs",

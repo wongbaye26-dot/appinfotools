@@ -180,7 +180,7 @@ macOS one-shot build + signature check + DMG: `tool/build_macos.sh`.
 ```bash
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test packages tool
-flutter test                       # 2,261 passed / 25 skipped
+flutter test                       # 2,266 passed / 25 skipped
 for pkg in packages/*/; do (cd "$pkg" && dart analyze && dart test); done
 python3 -m unittest tool/acceptance/test_run_acceptance.py
 ```

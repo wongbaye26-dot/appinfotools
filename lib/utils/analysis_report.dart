@@ -3167,8 +3167,10 @@ class AnalysisReport {
   ///
   /// HTML 是给人读的：这里在**渲染用的数据副本**上给每条发现挂本地化文本
   /// （`findingLocalized` / `recommendationLocalized` / `verificationLocalized` /
-  /// `limitationLocalized`）与能力视图（`capabilitySummary`）。JSON 契约本身
-  /// 不变 —— `renderJson` 仍然只输出英文回退 + 稳定 code。
+  /// `limitationLocalized`）、覆盖条目挂本地化维度 / 状态 / 说明
+  /// （`dimensionLocalized` / `statusLocalized` / `noteLocalized` / `ratioText`）
+  /// 与引擎局限（`limitationsLocalized`），并附加能力视图（`capabilitySummary`）。
+  /// JSON 契约本身不变 —— `renderJson` 仍然只输出英文回退 + 稳定 code。
   static String renderHtml(
     PackageAnalysisResult result,
     Translations t, {
@@ -3216,6 +3218,37 @@ class AnalysisReport {
               'rules': group.rules,
             },
         ];
+      }
+      // 覆盖表同样在渲染副本上挂本地化文本：维度名、状态、说明都要按界面
+      // 语言呈现，否则中文导出里会是 `ios.infoPlist` 这样的机器 id 和英文
+      // 回退说明。JSON 契约保持原样（仍只有 id / status / covered / limit / note）。
+      final rawCoverage = map['coverage'];
+      if (rawCoverage is Map) {
+        final cov = Map<String, dynamic>.from(rawCoverage);
+        final rawEntries = cov['entries'];
+        final entries = security.coverage.entries;
+        if (rawEntries is List) {
+          final localizedEntries = <Map<String, dynamic>>[];
+          for (var i = 0; i < rawEntries.length; i++) {
+            final item = rawEntries[i];
+            final entry = item is Map
+                ? Map<String, dynamic>.from(item)
+                : <String, dynamic>{};
+            if (i < entries.length) {
+              final e = entries[i];
+              entry['dimensionLocalized'] = coverageDimensionLabel(e.id, t);
+              entry['statusLocalized'] = coverageStatusText(e.status, t);
+              entry['noteLocalized'] = coverageNote(e, t);
+              entry['ratioText'] = e.ratioText;
+            }
+            localizedEntries.add(entry);
+          }
+          cov['entries'] = localizedEntries;
+        }
+        cov['limitationsLocalized'] = [
+          for (final note in security.limitations) limitationNoteText(note, t),
+        ];
+        map['coverage'] = cov;
       }
     }
     return HtmlReport.render(map, t, aiSectionHtml: aiSectionHtml);
