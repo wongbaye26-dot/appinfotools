@@ -281,6 +281,7 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
     // 英文回退，直接读裸字段会在英文界面下显示中文（B11）。
     final relationship = AnalysisReport.relationshipText(finding, t);
     final recommendation = AnalysisReport.recommendationText(finding, t);
+    final verification = AnalysisReport.verificationText(finding, t);
     final limitation = AnalysisReport.limitationText(finding, t);
 
     return Padding(
@@ -319,6 +320,12 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
           if (recommendation.isNotEmpty) ...[
             const SizedBox(height: 12),
             _buildRecommendation(context, recommendation),
+          ],
+          // 验证路径：只对「疑似」级发现给出 —— 静态线索同现之后，
+          // 怎么在运行时确认（抓包 / 日志 / Frida / 反编译核对）。
+          if (verification != null && verification.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildVerification(context, verification),
           ],
           // 局限
           if (limitation != null && limitation.isNotEmpty) ...[
@@ -440,6 +447,58 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
                 color:
                     theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.9),
               ),
+            ),
+          ),
+          CopyIconButton(text: text, iconSize: 12),
+        ],
+      ),
+    );
+  }
+
+  /// 验证路径：只对「疑似」级发现显示。与建议用不同配色区分，避免被读成
+  /// 又一条「建议」—— 这里说的是**怎么确认**，不是「该做什么」。
+  Widget _buildVerification(BuildContext context, String text) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: theme.colorScheme.tertiary.withValues(alpha: 0.15),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.fact_check_outlined,
+            size: 16,
+            color: theme.colorScheme.tertiary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.security.verify.title,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.tertiary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  text,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onTertiaryContainer
+                        .withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
             ),
           ),
           CopyIconButton(text: text, iconSize: 12),

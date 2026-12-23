@@ -781,6 +781,10 @@ class AnalysisReport {
       if (recommendation.isNotEmpty) {
         sb.writeln('- **${t.report.label_recommendation}:** $recommendation');
       }
+      final verification = verificationText(finding, t);
+      if (verification != null && verification.isNotEmpty) {
+        sb.writeln('- **${t.security.verify.title}:** $verification');
+      }
       final limitation = limitationText(finding, t);
       if (limitation != null && limitation.isNotEmpty) {
         sb.writeln('- **${t.report.label_limitation}:** $limitation');
@@ -1343,6 +1347,7 @@ class AnalysisReport {
       'ios.macho.strings' => d.ios_macho_strings,
       'ios.unicodeStrings' => d.ios_unicodeStrings,
       'ios.machoSites' => d.ios_machoSites,
+      'ios.assets' => d.ios_assets,
       'ios.nativeSymbols' => d.ios_nativeSymbols,
       'ios.entitlements' => d.ios_entitlements,
       'ios.signature' => d.ios_signature,
@@ -1900,13 +1905,50 @@ class AnalysisReport {
       _ => null,
     };
     final text = localized ?? finding.recommendation;
-    // `suspected` 级结论说的是「这些能力同时存在」，用户拿到之后最常问的是
-    // 「那我怎么确认」。统一在建议后面补一段**动态验证的做法** ——
-    // 逐条改写 14 条建议既贵又容易漏，而验证手段本来就与规则无关。
-    if (finding.confidence == SecurityConfidence.suspected && text.isNotEmpty) {
-      return '$text\n\n${f.verify_suspected_hint}';
-    }
     return text;
+  }
+
+  /// 「疑似」级发现的**验证路径**：静态分析只能看到线索同现，怎么在运行时确认。
+  ///
+  /// 只对 `SecurityConfidence.suspected` 返回非空 —— `confirmed` 是已证实的
+  /// 事实，`independentCapability` 只陈述能力，都不需要「怎么验」。
+  ///
+  /// 按 `ruleId` 分组给出**可执行**的步骤（抓包 / 日志 / Frida / 反编译核对）；
+  /// 没有专门分组的 suspected 规则按平台给通用步骤 —— 不编造具体到命令的
+  /// 假精确。此前所有 suspected 发现共用一句通用提示（`verify_suspected_hint`），
+  /// 用户仍然不知道「怎么核」；这里把验证手段与规则语义对上。
+  static String? verificationText(SecurityFinding finding, Translations t) {
+    if (finding.confidence != SecurityConfidence.suspected) return null;
+    final v = t.security.verify;
+    return switch (finding.ruleId) {
+      'ANDROID-RULE-A' ||
+      'ANDROID-RULE-B' ||
+      'ANDROID-RULE-C' ||
+      'ANDROID-RULE-E' ||
+      'ANDROID-RULE-G' =>
+        v.android_exfil,
+      'IOS-RULE-B' ||
+      'IOS-RULE-C' ||
+      'IOS-RULE-E' ||
+      'IOS-RULE-G' ||
+      'IOS-RULE-G-COMMON' =>
+        v.ios_exfil,
+      // 相册 / 相机 / 用途说明：验证的是**权限流程**，不是数据外发。
+      'IOS-RULE-A' ||
+      'IOS-PHOTO-PICKER' ||
+      'IOS-PHOTO-LIBRARY' ||
+      'IOS-PHOTO-LIBRARY-NO-USAGE' ||
+      'IOS-CAMERA' ||
+      'IOS-CAMERA-NO-USAGE' ||
+      'IOS-USAGE-MISSING-FOR-API' =>
+        v.ios_permission,
+      'ANDROID-PERMISSION-WITHOUT-API' => v.android_permission,
+      'ANDROID-PACKER' => v.android_packer,
+      'ANDROID-WEBVIEW-BRIDGE' => v.android_webview,
+      _ => finding.platform == SecurityPlatform.android
+          ? v.android_generic
+          : v.ios_generic,
+    };
   }
 
   /// 发现项**关联说明**的本地化正文，语义同 [findingText]。
@@ -2779,6 +2821,9 @@ class AnalysisReport {
     final failed = entry.noteArgs['failed'];
     // FairPlay 覆盖说明里的 cryptid。
     final cryptid = entry.noteArgs['cryptid'];
+    // `ios.assets` 覆盖说明里的 rendition / 资产数。
+    final renditions = entry.noteArgs['renditions'];
+    final assets = entry.noteArgs['assets'];
     // Stage B 结构化覆盖说明的参数。
     final probed = entry.noteArgs['probed'];
     final nodes = entry.noteArgs['nodes'];
@@ -2853,6 +2898,16 @@ class AnalysisReport {
               functions: functions ?? '?',
             ),
       'ios.macho.call_sites_unavailable' => n.ios_macho_call_sites_unavailable,
+      'ios.assets.indexed' => (renditions == null || assets == null)
+          ? null
+          : n.ios_assets_indexed(renditions: renditions, assets: assets),
+      'ios.assets.unparsed' =>
+        reason == null ? null : n.ios_assets_unparsed(reason: reason),
+      'ios.assets.unreadable' => n.ios_assets_unreadable,
+      'ios.assets.missing' => n.ios_assets_missing,
+      'ios.assets.unreferenced' => n.ios_assets_unreferenced,
+      'ios.assets.absent' => n.ios_assets_absent,
+      'ios.assets.not_scanned' => n.ios_assets_not_scanned,
       'android.arsc.missing' => n.android_arsc_missing,
       'android.arsc.empty' => n.android_arsc_empty,
       // 这两条此前在 limitationNoteText 里（那里没有对应 code 的 AnalysisNote），

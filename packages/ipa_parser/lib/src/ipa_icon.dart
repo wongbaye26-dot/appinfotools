@@ -145,13 +145,6 @@ class IosIconResolution {
 
   final List<AnalysisDiagnostic> diagnostics;
 
-  const IosIconResolution({
-    this.candidates = const [],
-    this.unresolved = const [],
-    this.diagnostics = const [],
-    this.assetCatalog,
-  });
-
   bool get hasPreviewableIcon => candidates.isNotEmpty;
 
   IosIconCandidate? get best => candidates.isEmpty ? null : candidates.first;
@@ -172,6 +165,25 @@ class IosIconResolution {
   ///
   /// 为 `null` 表示没有 `Assets.car`，或者它读不出来 / 解析失败。
   final AssetsCarCatalog? assetCatalog;
+
+  /// 主应用 bundle 里是否存在 `Assets.car` 条目。
+  ///
+  /// 与 [assetCatalog] 分开：只有 `Info.plist` 声明了 `CFBundleIconName`
+  /// 才会去读这个容器，但「包里有没有它」是另一件事 —— 覆盖率要能如实说出
+  /// 「存在但没被声明引用、因此没解析」，而不是笼统地当成「不适用」。
+  final bool assetCatalogPresent;
+
+  /// `Info.plist` 是否声明了 `CFBundleIconName`（即是否尝试读取 `Assets.car`）。
+  final bool assetCatalogDeclared;
+
+  const IosIconResolution({
+    this.candidates = const [],
+    this.unresolved = const [],
+    this.diagnostics = const [],
+    this.assetCatalog,
+    this.assetCatalogPresent = false,
+    this.assetCatalogDeclared = false,
+  });
 }
 
 /// 按 `Info.plist` 的图标配置在 bundle 内定位图标资源。
@@ -228,6 +240,10 @@ class IpaIconResolver {
     final unresolved = <IosUnresolvedIcon>[];
     final seenPaths = <String>{};
     AssetsCarCatalog? assetCatalog;
+    // 「包里有没有」与「有没有被声明引用」是两件事：前者看归档条目，
+    // 后者看 Info.plist。分开记，覆盖率才能如实区分「不适用」与「存在但没解析」。
+    final assetCatalogPresent =
+        archive.findFile('${info.bundle.path}/Assets.car') != null;
 
     final icons = info.icons.value;
     if (icons == null) {
@@ -236,7 +252,10 @@ class IpaIconResolver {
         'Info.plist declares no icon configuration',
         source: FieldSource.infoPlist,
       ));
-      return IosIconResolution(diagnostics: diagnostics);
+      return IosIconResolution(
+        diagnostics: diagnostics,
+        assetCatalogPresent: assetCatalogPresent,
+      );
     }
 
     void collect(IosIconSource source, List<String> names) {
@@ -327,6 +346,9 @@ class IpaIconResolver {
       unresolved: uniqueUnresolved,
       diagnostics: diagnostics,
       assetCatalog: assetCatalog,
+      assetCatalogPresent: assetCatalogPresent,
+      assetCatalogDeclared: icons.primary?.iconName != null ||
+          icons.primaryIpad?.iconName != null,
     );
   }
 

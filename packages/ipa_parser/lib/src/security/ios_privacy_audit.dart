@@ -12,6 +12,7 @@ import 'ios_jailbreak_audit.dart';
 import 'ios_repackaging_audit.dart';
 
 import '../ipa_container.dart';
+import '../ipa_icon.dart';
 import '../ipa_info_plist.dart';
 import '../ipa_layout.dart';
 import '../ios_reference_tables.dart';
@@ -383,6 +384,13 @@ class IosPrivacyAudit {
 
     /// Phase E 官方基线匹配；`null` = 未做/无基线库。
     BaselineMatch? baseline,
+
+    /// 图标解析结果（含 `Assets.car` 的声明与解析状态）。
+    ///
+    /// 只用于 `ios.assets` 覆盖维度：审计本身不重新打开归档，而
+    /// 「资源目录有没有读出来」是覆盖率必须回答的问题。`null` 表示调用方
+    /// 没传（手工构造 / 旧路径），该维度标 `notScanned`，不编造结论。
+    IosIconResolution? iconResolution,
 
     /// 归档里的 `.strings` / 本地化文本文件；空表示未提供。
     List<IosStringsFile> stringsFiles = const [],
@@ -2218,6 +2226,7 @@ class IosPrivacyAudit {
                 const <String, Object>{},
               ),
       ),
+      _iosAssetsCoverage(iconResolution),
       CoverageEntry.noted(
         id: 'ios.executables',
         // 分母是 `executablesLimit`（包里一共有的），不是 `targets.length`
@@ -2698,6 +2707,106 @@ class IosPrivacyAudit {
     }
     if (hasMain) return 'main executable only';
     return '$nestedCount nested executable(s)';
+  }
+
+  /// `ios.assets` 覆盖维度：主应用 bundle 的 `Assets.car` 资源目录有没有读出来。
+  ///
+  /// 五种情况必须分开，否则读者会把「没读」当成「没有」：
+  /// - 没传图标解析结果 → `notScanned`（审计没拿到这份数据）；
+  /// - 索引解析成功 → `covered`，`covered/limit` 都是 rendition 数；
+  /// - 容器读到了但索引解析失败 → `notCovered`，带原因；
+  /// - 声明了 `CFBundleIconName` 但取不到（缺失或读不出）→ `notCovered`；
+  /// - 包里有 `Assets.car` 但没被 `CFBundleIconName` 引用 → `notCovered`
+  ///   （确实存在、确实没解析，不能标成「不适用」）；
+  /// - 包里根本没有 `Assets.car` → `notApplicable`。
+  static CoverageEntry _iosAssetsCoverage(IosIconResolution? icon) {
+    if (icon == null) {
+      return CoverageEntry.noted(
+        id: 'ios.assets',
+        status: CoverageStatus.notScanned,
+        note: (
+          'ios.assets.not_scanned',
+          'Icon resolution was not passed to the audit; '
+              'Assets.car was not examined',
+          const <String, Object>{},
+        ),
+      );
+    }
+    final catalog = icon.assetCatalog;
+    if (catalog != null && catalog.parsed) {
+      final renditions = catalog.images.length;
+      final assets = catalog.assetNames.length;
+      return CoverageEntry.noted(
+        id: 'ios.assets',
+        status: CoverageStatus.covered,
+        covered: renditions,
+        limit: renditions,
+        note: (
+          'ios.assets.indexed',
+          'Assets.car index parsed: $renditions rendition(s), '
+              '$assets named asset(s). Only the icon rendition named by '
+              'CFBundleIconName is decoded to pixels; deepmap2-compressed '
+              'renditions are not decoded.',
+          {'renditions': renditions, 'assets': assets},
+        ),
+      );
+    }
+    if (catalog != null) {
+      final reason = catalog.failure ?? 'unknown reason';
+      return CoverageEntry.noted(
+        id: 'ios.assets',
+        status: CoverageStatus.notCovered,
+        note: (
+          'ios.assets.unparsed',
+          'Assets.car was read but its index could not be parsed ($reason)',
+          {'reason': reason},
+        ),
+      );
+    }
+    if (icon.assetCatalogDeclared) {
+      return icon.assetCatalogPresent
+          ? CoverageEntry.noted(
+              id: 'ios.assets',
+              status: CoverageStatus.notCovered,
+              note: (
+                'ios.assets.unreadable',
+                'CFBundleIconName is declared and Assets.car exists, '
+                    'but the container could not be read',
+                const <String, Object>{},
+              ),
+            )
+          : CoverageEntry.noted(
+              id: 'ios.assets',
+              status: CoverageStatus.notCovered,
+              note: (
+                'ios.assets.missing',
+                'CFBundleIconName is declared but the bundle contains '
+                    'no Assets.car entry',
+                const <String, Object>{},
+              ),
+            );
+    }
+    if (icon.assetCatalogPresent) {
+      return CoverageEntry.noted(
+        id: 'ios.assets',
+        status: CoverageStatus.notCovered,
+        note: (
+          'ios.assets.unreferenced',
+          'Assets.car exists in the bundle but CFBundleIconName is not set, '
+              'so the catalog was not parsed',
+          const <String, Object>{},
+        ),
+      );
+    }
+    return CoverageEntry.noted(
+      id: 'ios.assets',
+      status: CoverageStatus.notApplicable,
+      note: (
+        'ios.assets.absent',
+        'The main bundle contains no Assets.car',
+        const <String, Object>{},
+      ),
+    );
   }
 
   static SecurityCategory _categoryForKey(String key) {

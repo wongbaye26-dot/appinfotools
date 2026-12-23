@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### 新功能
+
+- **iOS 新增 `ios.assets` 覆盖维度**：`IosIconResolution` 记录主 bundle 是否存在
+  `Assets.car` 以及 `Info.plist` 是否声明 `CFBundleIconName`，审计覆盖率据此报告
+  资源目录状态——索引解析成功（`covered`，带 rendition 数与命名资产数）、读到了但
+  索引解析失败（带原因）、声明了但缺文件 / 读不出、存在但未声明（未解析）、
+  不存在（`notApplicable`）、未传入图标解析结果（`notScanned`）。六语言新增
+  `coverage.dimensions.ios_assets` 与 7 条说明；新增 `ios_assets_coverage_test.dart`。
+- **「疑似」级安全发现给出可执行的验证路径**：此前所有 `suspected` 发现共用一句
+  通用提示，现在按规则语义分组给出验证手段（数据外发类：抓包 + 日志 / 代理；
+  相册相机与用途说明类：权限弹窗与设置项观察；权限声明无 API、加固、WebView 桥
+  各有对应步骤；未分组规则按平台回退），并在卡片展开区单独成块、可一键复制，
+  Markdown 报告同步输出 `验证路径` 行；`confirmed` / `independentCapability`
+  不输出。删除旧的 `security.verify_suspected_hint`，六语言新增 `security.verify`
+  组 8 个键；新增 `finding_verification_test.dart`。
+
 ## 3.1.0-rc.20 — 2026-12-21
 
 ### 新功能

@@ -1,6 +1,6 @@
 # AppInfoTool V3.0 开发进度表
 
-更新：2026-12-21（Asia/Bangkok）
+更新：2026-12-23（Asia/Bangkok）
 基线：`main @ 9be26c7`（`v3.1.0-rc.20` tag = `9be26c7`；`v3.1.0-rc.19` tag = `194fe4f`）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-21，加固包 extra 字段修复后）
+## 最新全量门禁（2026-12-23，iOS 证据补强后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 727 files, 0 changed
-flutter test                                     # 2239 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1009 passed / 3 skipped（合计 3248 / 28）
-i18n 六语言                                       # 各 2265 键
+dart format --output=none --set-exit-if-changed  # 729 files, 0 changed
+flutter test                                     # 2253 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1009 passed / 3 skipped（合计 3262 / 28）
+i18n 六语言                                       # 各 2281 键
 ```
 
 ## 变更记录
@@ -247,3 +247,4 @@ i18n 六语言                                       # 各 2265 键
 | 2026-12-21 | 修复加固包解析失败：`archive` 4.0.9 fork → 4.7.1（本地头 extra 字段奇数长度 + 伪造加密位触发 `RangeError` 被判 `archive is corrupt`）；新增回归测试 | `4cc17d4` |
 | 2026-12-21 | 发布 `3.1.0-rc.20`（CHANGELOG 归档 + 版本号/README 同步） | `9be26c7` |
 | 2026-12-21 | 文档：记录 3.1.0-rc.20 发布与标签信息；标签 run #429 成功，GitHub Release 已创建（Pre-release，5 个资产） | `cc3948b` |
+| 2026-12-23 | iOS 证据补强：新增 `ios.assets` 覆盖维度（`Assets.car` 声明 / 存在 / 解析状态，六语言说明 7 条）；疑似级发现按规则分组给出验证路径（卡片 + Markdown，可复制）；审计文档回归数字纠偏 | 待提交 |

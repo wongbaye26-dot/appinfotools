@@ -799,6 +799,8 @@ void main() {
       'edges': 4,
       'covered': 2,
       'audited': 2,
+      'renditions': 3,
+      'assets': 2,
     };
 
     CoverageEntry entryWith(String code) => CoverageEntry(

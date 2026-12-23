@@ -738,6 +738,7 @@ class IpaAnalysisReader {
         payloadProbe: payloadProbe,
         seal: seal,
         baseline: baseline,
+        iconResolution: icon,
         stringsFiles: _readStringsFiles(archive, ledger),
         onStage: onProfileStage,
       );

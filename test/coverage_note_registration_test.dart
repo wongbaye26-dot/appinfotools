@@ -56,6 +56,8 @@ const _args = <String, Object>{
   'edges': 4,
   'covered': 2,
   'audited': 2,
+  'renditions': 3,
+  'assets': 2,
 };
 
 Future<void> _use(String locale) => LocaleSettings.setLocaleRaw(locale);

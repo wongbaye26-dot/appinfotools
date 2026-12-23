@@ -228,3 +228,22 @@ Android 有 `ANDROID-UPLOAD-API`（info 级，独立成项），iOS 的 `network
 **它最容易被误读的地方**：加固包上规则集体沉默，而「没报」会被读成「没问题」。
 这一点 limitation 里写了，但值得在界面上更显眼 —— 比如安全页顶部在检测到
 `ANDROID-PACKER` 时直接挂一条横幅：「这个包被加固过，以下结论的覆盖率很低」。
+
+---
+
+## 六、后续落地（2026-12-23 补记）
+
+- 第 1 节「iOS 调用点级证据」：已落地 —— `IosCallSiteScanner` 扫
+  `__objc_selrefs` / `__objc_classrefs` + `__text` 的 ADRP+ADD/LDR，按
+  `LC_FUNCTION_STARTS` 归属函数；覆盖维度 `ios.machoSites`。
+- 第 2 节「疑似结论给验证步骤」：已落地 —— `AnalysisReport.verificationText`
+  对 `SecurityConfidence.suspected` 按规则语义分组返回验证路径（数据外发 /
+  相册相机与用途说明 / 权限声明无 API / 加固 / WebView 桥 / 平台通用回退），
+  卡片展开区单独成块可复制，Markdown 报告输出 `验证路径` 行；`confirmed` 与
+  `independentCapability` 不输出。
+- 第 3 节「缺资源维度」：已落地 —— 新增 `ios.assets` 覆盖维度，区分未传入
+  （`notScanned`）、索引解析成功（`covered`，带 rendition / 资产数）、解析失败
+  （带原因）、声明但缺文件或读不出、存在但未声明、不存在（`notApplicable`）。
+- 第 4 节「iOS 缺独立上传规则」：已存在 `IOS-UPLOAD-API`，评审当时已过时。
+- 仍未做：第 3 节的 Android 侧对称维度（iOS 有 `privacyManifest`）、第 5 节
+  签名块证书指纹、第 6 节真实样本期望清单回归、第 7 节能力视图。
