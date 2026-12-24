@@ -251,4 +251,4 @@ i18n 六语言                                       # 各 2316 键
 | 2026-12-23 | iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths` + 面板路径查询 UI + 六语言 9 键）；`ipa_parser` +5、面板 widget +2 测试 | `3db8730` |
 | 2026-12-23 | HTML 报告补齐能力概览与本地化（`html_report.col_*` 12 键、发现正文/建议/验证路径/局限本地化、能力视图与 Markdown 共用 `capabilityGroups`）；JSON 契约不变；新增 `html_report_localization_test.dart` 6 条 | `effbf70` |
 | 2026-12-24 | HTML 报告统计卡片口径修复（HIGH / REVIEW 读错键恒为 0）与细节本地化（`html_report.stat_*` 8 键、`<html lang>`、覆盖表维度/状态/说明/覆盖量、方法论局限小节、严重度 class 与置信度文案）；`html_report_localization_test.dart` 扩到 11 条并改为 await `setLocaleRaw` | `594a9eb` |
-| 2026-12-24 | 批量分析 HTML 导出本地化（`batchSummaryToHtml` 接收 `Translations`，标题/表头/状态/聚类说明走 i18n，`<html lang>` 跟随语言包，六语言 6 个新键）；`batch_analysis_test.dart` +4 条本地化测试 | 待提交 |
+| 2026-12-24 | 批量分析 HTML 导出本地化（`batchSummaryToHtml` 接收 `Translations`，标题/表头/状态/聚类说明走 i18n，`<html lang>` 跟随语言包，六语言 6 个新键）；`batch_analysis_test.dart` +4 条本地化测试 | `e2d9404` |
