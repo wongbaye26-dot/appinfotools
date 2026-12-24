@@ -793,8 +793,8 @@ class AnalysisReport {
       if (finding.evidence.isNotEmpty) {
         sb.writeln('- **${t.report.label_evidence}:**');
         for (final ev in finding.evidence) {
-          sb.writeln('  - ${ev.source.name} (${locationText(ev, t)}): '
-              '${detailText(ev, t)}');
+          sb.writeln('  - ${evidenceSourceLabel(ev.source.name, t)} '
+              '(${locationText(ev, t)}): ${detailText(ev, t)}');
         }
       }
       final recommendation = recommendationText(finding, t);
@@ -858,8 +858,8 @@ class AnalysisReport {
       }
       if (entry.evidence.isNotEmpty) {
         for (final ev in entry.evidence.take(3)) {
-          sb.writeln('  - ${ev.source.name} (${locationText(ev, t)}): '
-              '${detailText(ev, t)}');
+          sb.writeln('  - ${evidenceSourceLabel(ev.source.name, t)} '
+              '(${locationText(ev, t)}): ${detailText(ev, t)}');
         }
       }
     }
@@ -1103,7 +1103,7 @@ class AnalysisReport {
       for (final clue in network.derivedClues) {
         final source = clue.sourcePath == null ? '' : ' (${clue.sourcePath})';
         sb.writeln('- ${_escape(clue.value)} — '
-            '${clue.encoding.name}$source');
+            '${networkDecodeEncodingLabel(clue.encoding.name, t)}$source');
       }
       sb.writeln();
     }
@@ -2291,6 +2291,63 @@ class AnalysisReport {
     return readableEvidenceText(localized ?? evidence.location);
   }
 
+  /// 证据来源的**呈现层文案**。
+  ///
+  /// 引擎、JSON 与模型保留枚举名（`manifest` / `dexString` …）作为稳定 id；
+  /// 界面、Markdown、HTML 这类给人读的出口必须换成文案 —— 否则中文报告里
+  /// 会直接印出 `dexString`、`machoSymbol` 这样的机器名。认不出的原样返回。
+  static String evidenceSourceLabel(Object? source, Translations t) {
+    final s = t.security.evidence_sources;
+    return switch ('${source ?? ''}') {
+      'manifest' => s.manifest,
+      'networkSecurityConfig' => s.network_security_config,
+      'infoPlist' => s.info_plist,
+      'privacyInfo' => s.privacy_info,
+      'dexString' => s.dex_string,
+      'dexMethodReference' => s.dex_method_reference,
+      'machoSymbol' => s.macho_symbol,
+      'nativeSymbol' => s.native_symbol,
+      'nativeString' => s.native_string,
+      'zipEntry' => s.zip_entry,
+      'provisioning' => s.provisioning,
+      'runtime' => s.runtime,
+      'artifactEntry' => s.artifact_entry,
+      'loadGraph' => s.load_graph,
+      'sealDigest' => s.seal_digest,
+      'iocDatabase' => s.ioc_database,
+      'officialBaseline' => s.official_baseline,
+      'other' => s.other,
+      final other => other,
+    };
+  }
+
+  /// 网络线索类型的呈现层文案（`domain` / `ipv4` / `ipv6` / `url` / `websocket`）。
+  static String networkClueTypeLabel(Object? type, Translations t) {
+    final n = t.security.network_clue_types;
+    return switch ('${type ?? ''}') {
+      'domain' => n.domain,
+      'ipv4' => n.ipv4,
+      'ipv6' => n.ipv6,
+      'url' => n.url,
+      'websocket' => n.websocket,
+      final other => other,
+    };
+  }
+
+  /// 去混淆候选**解码方式**的呈现层文案。
+  ///
+  /// 与 [networkClueTypeLabel] 分开：解码方式属于推导过程，类型属于结果。
+  static String networkDecodeEncodingLabel(Object? encoding, Translations t) {
+    final n = t.security.network_decode_encodings;
+    return switch ('${encoding ?? ''}') {
+      'base64' => n.base64,
+      'base64Url' => n.base64_url,
+      'hex' => n.hex,
+      'reversed' => n.reversed,
+      final other => other,
+    };
+  }
+
   /// 组装「代码引用 / 字符串提及 / 域名 / IP」这类**证据来源分项**。
   ///
   /// 引擎此前把标签和名字一起拼成一句中文（`'代码引用 A、B'`），再把分项用
@@ -3205,6 +3262,20 @@ class AnalysisReport {
         entry['recommendationLocalized'] = recommendationText(f, t);
         entry['verificationLocalized'] = verificationText(f, t);
         entry['limitationLocalized'] = limitationText(f, t);
+        // 证据来源也按界面语言呈现；`source` 仍是枚举名，留给程序读。
+        final rawEvidence = entry['evidence'];
+        if (rawEvidence is List) {
+          entry['evidence'] = [
+            for (final item in rawEvidence)
+              if (item is Map)
+                {
+                  ...Map<String, dynamic>.from(item),
+                  'sourceLocalized': evidenceSourceLabel(item['source'], t),
+                }
+              else
+                item,
+          ];
+        }
         localized.add(entry);
       }
       map['findings'] = localized;
@@ -3249,6 +3320,40 @@ class AnalysisReport {
           for (final note in security.limitations) limitationNoteText(note, t),
         ];
         map['coverage'] = cov;
+      }
+      // 网络线索的类型 / 去混淆候选的解码方式：JSON 保留枚举名，HTML 给人读。
+      final rawNetwork = map['network'];
+      if (rawNetwork is Map) {
+        final net = Map<String, dynamic>.from(rawNetwork);
+        final rawClues = net['clues'];
+        if (rawClues is List) {
+          net['clues'] = [
+            for (final item in rawClues)
+              if (item is Map)
+                {
+                  ...Map<String, dynamic>.from(item),
+                  'typeLocalized': networkClueTypeLabel(item['type'], t),
+                }
+              else
+                item,
+          ];
+        }
+        final rawDerived = net['derivedClues'];
+        if (rawDerived is List) {
+          net['derivedClues'] = [
+            for (final item in rawDerived)
+              if (item is Map)
+                {
+                  ...Map<String, dynamic>.from(item),
+                  'typeLocalized': networkClueTypeLabel(item['type'], t),
+                  'encodingLocalized':
+                      networkDecodeEncodingLabel(item['encoding'], t),
+                }
+              else
+                item,
+          ];
+        }
+        map['network'] = net;
       }
     }
     return HtmlReport.render(map, t, aiSectionHtml: aiSectionHtml);

@@ -1301,7 +1301,7 @@
     "network_clues_limitation": "정적 문자열 추출일 뿐 실행 시 접근을 의미하지 않습니다.",
     "network_derived_title": "디코딩 후보 ({count})",
     "network_derived_note": "인코딩된 문자열(base64 / base64url / hex / 반전)을 디코딩해 얻은 후보입니다. 정적 단서일 뿐 실행 시 접근을 의미하지 않습니다.",
-    "disposition_menu": "판정 설정",
+    "evidence_sources": {      "manifest": "AndroidManifest.xml",      "network_security_config": "네트워크 보안 구성",      "info_plist": "Info.plist",      "privacy_info": "PrivacyInfo.xcprivacy",      "dex_string": "DEX 문자열",      "dex_method_reference": "DEX 메서드 참조",      "macho_symbol": "Mach-O 심볼",      "native_symbol": "네이티브 라이브러리 심볼",      "native_string": "네이티브 라이브러리 문자열",      "zip_entry": "아카이브 항목",      "provisioning": "프로비저닝 / 권한",      "runtime": "런타임 관찰",      "artifact_entry": "아티팩트 인벤토리",      "load_graph": "로드 그래프",      "seal_digest": "봉인 다이제스트",      "ioc_database": "위협 인텔리전스(보류)",      "official_baseline": "공식 베이스라인",      "other": "기타"    },    "network_clue_types": {      "domain": "도메인",      "ipv4": "IPv4",      "ipv6": "IPv6",      "url": "URL",      "websocket": "WebSocket"    },    "network_decode_encodings": {      "base64": "Base64",      "base64_url": "Base64URL",      "hex": "16진수",      "reversed": "문자열 뒤집기"    },    "disposition_menu": "판정 설정",
     "disposition_accepted": "허용",
     "disposition_false_positive": "오탐",
     "disposition_wont_fix": "수정 안 함",

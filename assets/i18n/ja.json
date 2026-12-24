@@ -1301,7 +1301,7 @@
     "network_clues_limitation": "静的文字列抽出のみで、実行時の通信を証明しません。",
     "network_derived_title": "デコード候補（{count}）",
     "network_derived_note": "エンコードされた文字列（base64 / base64url / hex / 反転）をデコードして得た候補です。静的な手がかりにすぎず、実行時の通信を証明しません。",
-    "disposition_menu": "判定を設定",
+    "evidence_sources": {      "manifest": "AndroidManifest.xml",      "network_security_config": "ネットワークセキュリティ設定",      "info_plist": "Info.plist",      "privacy_info": "PrivacyInfo.xcprivacy",      "dex_string": "DEX 文字列",      "dex_method_reference": "DEX メソッド参照",      "macho_symbol": "Mach-O シンボル",      "native_symbol": "ネイティブライブラリのシンボル",      "native_string": "ネイティブライブラリの文字列",      "zip_entry": "アーカイブエントリ",      "provisioning": "プロビジョニング / 権利",      "runtime": "実行時観測",      "artifact_entry": "成果物インベントリ",      "load_graph": "ロードグラフ",      "seal_digest": "封印ダイジェスト",      "ioc_database": "脅威インテリジェンス（保留）",      "official_baseline": "公式ベースライン",      "other": "その他"    },    "network_clue_types": {      "domain": "ドメイン",      "ipv4": "IPv4",      "ipv6": "IPv6",      "url": "URL",      "websocket": "WebSocket"    },    "network_decode_encodings": {      "base64": "Base64",      "base64_url": "Base64URL",      "hex": "16 進数",      "reversed": "文字列反転"    },    "disposition_menu": "判定を設定",
     "disposition_accepted": "許容",
     "disposition_false_positive": "誤検知",
     "disposition_wont_fix": "修正しない",

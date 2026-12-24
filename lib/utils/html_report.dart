@@ -187,8 +187,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
             '<th>${_e(t.html_report.col_source)}</th></tr></thead><tbody>');
         for (final item in clues) {
           final c = _map(item);
-          b.writeln(
-              '<tr><td><span class="tag">${_e(c['type'] ?? '')}</span></td>');
+          final type = c['typeLocalized'] ?? c['type'] ?? '';
+          b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
           b.writeln(
               '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
         }
@@ -206,10 +206,11 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
             '<th>${_e(t.html_report.col_source)}</th></tr></thead><tbody>');
         for (final item in derivedClues) {
           final c = _map(item);
+          final type = c['typeLocalized'] ?? c['type'] ?? '';
+          final encoding = c['encodingLocalized'] ?? c['encoding'] ?? '';
+          b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
           b.writeln(
-              '<tr><td><span class="tag">${_e(c['type'] ?? '')}</span></td>');
-          b.writeln(
-              '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(c['encoding'] ?? '')}</td>');
+              '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(encoding)}</td>');
           b.writeln('<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
         }
         b.writeln('</tbody></table>');
@@ -304,7 +305,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     final b = StringBuffer();
     for (final item in list.take(6)) {
       final e = _map(item);
-      b.write('<div><code>${_e(e['source'] ?? '')}</code> ');
+      final source = e['sourceLocalized'] ?? e['source'] ?? '';
+      b.write('<div><code>${_e(source)}</code> ');
       b.write('<code>${_e(e['location'] ?? '')}</code>');
       final detail = e['detail'];
       if (detail != null && '$detail'.isNotEmpty) {

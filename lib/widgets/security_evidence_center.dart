@@ -147,7 +147,7 @@ class _EvidenceRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            item.source.label,
+            AnalysisReport.evidenceSourceLabel(item.source.name, t),
             style: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,
               fontSize: 9,

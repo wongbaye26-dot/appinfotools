@@ -29,6 +29,14 @@
   展示；能力概览与 Markdown 共用 `AnalysisReport.capabilityGroups`（排除
   `isMeta`、少于两个主题不渲染）。JSON 契约不变（不输出 `findingLocalized`
   等仅渲染字段，schema 仍 v16）；新增 `html_report_localization_test.dart`。
+- **证据来源与网络线索的类型 / 解码方式本地化**：新增
+  `AnalysisReport.evidenceSourceLabel` / `networkClueTypeLabel` /
+  `networkDecodeEncodingLabel`，把枚举名（`dexString` / `domain` / `base64` …）
+  换成六语言文案；界面证据卡片 / 证据中心、网络线索卡与弹层、Markdown 与
+  HTML 报告统一使用（HTML 在渲染副本上挂 `sourceLocalized` / `typeLocalized`
+  / `encodingLocalized`，JSON 仍保留枚举名）。六语言 `security` 段新增
+  `evidence_sources`（18）、`network_clue_types`（5）、`network_decode_encodings`
+  （4）共 27 个键，各语言 2,316 → 2,343 键。
 
 ### 修复
 

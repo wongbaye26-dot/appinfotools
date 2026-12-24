@@ -670,7 +670,7 @@ class _EvidenceTile extends StatelessWidget {
             if (evidence.source != SecurityEvidenceSource.other) ...[
               const SizedBox(height: 4),
               Text(
-                evidence.source.label,
+                AnalysisReport.evidenceSourceLabel(evidence.source.name, t),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.hintColor.withValues(alpha: 0.6),
                   fontSize: 10,

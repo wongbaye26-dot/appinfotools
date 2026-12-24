@@ -30,6 +30,9 @@ void main() {
         find.text(t.security.evidence_center_count(count: 2)), findsOneWidget);
     expect(find.text(_a.evidenceId), findsOneWidget);
     expect(find.text(_b.evidenceId), findsOneWidget);
+    // 来源标签走呈现层文案（不是枚举名 dexString / manifest）。
+    expect(find.text(t.security.evidence_sources.dex_string), findsOneWidget);
+    expect(find.text(t.security.evidence_sources.manifest), findsOneWidget);
   });
 
   testWidgets('超过 4 条时打开全部证据弹层', (tester) async {

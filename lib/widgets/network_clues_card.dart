@@ -1,5 +1,6 @@
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/analysis_report.dart';
 import 'package:apk_info_tool/widgets/copy_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,7 +66,11 @@ class NetworkCluesCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final entry in counts.entries)
-                  _chip(theme, '${entry.key.name} ${entry.value}'),
+                  _chip(
+                    theme,
+                    '${AnalysisReport.networkClueTypeLabel(entry.key.name, tr)} '
+                    '${entry.value}',
+                  ),
                 if (derived.isNotEmpty && clues.isNotEmpty)
                   _chip(
                     theme,
@@ -109,7 +114,7 @@ class _NetworkCluesDialog extends StatelessWidget {
     final clues = network.clues;
     final derived = network.derivedClues;
     final rows = <Widget>[
-      for (final clue in clues) _clueRow(theme, clue),
+      for (final clue in clues) _clueRow(theme, tr, clue),
       if (derived.isNotEmpty) ...[
         Padding(
           padding: const EdgeInsets.only(top: 12, bottom: 4),
@@ -129,7 +134,7 @@ class _NetworkCluesDialog extends StatelessWidget {
             ),
           ),
         ),
-        for (final clue in derived) _derivedRow(theme, clue),
+        for (final clue in derived) _derivedRow(theme, tr, clue),
       ],
     ];
     return AlertDialog(
@@ -156,7 +161,8 @@ class _NetworkCluesDialog extends StatelessWidget {
     );
   }
 
-  Widget _clueRow(ThemeData theme, NetworkClue clue) => Padding(
+  Widget _clueRow(ThemeData theme, Translations tr, NetworkClue clue) =>
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +170,7 @@ class _NetworkCluesDialog extends StatelessWidget {
             SizedBox(
               width: 92,
               child: Text(
-                clue.type.name.toUpperCase(),
+                AnalysisReport.networkClueTypeLabel(clue.type.name, tr),
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -208,7 +214,12 @@ class _NetworkCluesDialog extends StatelessWidget {
         ),
       );
 
-  Widget _derivedRow(ThemeData theme, DerivedNetworkClue clue) => Padding(
+  Widget _derivedRow(
+    ThemeData theme,
+    Translations tr,
+    DerivedNetworkClue clue,
+  ) =>
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,7 +227,7 @@ class _NetworkCluesDialog extends StatelessWidget {
             SizedBox(
               width: 92,
               child: Text(
-                clue.type.name.toUpperCase(),
+                AnalysisReport.networkClueTypeLabel(clue.type.name, tr),
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -243,7 +254,10 @@ class _NetworkCluesDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    clue.encoding.name,
+                    AnalysisReport.networkDecodeEncodingLabel(
+                      clue.encoding.name,
+                      tr,
+                    ),
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),

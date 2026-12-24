@@ -882,7 +882,12 @@ void main() {
       expect(markdown, contains(t.security.network_derived_title(count: 1)));
       expect(markdown, contains(t.security.network_derived_note));
       expect(markdown, contains('https://hidden.example.com/api'));
-      expect(markdown, contains('base64'));
+      // Markdown 给人读：用解码方式的呈现层文案，不是枚举名。
+      expect(
+        markdown,
+        contains('— ${t.security.network_decode_encodings.base64}'),
+      );
+      expect(markdown, isNot(contains('— base64')));
 
       final json = jsonDecode(AnalysisReport.renderJson(
         _android(security: derived),

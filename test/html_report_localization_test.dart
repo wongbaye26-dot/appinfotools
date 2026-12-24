@@ -40,6 +40,7 @@ SecurityFinding _finding({
   String finding = 'RAW-FINDING',
   String recommendation = 'RAW-RECOMMENDATION',
   String? limitation,
+  List<SecurityEvidence> evidence = const [],
 }) =>
     SecurityFinding(
       ruleId: ruleId,
@@ -48,7 +49,7 @@ SecurityFinding _finding({
       severity: severity,
       confidence: confidence,
       finding: finding,
-      evidence: const [],
+      evidence: evidence,
       recommendation: recommendation,
       limitation: limitation,
       messageCode: messageCode,
@@ -269,6 +270,9 @@ void main() {
     expect(json, isNot(contains('statusLocalized')));
     expect(json, isNot(contains('noteLocalized')));
     expect(json, isNot(contains('limitationsLocalized')));
+    expect(json, isNot(contains('sourceLocalized')));
+    expect(json, isNot(contains('typeLocalized')));
+    expect(json, isNot(contains('encodingLocalized')));
     expect(json, isNot(contains('ratioText')));
     expect(json, contains('"id": "ios.infoPlist"'));
     expect(jsonDecode(json)['reportSchemaVersion'], 16);
@@ -472,5 +476,76 @@ void main() {
     expect(html, isNot(contains('<img src=x')));
     expect(html, contains('&lt;script&gt;'));
     expect(html, contains('&lt;img src=x'));
+  });
+
+  test('证据来源 / 网络线索类型 / 解码方式本地化，JSON 仍保留机器名', () async {
+    final zh = await _useLocale('zh-CN');
+    final finding = _finding(
+      ruleId: 'IOS-RULE-E',
+      evidence: const [
+        SecurityEvidence(
+          source: SecurityEvidenceSource.dexString,
+          location: 'classes.dex',
+          detail: 'api.example.com',
+        ),
+      ],
+    );
+    final result = _result([finding]);
+    final html = AnalysisReport.renderHtml(result, zh, generatedAt: _at);
+    final md = AnalysisReport.render(result, zh, generatedAt: _at);
+    final json = AnalysisReport.renderJson(result, generatedAt: _at, t: zh);
+
+    final source = zh.security.evidence_sources.dex_string;
+    expect(source, isNot('dexString'));
+    expect(html, contains('<code>${_esc(source)}</code>'));
+    expect(html, isNot(contains('<code>dexString</code>')));
+    expect(md, contains(source));
+    expect(md, isNot(contains('dexString')));
+
+    // 夹具里的线索类型是 domain、解码方式是 base64。
+    final domain = zh.security.network_clue_types.domain;
+    final base64 = zh.security.network_decode_encodings.base64;
+    expect(domain, isNot('domain'));
+    expect(html, contains('<span class="tag">${_esc(domain)}</span>'));
+    expect(html, contains('<td>${_esc(base64)}</td>'));
+    expect(html, isNot(contains('<span class="tag">domain</span>')));
+    expect(html, isNot(contains('<td>base64</td>')));
+    expect(md, contains('— $base64'));
+    expect(md, isNot(contains('— base64')));
+
+    // JSON 契约保持机器名（程序按枚举名读）。
+    final decoded = jsonDecode(json) as Map<String, dynamic>;
+    final findingJson = (decoded['findings'] as List).first as Map;
+    final evidenceJson = (findingJson['evidence'] as List).first as Map;
+    expect(evidenceJson['source'], 'dexString');
+    expect(evidenceJson.containsKey('sourceLocalized'), isFalse);
+    final networkJson = decoded['network'] as Map;
+    final clue = (networkJson['clues'] as List).first as Map;
+    expect(clue['type'], 'domain');
+    expect(clue.containsKey('typeLocalized'), isFalse);
+    final derived = (networkJson['derivedClues'] as List).first as Map;
+    expect(derived['type'], 'domain');
+    expect(derived['encoding'], 'base64');
+    expect(derived.containsKey('typeLocalized'), isFalse);
+    expect(derived.containsKey('encodingLocalized'), isFalse);
+
+    // 英文界面同样是文案（DEX strings / Domain / Base64），不是枚举名。
+    final en = await _useLocale('en');
+    final enHtml = AnalysisReport.renderHtml(result, en, generatedAt: _at);
+    expect(
+      enHtml,
+      contains('<code>${_esc(en.security.evidence_sources.dex_string)}</code>'),
+    );
+    expect(
+      enHtml,
+      contains(
+        '<span class="tag">${_esc(en.security.network_clue_types.domain)}</span>',
+      ),
+    );
+    expect(
+      enHtml,
+      contains('<td>${_esc(en.security.network_decode_encodings.base64)}</td>'),
+    );
+    expect(enHtml, isNot(contains('<code>dexString</code>')));
   });
 }

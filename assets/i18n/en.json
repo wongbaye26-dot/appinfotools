@@ -1487,7 +1487,7 @@
     "network_clues_limitation": "Static string extraction only; this does not prove runtime access.",
     "network_derived_title": "Decoded candidates ({count})",
     "network_derived_note": "Candidates derived by decoding encoded strings (base64 / base64url / hex / reversed). They are static hints only, not proof of runtime access.",
-    "disposition_menu": "Set disposition",
+    "evidence_sources": {      "manifest": "AndroidManifest.xml",      "network_security_config": "network security config",      "info_plist": "Info.plist",      "privacy_info": "PrivacyInfo.xcprivacy",      "dex_string": "DEX strings",      "dex_method_reference": "DEX method references",      "macho_symbol": "Mach-O symbols",      "native_symbol": "native library symbols",      "native_string": "native library strings",      "zip_entry": "archive entry",      "provisioning": "provisioning / entitlements",      "runtime": "runtime observation",      "artifact_entry": "artifact inventory",      "load_graph": "load graph",      "seal_digest": "seal digest",      "ioc_database": "threat intel (deferred)",      "official_baseline": "official baseline",      "other": "other"    },    "network_clue_types": {      "domain": "Domain",      "ipv4": "IPv4",      "ipv6": "IPv6",      "url": "URL",      "websocket": "WebSocket"    },    "network_decode_encodings": {      "base64": "Base64",      "base64_url": "Base64URL",      "hex": "Hex",      "reversed": "Reversed"    },    "disposition_menu": "Set disposition",
     "disposition_accepted": "Accepted",
     "disposition_false_positive": "False positive",
     "disposition_wont_fix": "Won't fix",

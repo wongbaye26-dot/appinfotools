@@ -1487,7 +1487,7 @@
     "network_clues_limitation": "仅静态字符串提取，不代表运行时访问过。",
     "network_derived_title": "解码候选（{count}）",
     "network_derived_note": "由编码字符串（base64 / base64url / hex / 反转）解码推导得到的候选。只是静态线索，不代表运行时访问过。",
-    "disposition_menu": "设置处置",
+    "evidence_sources": {      "manifest": "AndroidManifest.xml",      "network_security_config": "网络安全配置",      "info_plist": "Info.plist",      "privacy_info": "PrivacyInfo.xcprivacy",      "dex_string": "DEX 字符串",      "dex_method_reference": "DEX 方法引用",      "macho_symbol": "Mach-O 符号",      "native_symbol": "原生库符号",      "native_string": "原生库字符串",      "zip_entry": "归档条目",      "provisioning": "描述文件 / 授权项",      "runtime": "运行时观察",      "artifact_entry": "制品清单",      "load_graph": "加载链",      "seal_digest": "密封摘要",      "ioc_database": "威胁情报（延后）",      "official_baseline": "官方基线",      "other": "其它"    },    "network_clue_types": {      "domain": "域名",      "ipv4": "IPv4",      "ipv6": "IPv6",      "url": "URL",      "websocket": "WebSocket"    },    "network_decode_encodings": {      "base64": "Base64",      "base64_url": "Base64URL",      "hex": "十六进制",      "reversed": "整串反转"    },    "disposition_menu": "设置处置",
     "disposition_accepted": "已接受",
     "disposition_false_positive": "误报",
     "disposition_wont_fix": "暂不修",

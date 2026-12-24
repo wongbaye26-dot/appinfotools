@@ -399,6 +399,16 @@ void main() {
       'locale.with_variant': '纯占位符模板',
       'locale.variant_sep:ko': '韩文用 ASCII 逗号，与 en 相同是正常结果',
       'coverage.dimensions.ios_infoPlist': 'Info.plist 是文件名，不是术语',
+      'security.evidence_sources.manifest': '文件名 AndroidManifest.xml，各语言都写原名',
+      'security.evidence_sources.info_plist': '文件名 Info.plist，各语言都写原名',
+      'security.evidence_sources.privacy_info':
+          '文件名 PrivacyInfo.xcprivacy，各语言都写原名',
+      'security.network_clue_types.ipv4': '技术术语 IPv4，各语言通用',
+      'security.network_clue_types.ipv6': '技术术语 IPv6，各语言通用',
+      'security.network_clue_types.url': '技术术语 URL，各语言通用',
+      'security.network_clue_types.websocket': '技术术语 WebSocket，各语言通用',
+      'security.network_decode_encodings.base64': '技术术语 Base64，各语言通用',
+      'security.network_decode_encodings.base64_url': '技术术语 Base64URL，各语言通用',
       'coverage.summary_join:ko': '韩文用 ASCII 分号，与 en 相同是正常结果',
       'diff.fields.file_sha256': 'SHA-256 是算法名',
       'security.evidence_artifact_hash': 'SHA-256 是算法名',
@@ -546,6 +556,103 @@ void main() {
           );
         }
       }
+    });
+  });
+
+  // 证据来源 / 网络线索类型 / 解码方式的呈现层文案。
+  //
+  // 引擎与 JSON 保留枚举名（`manifest` / `dexString` / `base64` …）作为稳定 id；
+  // 界面、Markdown、HTML 这类给人读的出口此前直接印枚举名，中文报告里会出现
+  // `dexString`、`base64` 这样的机器名。这里钉住：
+  // 1. 每个枚举值在四个维护中的语言包里都有文案，不回退成枚举名；
+  // 2. 中文语言包里是中文（文件名与技术缩写除外）；
+  // 3. 认不出的值原样返回，不显示空白。
+  group('证据来源与网络线索的呈现层文案', () {
+    test('每个枚举值都有本地化文案，不回退成枚举名', () async {
+      for (final locale in ['en', 'zh-CN', 'zh-HK', 'zh-TW']) {
+        await _use(locale);
+        for (final source in SecurityEvidenceSource.values) {
+          final label = AnalysisReport.evidenceSourceLabel(source.name, t);
+          expect(label.trim(), isNotEmpty, reason: '$locale / ${source.name}');
+          if (source != SecurityEvidenceSource.other) {
+            expect(
+              label,
+              isNot(source.name),
+              reason: '$locale / ${source.name} 回退成了枚举名',
+            );
+          }
+        }
+        for (final type in NetworkClueType.values) {
+          final label = AnalysisReport.networkClueTypeLabel(type.name, t);
+          expect(label.trim(), isNotEmpty, reason: '$locale / ${type.name}');
+          expect(
+            label,
+            isNot(type.name),
+            reason: '$locale / ${type.name} 回退成了枚举名',
+          );
+        }
+        for (final encoding in NetworkDecodeEncoding.values) {
+          final label =
+              AnalysisReport.networkDecodeEncodingLabel(encoding.name, t);
+          expect(label.trim(), isNotEmpty,
+              reason: '$locale / ${encoding.name}');
+          expect(
+            label,
+            isNot(encoding.name),
+            reason: '$locale / ${encoding.name} 回退成了枚举名',
+          );
+        }
+      }
+      await _use('en');
+    });
+
+    test('中文语言包里是中文（文件名除外）', () async {
+      await _use('zh-CN');
+      const cjk = r'[\u4e00-\u9fff]';
+      const filenames = {
+        SecurityEvidenceSource.manifest,
+        SecurityEvidenceSource.infoPlist,
+        SecurityEvidenceSource.privacyInfo,
+      };
+      for (final source in SecurityEvidenceSource.values) {
+        final label = AnalysisReport.evidenceSourceLabel(source.name, t);
+        if (filenames.contains(source)) continue;
+        expect(
+          RegExp(cjk).hasMatch(label),
+          isTrue,
+          reason: '${source.name} 没有中文文案：$label',
+        );
+      }
+      expect(
+        RegExp(cjk).hasMatch(AnalysisReport.networkClueTypeLabel('domain', t)),
+        isTrue,
+      );
+      expect(
+        RegExp(cjk)
+            .hasMatch(AnalysisReport.networkDecodeEncodingLabel('hex', t)),
+        isTrue,
+      );
+      expect(
+        RegExp(cjk)
+            .hasMatch(AnalysisReport.networkDecodeEncodingLabel('reversed', t)),
+        isTrue,
+      );
+      await _use('en');
+    });
+
+    test('认不出的值原样返回，不显示空白', () {
+      expect(
+        AnalysisReport.evidenceSourceLabel('futureSource', t),
+        'futureSource',
+      );
+      expect(
+        AnalysisReport.networkClueTypeLabel('futureType', t),
+        'futureType',
+      );
+      expect(
+        AnalysisReport.networkDecodeEncodingLabel('futureEncoding', t),
+        'futureEncoding',
+      );
     });
   });
 }

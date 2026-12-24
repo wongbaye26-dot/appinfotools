@@ -241,6 +241,11 @@ void main() {
       await _pumpExpanded(tester, nscFinding);
       expect(find.textContaining('明文'), findsWidgets);
       expect(find.textContaining('permits cleartext'), findsNothing);
+      // 证据来源标签同样走文案，不印枚举名或英文 label。
+      expect(
+        find.text(t.security.evidence_sources.network_security_config),
+        findsWidgets,
+      );
     });
   });
 }

@@ -1487,7 +1487,7 @@
     "network_clues_limitation": "僅靜態字串提取，不代表執行時存取過。",
     "network_derived_title": "解碼候選（{count}）",
     "network_derived_note": "由編碼字串（base64 / base64url / hex / 反轉）解碼推導得到的候選。只是靜態線索，不代表執行時存取過。",
-    "disposition_menu": "設定處置",
+    "evidence_sources": {      "manifest": "AndroidManifest.xml",      "network_security_config": "網路安全設定",      "info_plist": "Info.plist",      "privacy_info": "PrivacyInfo.xcprivacy",      "dex_string": "DEX 字串",      "dex_method_reference": "DEX 方法參照",      "macho_symbol": "Mach-O 符號",      "native_symbol": "原生庫符號",      "native_string": "原生庫字串",      "zip_entry": "壓縮包項目",      "provisioning": "描述檔 / 授權項",      "runtime": "執行時觀察",      "artifact_entry": "製品清單",      "load_graph": "載入鏈",      "seal_digest": "密封摘要",      "ioc_database": "威脅情報（延後）",      "official_baseline": "官方基準",      "other": "其他"    },    "network_clue_types": {      "domain": "網域",      "ipv4": "IPv4",      "ipv6": "IPv6",      "url": "URL",      "websocket": "WebSocket"    },    "network_decode_encodings": {      "base64": "Base64",      "base64_url": "Base64URL",      "hex": "十六進位",      "reversed": "整串反轉"    },    "disposition_menu": "設定處置",
     "disposition_accepted": "已接受",
     "disposition_false_positive": "誤報",
     "disposition_wont_fix": "暫不修",
