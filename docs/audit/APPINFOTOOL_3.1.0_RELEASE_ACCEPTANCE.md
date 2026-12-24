@@ -1,10 +1,10 @@
 # AppInfoTool 3.1.0 发布验收
 
-> 最新复核：**2026-12-21（`main @ 9be26c7`，`v3.1.0-rc.20`）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
+> 最新复核：**2026-12-25（`main @ b324f3f`，`v3.1.0-rc.21`）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
 
 ## 最新复核：2026-12-18 凌晨（rc.17 之后 main）
 
-日期：2026-12-21 · 分支 `main` · 基线 `main @ 9be26c7` · 候选版本 `3.1.0-rc.20`（tag 指向 `9be26c7`）
+日期：2026-12-25 · 分支 `main` · 基线 `main @ b324f3f` · 候选版本 `3.1.0-rc.21`（tag 指向 `b324f3f`）
 
 ### 结论
 
@@ -54,7 +54,7 @@ app_icon_extractor                       24 passed / 1 skipped
 - macOS ad-hoc / Windows 未签名；macOS 未公证。
 - 真实加固成对样本 / 真实重签 IPA 未验证。
 - 官方基线库仅 2 条；AI 性能 / 成本基准与 ΔRSS 回归基线未建立。
-- 本地 `dist/` 产物滞后；`v3.1.0-rc.18` 的 CI 标签运行 #413 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.19` 的 CI 标签运行 #417 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.20` 的 CI 标签运行 #429 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage），其后的文档提交尚未打新 tag。
+- 本地 `dist/` 产物滞后；`v3.1.0-rc.18` 的 CI 标签运行 #413 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.19` 的 CI 标签运行 #417 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.20` 的 CI 标签运行 #429 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.21` 的 CI 标签运行 #444 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage），其后的文档提交尚未打新 tag。
 
 ### 转正式 GO 的最小动作
 

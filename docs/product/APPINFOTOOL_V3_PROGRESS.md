@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
-更新：2026-12-24（Asia/Bangkok）
-基线：`main @ 9be26c7`（`v3.1.0-rc.20` tag = `9be26c7`；`v3.1.0-rc.19` tag = `194fe4f`）
+更新：2026-12-25（Asia/Bangkok）
+基线：`main @ b324f3f`（`v3.1.0-rc.21` tag = `b324f3f`；`v3.1.0-rc.20` tag = `9be26c7`）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -256,3 +256,5 @@ i18n 六语言                                       # 各 2356 键
 | 2026-12-24 | Markdown 报告补齐档位 / 置信度 / 敏感信息类型本地化（新增 `SecurityLabelText` 唯一呈现实现，卡片/列表/HTML/Markdown/密钥面板共用；盗 U 等级走 `DetailRenderer.cryptoTheftLevelLabel`；敏感信息表格列标题走 i18n，六语言 +2 键）；新增 `security_label_text_test.dart` 4 条、`markdown_report_localization_test.dart` 4 条 | `19f23b1` |
 | 2026-12-24 | 报告与历史页残留机器名 / 英文收尾（HTML 头部与批量 HTML 平台列、标题回退、Markdown iOS 图标配置摘要、盗 U 链 `rules` 与基线 `expected` / `actual` 标签、历史页运行状态走 `history.status_*`；六语言 `theft` +3 / `history` +6 键）；三个测试文件各 +1 条、批量测试补平台列断言 | `3d39700` |
 | 2026-12-25 | 加固包范围横幅：检测到 `ANDROID-PACKER` 时安全页总览后挂 `SecurityNoticeBanner`、Markdown 安全章节开头引用块、HTML 统计下方 `.callout`，三处共用 `AnalysisReport.hardeningBanner`（只看 `ANDROID-PACKER`，不看弱加固线索）；`renderJson` 渲染副本挂 `hardeningBannerLocalized`；六语言 `security` +2 键（`packer_banner_title` / `packer_banner_body`）；`SecurityNoticeBanner` 新增可选 `icon`；新增 `android_packer_banner_test.dart` 3 条、两个报告测试各 +1 | `ae659f5` |
+| 2026-12-25 | 发布 `3.1.0-rc.21`（CHANGELOG 归档 + 版本号/README 同步） | `b324f3f` |
+| 2026-12-25 | 文档：记录 3.1.0-rc.21 发布与标签信息；标签 run #444 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage）；同提交的 main 运行 #443 因 macOS runner 容量被取消（Quality / External samples / build-linux / build-windows 均 success） | 待回填 |
