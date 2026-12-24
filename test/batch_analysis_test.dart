@@ -393,6 +393,9 @@ void main() {
       expect(html, contains('<th>${_esc(en.batch.column_cluster)}</th>'));
       expect(html, contains(en.batch.html_status_audited));
       expect(html, contains(en.batch.security_unavailable));
+      // 平台列是 iOS，不是枚举名 ios。
+      expect(html, contains('<td>${en.file_info.platform_ios}</td>'));
+      expect(html, isNot(contains('<td>ios</td>')));
       expect(html, contains('Failed: bad &lt;zip&gt;'));
       expect(html, isNot(contains('未审计')));
       expect(html, isNot(contains('<th>文件</th>')));
@@ -408,6 +411,9 @@ void main() {
       expect(html, contains('<th>${_esc(zh.batch.column_cluster)}</th>'));
       expect(html, contains(zh.batch.html_status_audited));
       expect(html, contains(zh.batch.security_unavailable));
+      // 平台列是 iOS，不是枚举名 ios。
+      expect(html, contains('<td>${zh.file_info.platform_ios}</td>'));
+      expect(html, isNot(contains('<td>ios</td>')));
       expect(html, contains('失败：bad &lt;zip&gt;'));
       expect(html, isNot(contains('<zip>')));
       expect(html, isNot(contains('Failed:')));

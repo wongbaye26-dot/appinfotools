@@ -52,6 +52,7 @@ CryptoTheftAssessment _theft() => CryptoTheftAssessment(
           signalId: 'capability',
           strength: TechniqueStrength.stringOnly,
           supported: true,
+          ruleIds: ['IOS-RULE-C'],
         ),
         TechniqueEvidence(
           technique: TheftTechnique.addressSwap,
@@ -228,6 +229,71 @@ void main() {
     final finding = findings.single as Map;
     expect(finding['severity'], 'p1');
     expect(finding['confidence'], 'suspected');
+    await _useLocale('en');
+  });
+
+  test('iOS 图标配置摘要与盗 U 链/基线标签本地化，不混入英文', () async {
+    final zh = await _useLocale('zh-CN');
+    final result = PackageAnalysisResult(
+      platform: PackagePlatform.ios,
+      fileName: const FieldValue<String>.extracted(
+        'x.ipa',
+        source: FieldSource.fileSystem,
+      ),
+      fileSize: const FieldValue<int>.extracted(
+        1,
+        source: FieldSource.fileSystem,
+      ),
+      ios: IosPackageInfo(
+        container: const IpaContainer(),
+        icons: const FieldValue<IosIconConfiguration>.extracted(
+          IosIconConfiguration(
+            primary: IosIconSet(iconFiles: ['AppIcon60x60']),
+            alternate: {
+              'dark': IosIconSet(iconFiles: ['AppIconDark'])
+            },
+            legacyIconFiles: ['Icon.png'],
+          ),
+          source: FieldSource.infoPlist,
+        ),
+      ),
+      security: SecurityAnalysisResult(
+        engineVersion: 'e',
+        rulesVersion: 'r',
+        cryptoTheft: _theft(),
+        baseline: const BaselineMatch(
+          status: BaselineStatus.mismatch,
+          entryId: 'official.demo',
+          expectedFingerprintPrefixes: ['aa:bb'],
+          actualFingerprintPrefixes: ['cc:dd'],
+        ),
+      ),
+    );
+    final md = AnalysisReport.render(result, zh, generatedAt: _at);
+
+    // 图标配置摘要复用 ios_info.icon_source_*（与详情页同一份），不是英文原词。
+    expect(md, contains(zh.ios_info.icon_source_primary));
+    expect(md, contains('${zh.ios_info.icon_source_alternate} ×1'));
+    expect(md, contains('${zh.ios_info.icon_source_legacy} ×1'));
+    expect(md, isNot(contains('legacy file')));
+    expect(md, isNot(contains('1 alternate')));
+    expect(md, isNot(contains('1 legacy')));
+
+    // 盗 U 链的规则标签与官方基线的期望/实际标签走 i18n。
+    expect(md, contains('- ${zh.theft.rules_label}: IOS-RULE-C'));
+    expect(md, isNot(contains('- rules:')));
+    expect(md, contains('- ${zh.theft.baseline_expected}: aa:bb'));
+    expect(md, contains('- ${zh.theft.baseline_actual}: cc:dd'));
+    expect(md, isNot(contains('- expected:')));
+    expect(md, isNot(contains('- actual:')));
+
+    // 英文界面同样是文案，不退回机器名或硬编码英文。
+    final en = await _useLocale('en');
+    final enMd = AnalysisReport.render(result, en, generatedAt: _at);
+    expect(enMd, contains(en.ios_info.icon_source_primary));
+    expect(enMd, contains('- ${en.theft.rules_label}: IOS-RULE-C'));
+    expect(enMd, contains('- ${en.theft.baseline_expected}: aa:bb'));
+    expect(enMd, contains('- ${en.theft.baseline_actual}: cc:dd'));
     await _useLocale('en');
   });
 }

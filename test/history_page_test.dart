@@ -198,6 +198,47 @@ void main() {
     expect(find.textContaining(t.history.compare_permissions), findsWidgets);
     expect(find.textContaining(t.history.compare_modified), findsWidgets);
   });
+
+  testWidgets('中文界面下运行状态标签本地化，不是枚举名', (tester) async {
+    // 语言包是 deferred：widget 测试的 fake async 里直接 await 会死锁，
+    // 必须放进 runAsync 用真实事件循环加载。
+    await tester.runAsync(() => LocaleSettings.setLocaleRaw('zh-CN'));
+    AnalysisRun run(String id, AnalysisRunStatus status) => AnalysisRun(
+          id: id,
+          toolVersion: '3.1.0',
+          appName: 'SUN',
+          platform: PackagePlatform.ios,
+          packagePath: '/tmp/$id.ipa',
+          startedAt: DateTime.utc(2026, 11, 27, 12),
+          status: status,
+        );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: TranslationProvider(
+          child: MaterialApp(
+            theme: buildV4Theme(
+              seed: V4Colors.violet,
+              brightness: Brightness.dark,
+            ),
+            home: HistoryPage(
+              loader: () async => [
+                AnalysisRunSummary.fromRun(run('a', AnalysisRunStatus.success)),
+                AnalysisRunSummary.fromRun(run('b', AnalysisRunStatus.failed)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('成功'), findsOneWidget);
+    expect(find.text('失败'), findsOneWidget);
+    expect(find.text('SUCCESS'), findsNothing);
+    expect(find.text('FAILED'), findsNothing);
+    await tester.runAsync(() => LocaleSettings.setLocaleRaw('en'));
+  });
 }
 
 /// 只读内存替身，避免 widget 测试里在 fake-async 区做真实文件 IO。

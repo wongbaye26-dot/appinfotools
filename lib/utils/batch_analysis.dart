@@ -644,6 +644,13 @@ String batchSummaryToHtml(
   final clustering = clusterBatchSummaries(rows);
   final clusterIds = _clusterIdsByPath(rows);
   final time = generatedAt.toIso8601String();
+  // 平台列：JSON/CSV 里是枚举名（`android` / `ios`），HTML 里给人读成
+  // `Android` / `iOS`（与单包 HTML 报告、详情页同一份文案）；未知值原样保留。
+  String platformLabel(String value) => switch (value) {
+        'android' => t.file_info.platform_android,
+        'ios' => t.file_info.platform_ios,
+        _ => value,
+      };
   final summary = clustering.clusters.isEmpty
       ? t.batch.html_summary(time: time, count: rows.length)
       : t.batch.html_summary_clusters(
@@ -683,7 +690,7 @@ String batchSummaryToHtml(
     final clusterId = clusterIds[row.path];
     sb.writeln('<tr>'
         '<td>${esc(row.fileName)}</td>'
-        '<td>${esc(row.platform)}</td>'
+        '<td>${esc(platformLabel(row.platform))}</td>'
         '<td>${esc(row.packageId)}</td>'
         '<td>${esc(row.versionName)}</td>'
         '<td>${esc(row.signerSha256)}</td>'

@@ -180,10 +180,10 @@
 | P1-7 Key 未进系统钥匙串 | ✅ 已解决 | `flutter_secure_storage` 10.3.4；`SecureAiCredentialBackend`（macOS 登录钥匙串 / Windows Credential Manager / Linux libsecret），启动读回、写入/清除写穿；钥匙串不可用降级仅内存并在设置页提示；`ai_provider_settings_test.dart` +3、`ai_key_settings_test.dart` +2 |
 | 其余交付类条目（P1-2 Windows 闪退、P1-6 真实模型、P2-10 iOS 实机、P2-11 性能基准、P2-12 签名公证） | ❌ / 未验证 | 需实机、真实 Key 或签名证书，本次未变 |
 
-新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）、漏洞库完整 CVSS 字段与 NVD 富化、Android/iOS 共用「图标目录」组件、加固包 extra 字段解析修复（`archive` 4.7.1）、iOS `ios.assets` 覆盖维度（`Assets.car` 声明 / 存在 / 解析状态）、疑似级发现按规则分组的验证路径（卡片 + Markdown）、iOS 调用关系 N 跳路径查询（`IosCallGraph.findPaths`）、HTML 报告能力概览与本地化（表头 / 正文 / 建议 / 验证路径 / 局限）、HTML 报告统计卡片口径修复与细节本地化（`p0+p1` 高危 / `p2+p3` 待复核、`<html lang>`、覆盖表维度/状态/说明/覆盖量、方法论局限小节、严重度 class 与置信度文案）、批量分析 HTML 导出本地化（标题/表头/状态/聚类说明走 i18n、`<html lang>` 跟随语言包）、证据来源与网络线索类型 / 解码方式本地化（`evidenceSourceLabel` / `networkClueTypeLabel` / `networkDecodeEncodingLabel`，界面 + Markdown + HTML，JSON 保留枚举名）、Markdown 报告档位 / 置信度 / 敏感信息类型本地化（`SecurityLabelText` 统一五处呈现；盗 U 等级走本地化文案；敏感信息表格列标题走 i18n）。
+新增能力（审计后）：网络线索去混淆候选（`881a961`）、批量分析同源聚类（`d5e2e2b`）、预置声明式规则模板库（`98f9b62`）、CLI `--ai` 证据包形状修复（`498609b`）、CLI `.ipa` 接入 iOS 安全审计（`IpaAnalysisReader` 移入 `ipa_parser`，GUI/CLI 共用）、漏洞库完整 CVSS 字段与 NVD 富化、Android/iOS 共用「图标目录」组件、加固包 extra 字段解析修复（`archive` 4.7.1）、iOS `ios.assets` 覆盖维度（`Assets.car` 声明 / 存在 / 解析状态）、疑似级发现按规则分组的验证路径（卡片 + Markdown）、iOS 调用关系 N 跳路径查询（`IosCallGraph.findPaths`）、HTML 报告能力概览与本地化（表头 / 正文 / 建议 / 验证路径 / 局限）、HTML 报告统计卡片口径修复与细节本地化（`p0+p1` 高危 / `p2+p3` 待复核、`<html lang>`、覆盖表维度/状态/说明/覆盖量、方法论局限小节、严重度 class 与置信度文案）、批量分析 HTML 导出本地化（标题/表头/状态/聚类说明走 i18n、`<html lang>` 跟随语言包）、证据来源与网络线索类型 / 解码方式本地化（`evidenceSourceLabel` / `networkClueTypeLabel` / `networkDecodeEncodingLabel`，界面 + Markdown + HTML，JSON 保留枚举名）、Markdown 报告档位 / 置信度 / 敏感信息类型本地化（`SecurityLabelText` 统一五处呈现；盗 U 等级走本地化文案；敏感信息表格列标题走 i18n）、报告与历史页残留机器名 / 英文收尾（HTML 头部平台与标题回退、Markdown iOS 图标配置摘要、盗 U 链 `rules` 与基线 `expected` / `actual` 标签、历史页运行状态走 `history.status_*`）。
 
-最新回归（2026-12-24，Markdown 报告档位/置信度/密钥类型本地化后）：根 `flutter test` 2,283 passed / 25 skipped；
-9 个子包 1014 passed / 3 skipped；合计 3,297 passed / 28 skipped；`dart format` 733 文件 0 changed；
-`flutter analyze` 0 issue；6 个语言包各 2,345 键。
+最新回归（2026-12-24，报告与历史页残留机器名收尾后）：根 `flutter test` 2,286 passed / 25 skipped；
+9 个子包 1014 passed / 3 skipped；合计 3,300 passed / 28 skipped；`dart format` 733 文件 0 changed；
+`flutter analyze` 0 issue；6 个语言包各 2,354 键。
 
 结论不变：**3.1.0 正式版 NO-GO**，阻塞项与第 1 节一致。

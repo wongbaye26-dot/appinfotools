@@ -328,7 +328,15 @@ class _HistoryTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        run.status.name.toUpperCase(),
+                        switch (run.status) {
+                          AnalysisRunStatus.queued => t.history.status_queued,
+                          AnalysisRunStatus.running => t.history.status_running,
+                          AnalysisRunStatus.success => t.history.status_success,
+                          AnalysisRunStatus.partial => t.history.status_partial,
+                          AnalysisRunStatus.failed => t.history.status_failed,
+                          AnalysisRunStatus.cancelled =>
+                            t.history.status_cancelled,
+                        },
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: statusColor,
                           fontFamily: 'monospace',

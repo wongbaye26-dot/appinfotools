@@ -4,6 +4,16 @@
 
 ### 新功能
 
+- **报告与历史页残留机器名 / 英文收尾**：HTML 报告（含批量汇总 HTML）头部平台列把枚举名
+  `android` / `ios` 映射为 `Android` / `iOS`（复用 `file_info.platform_*`），
+  无应用名与文件名时 `<title>` 回退到本地化的 `html_report.title`（不再硬编码
+  `AppInfoTool Report`）；Markdown 报告 iOS 图标配置摘要改走 `ios_info.icon_source_*`
+  （不再印 `primary` / `ipad` / `alternate` / `legacy file`），盗 U 证据链的
+  `rules:` 与官方基线的 `expected:` / `actual:` 标签走 `theft.rules_label` /
+  `theft.baseline_expected` / `theft.baseline_actual`；历史页运行状态标签改走
+  `history.status_*`（此前直出枚举名大写）。六语言 `theft` +3、`history` +6 键，
+  各语言 2,345 → 2,354 键；`markdown_report_localization_test.dart` +1、
+  `html_report_localization_test.dart` +1、`history_page_test.dart` +1。
 - **iOS 新增 `ios.assets` 覆盖维度**：`IosIconResolution` 记录主 bundle 是否存在
   `Assets.car` 以及 `Info.plist` 是否声明 `CFBundleIconName`，审计覆盖率据此报告
   资源目录状态——索引解析成功（`covered`，带 rendition 数与命名资产数）、读到了但

@@ -32,7 +32,7 @@ class HtmlReport {
     b.writeln(
         '<meta name="viewport" content="width=device-width, initial-scale=1">');
     b.writeln(
-        '<title>${_e(app['appName'] ?? input['fileName'] ?? 'AppInfoTool Report')}</title>');
+        '<title>${_e(app['appName'] ?? input['fileName'] ?? t.html_report.title)}</title>');
     b.writeln('<style>');
     b.writeln('''
 :root{--ink:#16151b;--muted:#5f5c67;--line:#e5e1d8;--paper:#f4f2ee;--card:#fff;--violet:#6a57f2;--red:#b42318;--amber:#9a5b00;--green:#0b7a57}
@@ -58,7 +58,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     b.writeln(
         '<h1>${_e(app['appName'] ?? input['fileName'] ?? t.html_report.unnamed)}</h1>');
     b.writeln(
-        '<div class="meta">${_e(app['packageId'] ?? '—')} · ${_e(app['version'] ?? '—')} · ${_e(app['platform'] ?? '—')}<br>');
+        '<div class="meta">${_e(app['packageId'] ?? '—')} · ${_e(app['version'] ?? '—')} · ${_e(_platformLabel(app['platform'], t))}<br>');
     b.writeln(
         '${_e(t.html_report.file)} ${_e(input['fileName'] ?? '—')} · ${_fmtBytes(input['sizeBytes'])}<br>');
     b.writeln('${_e(t.html_report.sha)} ${_e(input['sha256'] ?? '—')}<br>');
@@ -241,6 +241,19 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     }
     b.writeln('</main></body></html>');
     return b.toString();
+  }
+
+  /// 平台列：JSON 里是枚举名（`android` / `ios`），报告里给人读成
+  /// `Android` / `iOS`（与详情页同一份 `file_info.platform_*` 文案）。
+  /// 未知值原样保留，不猜。
+  static String _platformLabel(Object? raw, Translations t) {
+    if (raw == null) return '—';
+    final key = '$raw';
+    return switch (key) {
+      'android' => t.file_info.platform_android,
+      'ios' => t.file_info.platform_ios,
+      _ => key,
+    };
   }
 
   static String _card(String num, String label) =>

@@ -570,8 +570,9 @@ class AnalysisReport {
     _row(sb, t.ios_info.url_schemes, ios.urlSchemes);
     _row(sb, t.ios_info.background_modes, ios.backgroundModes);
     _row(sb, t.ios_info.icon_section, ios.icons,
-        displayValue:
-            ios.icons.hasValue ? _iconConfigSummary(ios.icons.value!) : null);
+        displayValue: ios.icons.hasValue
+            ? _iconConfigSummary(ios.icons.value!, t)
+            : null);
 
     if (ios.unavailableReason != null) {
       sb
@@ -858,7 +859,7 @@ class AnalysisReport {
           entry.supported ? t.theft.stage_supported : t.theft.stage_missing;
       sb.writeln('- **${_stageLabel(entry.stage, t)}:** $supported');
       if (entry.ruleIds.isNotEmpty) {
-        sb.writeln('  - rules: ${entry.ruleIds.join(', ')}');
+        sb.writeln('  - ${t.theft.rules_label}: ${entry.ruleIds.join(', ')}');
       }
       if (entry.evidence.isNotEmpty) {
         for (final ev in entry.evidence.take(3)) {
@@ -954,9 +955,10 @@ class AnalysisReport {
         '${_baselineLabel(baseline.status, t)}'
         '${baseline.entryId == null ? '' : ' (${baseline.entryId})'}');
     if (baseline.expectedFingerprintPrefixes.isNotEmpty) {
-      sb.writeln('- expected: '
+      sb.writeln('- ${t.theft.baseline_expected}: '
           '${baseline.expectedFingerprintPrefixes.join(', ')}');
-      sb.writeln('- actual: ${baseline.actualFingerprintPrefixes.join(', ')}');
+      sb.writeln('- ${t.theft.baseline_actual}: '
+          '${baseline.actualFingerprintPrefixes.join(', ')}');
     }
     if (baseline.noteCodes.isNotEmpty) {
       sb.writeln('- ${baseline.noteCodes.join(', ')}');
@@ -3133,15 +3135,23 @@ class AnalysisReport {
         '| ${_escape(reason)} |');
   }
 
-  static String _iconConfigSummary(IosIconConfiguration config) {
+  /// iOS 图标配置摘要。
+  ///
+  /// 文案复用 `ios_info.icon_source_*`（与详情页图标目录同一份）：此前这里
+  /// 硬编码 `primary` / `ipad` / `legacy file` 等英文，中文报告里会混进英文。
+  static String _iconConfigSummary(
+    IosIconConfiguration config,
+    Translations t,
+  ) {
     if (config.isEmpty) return '—';
     final parts = <String>[
-      if (config.primary != null) 'primary',
-      if (config.primaryIpad != null) 'ipad',
-      if (config.alternate.isNotEmpty) '${config.alternate.length} alternate',
+      if (config.primary != null) t.ios_info.icon_source_primary,
+      if (config.primaryIpad != null) t.ios_info.icon_source_ipad,
+      if (config.alternate.isNotEmpty)
+        '${t.ios_info.icon_source_alternate} ×${config.alternate.length}',
       if (config.legacyIconFiles.isNotEmpty)
-        '${config.legacyIconFiles.length} legacy',
-      if (config.legacyIconFile != null) 'legacy file',
+        '${t.ios_info.icon_source_legacy} ×${config.legacyIconFiles.length}',
+      if (config.legacyIconFile != null) t.ios_info.icon_source_legacy,
     ];
     return parts.join('<br>');
   }

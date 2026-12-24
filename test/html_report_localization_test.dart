@@ -23,6 +23,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/utils/html_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ipa_parser/ipa_parser.dart';
 
@@ -547,5 +548,23 @@ void main() {
       contains('<td>${_esc(en.security.network_decode_encodings.base64)}</td>'),
     );
     expect(enHtml, isNot(contains('<code>dexString</code>')));
+  });
+
+  test('头部平台与标题回退本地化：不把枚举名或硬编码英文印进报告', () async {
+    final zh = await _useLocale('zh-CN');
+    final html = AnalysisReport.renderHtml(
+      _result(_findings()),
+      zh,
+      generatedAt: _at,
+    );
+    // 夹具平台是 ios：头部应显示 iOS，不是枚举名 ios。
+    expect(html, contains(' · ${zh.file_info.platform_ios}<br>'));
+    expect(html, isNot(contains(' · ios<br>')));
+
+    // 无应用名、无文件名时 <title> 用本地化的报告标题，不是硬编码英文。
+    final bare = HtmlReport.render(const {}, zh);
+    expect(bare, contains('<title>${_esc(zh.html_report.title)}</title>'));
+    expect(bare, isNot(contains('AppInfoTool Report')));
+    await _useLocale('en');
   });
 }
