@@ -5,6 +5,8 @@ import 'dart:isolate';
 import 'package:app_analysis/app_analysis.dart';
 import 'package:path/path.dart' as p;
 
+import '../gen/strings.g.dart';
+
 /// 批量分析中单个包的状态。
 enum BatchItemState { queued, running, done, failed, cancelled }
 
@@ -625,9 +627,13 @@ String batchSummaryToJson(
 }
 
 /// 汇总导出为自包含 HTML（离线可打开）。
+///
+/// 标题、表头、状态与聚类说明走 [t] 的 i18n 文案，`<html lang>` 跟随语言包；
+/// 所有字段（含本地化模板里的错误文本）都经 HTML 转义。
 String batchSummaryToHtml(
   List<BatchSummary> rows, {
   required DateTime generatedAt,
+  required Translations t,
 }) {
   String esc(String? value) => (value ?? '')
       .replaceAll('&', '&amp;')
@@ -637,32 +643,43 @@ String batchSummaryToHtml(
 
   final clustering = clusterBatchSummaries(rows);
   final clusterIds = _clusterIdsByPath(rows);
-  final clusterSummary = clustering.clusters.isEmpty
-      ? ''
-      : ' · 同源聚类 ${clustering.clusters.length} 组';
+  final time = generatedAt.toIso8601String();
+  final summary = clustering.clusters.isEmpty
+      ? t.batch.html_summary(time: time, count: rows.length)
+      : t.batch.html_summary_clusters(
+          time: time,
+          count: rows.length,
+          clusters: clustering.clusters.length,
+        );
 
   final sb = StringBuffer()
-    ..writeln('<!DOCTYPE html><html><head><meta charset="utf-8">')
-    ..writeln('<title>AppInfoTool Batch Report</title>')
+    ..writeln('<!DOCTYPE html><html lang="${esc(t.$meta.locale.languageTag)}">'
+        '<head><meta charset="utf-8">')
+    ..writeln('<title>${esc(t.batch.html_title)}</title>')
     ..writeln('<style>body{font-family:system-ui,sans-serif;margin:24px}'
         'table{border-collapse:collapse;width:100%;font-size:13px}'
         'th,td{border:1px solid #d0d5dd;padding:6px 8px;text-align:left}'
         'th{background:#f2f4f7}.p0{color:#b42318;font-weight:700}'
         '.p1{color:#b54708;font-weight:600}.muted{color:#667085}</style>')
     ..writeln('</head><body>')
-    ..writeln('<h1>AppInfoTool 批量分析汇总</h1>')
-    ..writeln('<p class="muted">生成时间：${esc(generatedAt.toIso8601String())}'
-        ' · 共 ${rows.length} 项$clusterSummary</p>')
+    ..writeln('<h1>${esc(t.batch.html_title)}</h1>')
+    ..writeln('<p class="muted">${esc(summary)}</p>')
     ..writeln('<table><thead><tr>'
-        '<th>文件</th><th>平台</th><th>包名</th><th>版本</th>'
-        '<th>签名 SHA-256</th><th>P0</th><th>P1</th><th>P2</th><th>P3</th>'
-        '<th>状态</th><th>同源组</th></tr></thead><tbody>');
+        '<th>${esc(t.batch.column_file)}</th>'
+        '<th>${esc(t.batch.column_platform)}</th>'
+        '<th>${esc(t.batch.column_package)}</th>'
+        '<th>${esc(t.batch.column_version)}</th>'
+        '<th>${esc(t.batch.column_signer)}</th>'
+        '<th>P0</th><th>P1</th><th>P2</th><th>P3</th>'
+        '<th>${esc(t.batch.column_status)}</th>'
+        '<th>${esc(t.batch.column_cluster)}</th>'
+        '</tr></thead><tbody>');
   for (final row in rows) {
     final status = row.error != null
-        ? '失败：${esc(row.error)}'
+        ? t.batch.html_status_failed(error: row.error!)
         : row.securityUnavailable
-            ? '未审计'
-            : '已审计';
+            ? t.batch.security_unavailable
+            : t.batch.html_status_audited;
     final clusterId = clusterIds[row.path];
     sb.writeln('<tr>'
         '<td>${esc(row.fileName)}</td>'

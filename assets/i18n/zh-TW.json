@@ -2443,6 +2443,12 @@
     "cluster_mixed_signers": "同套件名稱但簽章不同",
     "cluster_multi_packages": "同一簽章，多個套件名稱",
     "cluster_unclustered": "未歸組（{count}）",
-    "cluster_note": "依簽章憑證與套件名稱靜態分組，僅為線索，不代表同一來源"
+    "cluster_note": "依簽章憑證與套件名稱靜態分組，僅為線索，不代表同一來源",
+    "html_title": "AppInfoTool · 批次分析摘要",
+    "html_summary": "產生時間：{time} · 共 {count} 項",
+    "html_summary_clusters": "產生時間：{time} · 共 {count} 項 · 同源聚類 {clusters} 組",
+    "column_cluster": "同源組",
+    "html_status_audited": "已稽核",
+    "html_status_failed": "失敗：{error}"
   }
 }

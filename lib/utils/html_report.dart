@@ -243,13 +243,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
 
   /// `<html lang>` 跟着语言包走（`zh-CN` / `zh-HK` / `zh-TW` / `en` / `ja` / `ko`）。
   /// 此前固定 `zh-CN`：英文导出的屏幕阅读器与断词仍按中文处理。
-  static String _htmlLang(Translations t) {
-    final locale = t.$meta.locale;
-    final country = locale.countryCode;
-    return country == null || country.isEmpty
-        ? locale.languageCode
-        : '${locale.languageCode}-$country';
-  }
+  static String _htmlLang(Translations t) => t.$meta.locale.languageTag;
 
   static int _countOf(Map<String, dynamic> counts, List<String> keys) {
     var sum = 0;

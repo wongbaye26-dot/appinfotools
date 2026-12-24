@@ -2443,6 +2443,12 @@
     "cluster_mixed_signers": "Same package, different signers",
     "cluster_multi_packages": "Same signer, multiple packages",
     "cluster_unclustered": "Unclustered ({count})",
-    "cluster_note": "Grouped by signing certificate and package name — static clues, not proof of a common origin"
+    "cluster_note": "Grouped by signing certificate and package name — static clues, not proof of a common origin",
+    "html_title": "AppInfoTool · Batch Analysis Summary",
+    "html_summary": "Generated: {time} · {count} item(s)",
+    "html_summary_clusters": "Generated: {time} · {count} item(s) · {clusters} origin cluster(s)",
+    "column_cluster": "Origin group",
+    "html_status_audited": "Audited",
+    "html_status_failed": "Failed: {error}"
   }
 }

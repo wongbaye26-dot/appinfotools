@@ -139,7 +139,7 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,266 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,270 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-24，HTML 报告统计口径修复与覆盖表本地化后）
+## 最新全量门禁（2026-12-24，批量分析 HTML 导出本地化后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 730 files, 0 changed
-flutter test                                     # 2266 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3280 / 28）
-i18n 六语言                                       # 各 2310 键
+flutter test                                     # 2270 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3284 / 28）
+i18n 六语言                                       # 各 2316 键
 ```
 
 ## 变更记录
@@ -251,3 +251,4 @@ i18n 六语言                                       # 各 2310 键
 | 2026-12-23 | iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths` + 面板路径查询 UI + 六语言 9 键）；`ipa_parser` +5、面板 widget +2 测试 | `3db8730` |
 | 2026-12-23 | HTML 报告补齐能力概览与本地化（`html_report.col_*` 12 键、发现正文/建议/验证路径/局限本地化、能力视图与 Markdown 共用 `capabilityGroups`）；JSON 契约不变；新增 `html_report_localization_test.dart` 6 条 | `effbf70` |
 | 2026-12-24 | HTML 报告统计卡片口径修复（HIGH / REVIEW 读错键恒为 0）与细节本地化（`html_report.stat_*` 8 键、`<html lang>`、覆盖表维度/状态/说明/覆盖量、方法论局限小节、严重度 class 与置信度文案）；`html_report_localization_test.dart` 扩到 11 条并改为 await `setLocaleRaw` | `594a9eb` |
+| 2026-12-24 | 批量分析 HTML 导出本地化（`batchSummaryToHtml` 接收 `Translations`，标题/表头/状态/聚类说明走 i18n，`<html lang>` 跟随语言包，六语言 6 个新键）；`batch_analysis_test.dart` +4 条本地化测试 | 待提交 |

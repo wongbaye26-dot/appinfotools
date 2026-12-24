@@ -44,6 +44,13 @@
   JSON）；`html_report_localization_test.dart` 由 6 条扩到 11 条，并修正测试用
   `AppLocale.xx.translations` 未加载时静默回退英文的问题（改为 await
   `setLocaleRaw`）。
+- **批量分析 HTML 导出本地化**：`batchSummaryToHtml` 此前是硬编码中文的
+  手写表格（英文界面导出也是中文、`<html>` 无 `lang`）；现接收 `Translations`
+  并把标题、汇总行、表头、状态（已审计 / 未审计 / 失败）、同源聚类说明与
+  组号列全部走 i18n，`<html lang>` 跟随语言包（六语言 `batch.html_*` /
+  `column_cluster` 6 个新键，`batch` 段 38 → 44 键）；所有字段含错误文案
+  仍经 HTML 转义。`test/batch_analysis_test.dart` 新增 4 条本地化测试
+  （中英文表头与状态、聚类说明、六语言 `lang`），并修正两处旧调用传 `t`。
 
 ## 3.1.0-rc.20 — 2026-12-21
 

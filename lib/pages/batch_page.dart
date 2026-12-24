@@ -138,7 +138,7 @@ class _BatchPageState extends ConsumerState<BatchPage> {
     final content = switch (format) {
       'csv' => batchSummaryToCsv(rows),
       'json' => batchSummaryToJson(rows, generatedAt: now),
-      _ => batchSummaryToHtml(rows, generatedAt: now),
+      _ => batchSummaryToHtml(rows, generatedAt: now, t: t),
     };
     String two(int value) => value.toString().padLeft(2, '0');
     final stamp = '${now.year}${two(now.month)}${two(now.day)}_'

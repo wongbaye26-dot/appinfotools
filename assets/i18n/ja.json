@@ -2443,6 +2443,12 @@
     "cluster_mixed_signers": "同じパッケージ名で署名が異なる",
     "cluster_multi_packages": "同じ署名で複数のパッケージ",
     "cluster_unclustered": "未グループ化（{count}）",
-    "cluster_note": "署名証明書とパッケージ名による静的な分類で、同一出所の証明ではありません"
+    "cluster_note": "署名証明書とパッケージ名による静的な分類で、同一出所の証明ではありません",
+    "html_title": "AppInfoTool · 一括分析サマリー",
+    "html_summary": "生成日時：{time} · 全 {count} 件",
+    "html_summary_clusters": "生成日時：{time} · 全 {count} 件 · 同源クラスタ {clusters} 件",
+    "column_cluster": "同源グループ",
+    "html_status_audited": "監査済み",
+    "html_status_failed": "失敗：{error}"
   }
 }

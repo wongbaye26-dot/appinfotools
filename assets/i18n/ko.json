@@ -2443,6 +2443,12 @@
     "cluster_mixed_signers": "같은 패키지, 다른 서명",
     "cluster_multi_packages": "같은 서명, 여러 패키지",
     "cluster_unclustered": "미분류 ({count})",
-    "cluster_note": "서명 인증서와 패키지 이름으로 정적 분류한 것이며 같은 출처의 증명이 아닙니다"
+    "cluster_note": "서명 인증서와 패키지 이름으로 정적 분류한 것이며 같은 출처의 증명이 아닙니다",
+    "html_title": "AppInfoTool · 일괄 분석 요약",
+    "html_summary": "생성 시각: {time} · 총 {count}개",
+    "html_summary_clusters": "생성 시각: {time} · 총 {count}개 · 동일 출처 클러스터 {clusters}개",
+    "column_cluster": "동일 출처 그룹",
+    "html_status_audited": "감사 완료",
+    "html_status_failed": "실패: {error}"
   }
 }
