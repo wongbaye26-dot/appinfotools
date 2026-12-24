@@ -250,4 +250,4 @@ i18n 六语言                                       # 各 2310 键
 | 2026-12-23 | iOS 证据补强：新增 `ios.assets` 覆盖维度（`Assets.car` 声明 / 存在 / 解析状态，六语言说明 7 条）；疑似级发现按规则分组给出验证路径（卡片 + Markdown，可复制）；审计文档回归数字纠偏 | `ac8e0e1` |
 | 2026-12-23 | iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths` + 面板路径查询 UI + 六语言 9 键）；`ipa_parser` +5、面板 widget +2 测试 | `3db8730` |
 | 2026-12-23 | HTML 报告补齐能力概览与本地化（`html_report.col_*` 12 键、发现正文/建议/验证路径/局限本地化、能力视图与 Markdown 共用 `capabilityGroups`）；JSON 契约不变；新增 `html_report_localization_test.dart` 6 条 | `effbf70` |
-| 2026-12-24 | HTML 报告统计卡片口径修复（HIGH / REVIEW 读错键恒为 0）与细节本地化（`html_report.stat_*` 8 键、`<html lang>`、覆盖表维度/状态/说明/覆盖量、方法论局限小节、严重度 class 与置信度文案）；`html_report_localization_test.dart` 扩到 11 条并改为 await `setLocaleRaw` | 待提交 |
+| 2026-12-24 | HTML 报告统计卡片口径修复（HIGH / REVIEW 读错键恒为 0）与细节本地化（`html_report.stat_*` 8 键、`<html lang>`、覆盖表维度/状态/说明/覆盖量、方法论局限小节、严重度 class 与置信度文案）；`html_report_localization_test.dart` 扩到 11 条并改为 await `setLocaleRaw` | `594a9eb` |
