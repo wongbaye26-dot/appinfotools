@@ -1,4 +1,5 @@
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/utils/security_label_text.dart';
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/utils/disposition_store.dart';
 import 'package:apk_info_tool/utils/finding_identity.dart';
@@ -136,23 +137,6 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
     return _severityColor(context).withValues(alpha: 0.1);
   }
 
-  String get _severityLabel => switch (widget.finding.severity) {
-        SecuritySeverity.p0 => 'P0',
-        SecuritySeverity.p1 => 'P1',
-        SecuritySeverity.p2 => 'P2',
-        SecuritySeverity.p3 => 'P3',
-        SecuritySeverity.info => 'INFO',
-        SecuritySeverity.unknown => '?',
-      };
-
-  String get _confidenceLabel => switch (widget.finding.confidence) {
-        SecurityConfidence.confirmed => t.security.confidence_confirmed,
-        SecurityConfidence.suspected => t.security.confidence_suspected,
-        SecurityConfidence.independentCapability =>
-          t.security.confidence_capability,
-        SecurityConfidence.unknown => t.security.confidence_unknown,
-      };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -190,7 +174,7 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
                       ),
                     ),
                     child: Text(
-                      _severityLabel,
+                      SecurityLabelText.severity(finding.severity),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: severityColor,
                         fontWeight: FontWeight.w700,
@@ -224,7 +208,12 @@ class _SecurityFindingCardState extends State<SecurityFindingCard> {
                     const SizedBox(width: 6),
                   ],
                   // 置信度标签
-                  _ConfidenceChip(label: _confidenceLabel),
+                  _ConfidenceChip(
+                    label: SecurityLabelText.confidence(
+                      finding.confidence,
+                      t,
+                    ),
+                  ),
                   const SizedBox(width: 2),
                   _dispositionMenu(context),
                 ],

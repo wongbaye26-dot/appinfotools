@@ -14,6 +14,7 @@ import 'package:apk_info_tool/utils/detail_renderer.dart';
 import 'package:apk_info_tool/utils/report_extras.dart';
 import 'package:apk_info_tool/utils/vulnerability_scanner.dart';
 import 'package:apk_info_tool/utils/field_value_text.dart';
+import 'package:apk_info_tool/utils/security_label_text.dart';
 import 'package:apk_parser/apk_parser.dart'
     show LibraryGroup, LibraryHit, LibraryReport, NativeLibraryEntry;
 import 'package:ipa_parser/ipa_parser.dart'
@@ -210,7 +211,8 @@ class AnalysisReport {
         // 发现项正文可能很长，结论段只取第一句 —— 完整内容在下文。
         final firstLine = text.split('\n').first;
         sb.writeln('  - `${finding.ruleId}` '
-            '[${finding.severity.name}] $firstLine');
+            '[${SecurityLabelText.severity(finding.severity)}] '
+            '$firstLine');
       }
       if (ranked.length > _maxConclusionFindings) {
         sb.writeln('  - ${t.report.conclusion_more_findings(
@@ -769,11 +771,12 @@ class AnalysisReport {
     }
 
     for (final finding in security.findings) {
-      sb.writeln('### ${finding.ruleId} [${finding.severity.name}]');
+      sb.writeln(
+          '### ${finding.ruleId} [${SecurityLabelText.severity(finding.severity)}]');
       sb.writeln();
       sb.writeln('- **${t.security.findings}:** ${findingText(finding, t)}');
-      sb.writeln(
-          '- **${t.report.label_confidence}:** ${finding.confidence.name}');
+      sb.writeln('- **${t.report.label_confidence}:** '
+          '${SecurityLabelText.confidence(finding.confidence, t)}');
       // 数据流三段：只写有值的那几段。
       //
       // 界面（`SecurityFindingCard`）早就显示来源与去向，报告里却一直没有 ——
@@ -838,8 +841,9 @@ class AnalysisReport {
       ..writeln('## ${t.security.crypto_risk.title}')
       ..writeln();
     sb.writeln('- **${t.theft.chain_title}:** '
-        '${assessment.level.label} '
-        '(${assessment.severity.name}/${assessment.confidence.name})');
+        '${DetailRenderer.cryptoTheftLevelLabel(assessment.level, t)} '
+        '(${SecurityLabelText.severity(assessment.severity)}/'
+        '${SecurityLabelText.confidence(assessment.confidence, t)})');
     if (assessment.score != null) {
       sb.writeln('- **${t.theft.score}:** '
           '${assessment.score}/100');
@@ -1223,11 +1227,13 @@ class AnalysisReport {
       ..writeln()
       ..writeln(t.secrets.heuristic_note)
       ..writeln()
-      ..writeln('| ${t.secrets.title} | ${t.secrets.copy_fingerprint} |')
+      ..writeln('| ${t.secrets.column_kind_value} | '
+          '${t.secrets.column_location_fingerprint} |')
       ..writeln('| --- | --- |');
     for (final match in secrets) {
       sb.writeln(
-        '| ${_cell(match.kind.name)} · ${_cell(match.redactedValue)} '
+        '| ${_cell(SecurityLabelText.secretKind(match.kind, t))} · '
+        '${_cell(match.redactedValue)} '
         '| ${_cell(match.location)} · ${_cell(match.id)} |',
       );
     }

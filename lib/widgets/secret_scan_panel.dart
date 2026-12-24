@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/secret_scan_service.dart';
+import 'package:apk_info_tool/utils/security_label_text.dart';
 
 class SecretScanPanel extends StatefulWidget {
   final String packagePath;
@@ -231,7 +232,7 @@ class _SecretScanPanelState extends State<SecretScanPanel> {
                           for (final kind in kinds)
                             Chip(
                               label: Text(
-                                '${_kindLabel(kind, t)} '
+                                '${SecurityLabelText.secretKind(kind, t)} '
                                 '${report.countOf(kind)}',
                               ),
                               visualDensity: VisualDensity.compact,
@@ -282,7 +283,7 @@ class _KindCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${_kindLabel(kind, t)} · ${matches.length}',
+              '${SecurityLabelText.secretKind(kind, t)} · ${matches.length}',
               style: Theme.of(context).textTheme.labelLarge,
             ),
             const SizedBox(height: 6),
@@ -336,14 +337,3 @@ class _KindCard extends StatelessWidget {
     );
   }
 }
-
-String _kindLabel(SecretKind kind, Translations t) => switch (kind) {
-      SecretKind.awsAccessKey => t.secrets.kind_aws,
-      SecretKind.googleApiKey => t.secrets.kind_google,
-      SecretKind.githubToken => t.secrets.kind_github,
-      SecretKind.slackToken => t.secrets.kind_slack,
-      SecretKind.stripeSecretKey => t.secrets.kind_stripe,
-      SecretKind.privateKey => t.secrets.kind_private_key,
-      SecretKind.jwt => t.secrets.kind_jwt,
-      SecretKind.genericCredential => t.secrets.kind_generic,
-    };

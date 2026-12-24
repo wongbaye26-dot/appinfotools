@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../gen/strings.g.dart';
+import 'security_label_text.dart';
 
 /// 自包含 HTML 报告（真实数据，无外部资源）。
 ///
@@ -118,9 +119,12 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
       for (final item in findings) {
         final f = _map(item);
         final sev = '${f['severity'] ?? ''}';
-        b.writeln(
-            '<tr><td class="${_severityClass(sev)}">${_e(_severityText(sev))}</td>');
-        final confidence = _confidenceText(f['confidence'], t);
+        b.writeln('<tr><td class="${_severityClass(sev)}">'
+            '${_e(SecurityLabelText.severityByName(sev))}</td>');
+        final confidence = SecurityLabelText.confidenceByName(
+          '${f['confidence'] ?? ''}',
+          t,
+        );
         b.writeln(
             '<td><code>${_e(f['ruleId'] ?? '—')}</code><br><span class="tag">${_e(confidence)}</span></td>');
         b.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
@@ -261,27 +265,6 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
         'p0' || 'p1' || 'high' => 'high',
         'p2' || 'p3' || 'review' => 'review',
         _ => 'info',
-      };
-
-  /// 严重度徽标文案，与发现卡片一致（未知用 `?`）。
-  static String _severityText(String severity) => switch (severity) {
-        'p0' => 'P0',
-        'p1' => 'P1',
-        'p2' => 'P2',
-        'p3' => 'P3',
-        'info' => 'INFO',
-        'unknown' => '?',
-        _ => severity.toUpperCase(),
-      };
-
-  /// 置信度走与界面相同的 i18n 文案；认不出的原样返回。
-  static String _confidenceText(Object? raw, Translations t) =>
-      switch ('${raw ?? ''}') {
-        'confirmed' => t.security.confidence_confirmed,
-        'suspected' => t.security.confidence_suspected,
-        'independentCapability' => t.security.confidence_capability,
-        'unknown' => t.security.confidence_unknown,
-        final other => other,
       };
 
   /// 覆盖量：优先用 `CoverageEntry.ratioText`（与 Markdown 同口径），

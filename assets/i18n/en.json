@@ -2015,6 +2015,8 @@
     "heuristic_note": "Heuristic rules: a hit is a lead, not proof; a miss is not a guarantee.",
     "truncated": "Budget truncated",
     "copy_fingerprint": "Copy fingerprint",
+    "column_kind_value": "Type · redacted value",
+    "column_location_fingerprint": "Location · fingerprint",
     "copied": "Fingerprint copied",
     "kind_aws": "AWS Access Key",
     "kind_google": "Google API Key",

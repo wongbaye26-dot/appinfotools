@@ -126,7 +126,9 @@ void main() {
 
       expect(report, contains('## ${t.security.title}'));
       expect(report, contains('ANDROID-RULE-B'));
-      expect(report, contains('p2'));
+      // 档位与卡片 / HTML 同口径：P2，不是枚举名 p2。
+      expect(report, contains('[P2]'));
+      expect(report, isNot(contains('[p2]')));
       expect(report, contains('photo + OCR detected'));
       expect(report, contains('Tesseract'));
       expect(report, contains('review photo usage'));

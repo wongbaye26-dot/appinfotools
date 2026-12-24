@@ -37,6 +37,17 @@
   / `encodingLocalized`，JSON 仍保留枚举名）。六语言 `security` 段新增
   `evidence_sources`（18）、`network_clue_types`（5）、`network_decode_encodings`
   （4）共 27 个键，各语言 2,316 → 2,343 键。
+- **Markdown 报告补齐档位 / 置信度 / 敏感信息类型本地化**：新增
+  `SecurityLabelText`（`lib/utils/security_label_text.dart`）作为唯一呈现实现，
+  统一发现卡片、发现列表、HTML 报告、Markdown 报告与敏感信息面板的档位
+  （`P0`…`P3` / `INFO` / `?`）、置信度（`security.confidence_*`）与敏感信息
+  类型（`secrets.kind_*`）文案；Markdown 发现项标题 / 结论段不再印 `p1`、
+  `suspected`、`privateKey` 等机器名，盗 U 等级改用与界面同一份
+  `DetailRenderer.cryptoTheftLevelLabel`；敏感信息表格列标题改为
+  `secrets.column_kind_value` / `secrets.column_location_fingerprint`（六语言
+  +2 键，各语言 2,343 → 2,345 键）。JSON 契约不变（仍输出枚举名）；新增
+  `security_label_text_test.dart` 4 条与 `markdown_report_localization_test.dart`
+  4 条。
 
 ### 修复
 

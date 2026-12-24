@@ -2,6 +2,7 @@ import 'package:analysis_model/analysis_model.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/security_label_text.dart';
 import 'package:apk_info_tool/widgets/security_finding_card.dart';
 
 /// 安全发现列表：按严重程度分组，可筛选。
@@ -62,7 +63,8 @@ class _SecurityFindingsPanelState extends State<SecurityFindingsPanel> {
               for (final severity in SecuritySeverity.values)
                 if ((counts[severity] ?? 0) > 0)
                   _SeverityChip(
-                    label: '${_severityLabel(severity)} ${counts[severity]}',
+                    label:
+                        '${SecurityLabelText.severity(severity)} ${counts[severity]}',
                     selected: _filter == severity,
                     tone: _severityColor(theme, severity),
                     onTap: () => setState(
@@ -87,7 +89,7 @@ class _SecurityFindingsPanelState extends State<SecurityFindingsPanel> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    _severityLabel(severity),
+                    SecurityLabelText.severity(severity),
                     style: theme.textTheme.labelSmall?.copyWith(
                       letterSpacing: 0.8,
                       fontWeight: FontWeight.w700,
@@ -167,16 +169,6 @@ class _SeverityChip extends StatelessWidget {
     );
   }
 }
-
-/// 与 finding 卡片保持同一套档位标识（P0…INFO），不另造译名。
-String _severityLabel(SecuritySeverity severity) => switch (severity) {
-      SecuritySeverity.p0 => 'P0',
-      SecuritySeverity.p1 => 'P1',
-      SecuritySeverity.p2 => 'P2',
-      SecuritySeverity.p3 => 'P3',
-      SecuritySeverity.info => 'INFO',
-      SecuritySeverity.unknown => '?',
-    };
 
 Color _severityColor(ThemeData theme, SecuritySeverity severity) =>
     switch (severity) {

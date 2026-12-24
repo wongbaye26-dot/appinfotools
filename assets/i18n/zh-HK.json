@@ -2015,6 +2015,8 @@
     "heuristic_note": "啟發式規則：命中只是線索，不是結論；沒命中也不代表一定安全。",
     "truncated": "預算已截斷",
     "copy_fingerprint": "複製指紋",
+    "column_kind_value": "類型 · 脫敏值",
+    "column_location_fingerprint": "位置 · 指紋",
     "copied": "已複製指紋",
     "kind_aws": "AWS Access Key",
     "kind_google": "Google API Key",

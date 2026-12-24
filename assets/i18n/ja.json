@@ -2015,6 +2015,8 @@
     "heuristic_note": "ヒューリスティックな規則です。検出は手がかりであり、断定ではありません。未検出でも安全とは限りません。",
     "truncated": "予算で打ち切り",
     "copy_fingerprint": "指紋をコピー",
+    "column_kind_value": "種類 · マスク値",
+    "column_location_fingerprint": "場所 · 指紋",
     "copied": "指紋をコピーしました",
     "kind_aws": "AWS アクセスキー",
     "kind_google": "Google API キー",

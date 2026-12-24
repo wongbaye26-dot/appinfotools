@@ -2015,6 +2015,8 @@
     "heuristic_note": "휴리스틱 규칙입니다. 탐지는 단서일 뿐 결론이 아니며, 미탐지가 안전을 뜻하지 않습니다.",
     "truncated": "예산으로 잘림",
     "copy_fingerprint": "지문 복사",
+    "column_kind_value": "유형 · 마스킹 값",
+    "column_location_fingerprint": "위치 · 지문",
     "copied": "지문을 복사했습니다",
     "kind_aws": "AWS 액세스 키",
     "kind_google": "Google API 키",
