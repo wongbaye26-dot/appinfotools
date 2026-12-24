@@ -139,7 +139,7 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,286 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,291 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
@@ -205,14 +205,14 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-24，报告与历史页残留机器名收尾后）
+## 最新全量门禁（2026-12-25，加固包范围横幅后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 733 files, 0 changed
-flutter test                                     # 2286 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3300 / 28）
-i18n 六语言                                       # 各 2354 键
+dart format --output=none --set-exit-if-changed  # 734 files, 0 changed
+flutter test                                     # 2291 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3305 / 28）
+i18n 六语言                                       # 各 2356 键
 ```
 
 ## 变更记录
@@ -255,3 +255,4 @@ i18n 六语言                                       # 各 2354 键
 | 2026-12-24 | 证据来源与网络线索类型 / 解码方式本地化（`evidenceSourceLabel` / `networkClueTypeLabel` / `networkDecodeEncodingLabel`，界面卡片 + Markdown + HTML，JSON 保留枚举名；六语言 `security` 段 +27 键）；`i18n_coverage_test.dart` +3、`html_report_localization_test.dart` +1、`network_clues_card_test.dart` +1 | `ff95ac8` |
 | 2026-12-24 | Markdown 报告补齐档位 / 置信度 / 敏感信息类型本地化（新增 `SecurityLabelText` 唯一呈现实现，卡片/列表/HTML/Markdown/密钥面板共用；盗 U 等级走 `DetailRenderer.cryptoTheftLevelLabel`；敏感信息表格列标题走 i18n，六语言 +2 键）；新增 `security_label_text_test.dart` 4 条、`markdown_report_localization_test.dart` 4 条 | `19f23b1` |
 | 2026-12-24 | 报告与历史页残留机器名 / 英文收尾（HTML 头部与批量 HTML 平台列、标题回退、Markdown iOS 图标配置摘要、盗 U 链 `rules` 与基线 `expected` / `actual` 标签、历史页运行状态走 `history.status_*`；六语言 `theft` +3 / `history` +6 键）；三个测试文件各 +1 条、批量测试补平台列断言 | `3d39700` |
+| 2026-12-25 | 加固包范围横幅：检测到 `ANDROID-PACKER` 时安全页总览后挂 `SecurityNoticeBanner`、Markdown 安全章节开头引用块、HTML 统计下方 `.callout`，三处共用 `AnalysisReport.hardeningBanner`（只看 `ANDROID-PACKER`，不看弱加固线索）；`renderJson` 渲染副本挂 `hardeningBannerLocalized`；六语言 `security` +2 键（`packer_banner_title` / `packer_banner_body`）；`SecurityNoticeBanner` 新增可选 `icon`；新增 `android_packer_banner_test.dart` 3 条、两个报告测试各 +1 | 待回填 |

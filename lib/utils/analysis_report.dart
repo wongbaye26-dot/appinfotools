@@ -723,6 +723,27 @@ class AnalysisReport {
     ];
   }
 
+  /// 加固包范围提示：检测到 `ANDROID-PACKER` 时返回标题与正文，否则 `null`。
+  ///
+  /// 加固包上规则集体沉默，「没报」最容易被读成「没问题」—— 安全页横幅、
+  /// Markdown 与 HTML 三处共用同一段文案与同一判据。**只看 `ANDROID-PACKER`
+  /// 这条发现**，不看 `hardeningHints`：那些是弱线索（多 DEX、异常 so 名），
+  /// 未加固的现代应用也会命中，拿它挂横幅等于制造假警告。
+  static ({String title, String body})? hardeningBanner(
+    List<SecurityFinding> findings,
+    Translations t,
+  ) {
+    for (final finding in findings) {
+      if (finding.ruleId != 'ANDROID-PACKER' || finding.isMeta) continue;
+      final names = _joinNames(finding.messageArgs['names'], t) ?? '—';
+      return (
+        title: t.security.packer_banner_title,
+        body: t.security.packer_banner_body(names: names),
+      );
+    }
+    return null;
+  }
+
   /// 主题名的本地化。
   static String _categoryLabel(SecurityCategory category, Translations t) {
     final c = t.security.categories;
@@ -751,6 +772,15 @@ class AnalysisReport {
     sb
       ..writeln('## ${t.security.title}')
       ..writeln();
+
+    // 加固包：先把「以下结论的覆盖率很低」说在最前面，再列结论。
+    if (hardeningBanner(security.findings, t) case final banner?) {
+      sb
+        ..writeln('> **${banner.title}**')
+        ..writeln('>')
+        ..writeln('> ${banner.body}')
+        ..writeln();
+    }
 
     if (security.findings.isEmpty) {
       sb.writeln(t.security.no_findings);
@@ -3707,6 +3737,15 @@ class AnalysisReport {
         },
 
       'findings': findings,
+
+      // 加固包范围提示（仅渲染用，不在 JSON 契约里）：只在检测到
+      // `ANDROID-PACKER` 时出现，供 HTML 在顶部挂一条与安全页相同的横幅。
+      if (security != null)
+        if (hardeningBanner(security.findings, t) case final banner?)
+          'hardeningBannerLocalized': {
+            'title': banner.title,
+            'body': banner.body,
+          },
 
       // 安全引擎视角的覆盖情况。      //
       // `entries` 是**结构化**的逐维度状态（稳定 id + 可判定状态）；

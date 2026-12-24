@@ -4,6 +4,18 @@
 
 ### 新功能
 
+- **加固包范围横幅**：检测到 `ANDROID-PACKER`（已知加固壳原生库）时，安全页在总览卡片
+  之后、任何发现之前挂一条 `SecurityNoticeBanner`（标题 + 正文，含壳名），明确写出
+  「加固应用运行时才加载真实 DEX，以下基于 DEX 与字符串的结论可能不完整 ——
+  「未发现」不等于「没有风险」」；Markdown 安全章节开头同步输出同一段引用块，
+  HTML 报告在统计区下方以 `.callout` 呈现（`renderJson` 渲染副本挂
+  `hardeningBannerLocalized`，JSON 契约不变）。三处共用
+  `AnalysisReport.hardeningBanner` 同一判据——只看 `ANDROID-PACKER`，不看弱加固线索
+  （多 DEX、异常 so 名），避免给未加固的现代应用制造假警告。六语言 `security` 新增
+  `packer_banner_title` / `packer_banner_body`（`{names}` 占位符），各语言
+  2,354 → 2,356 键；`SecurityNoticeBanner` 新增可选 `icon`（默认仍是锁）；
+  `markdown_report_localization_test.dart` +1、`html_report_localization_test.dart` +1、
+  新增 `android_packer_banner_test.dart` 3 条。
 - **报告与历史页残留机器名 / 英文收尾**：HTML 报告（含批量汇总 HTML）头部平台列把枚举名
   `android` / `ios` 映射为 `Android` / `iOS`（复用 `file_info.platform_*`），
   无应用名与文件名时 `<title>` 回退到本地化的 `html_report.title`（不再硬编码

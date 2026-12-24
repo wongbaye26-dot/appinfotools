@@ -1428,6 +1428,14 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       _SectionHeader(title: t.security.title, tab: DetailTab.security),
       // 总览摘要卡片
       _buildSecurityOverviewCard(findings, hasActualGaps, gapCount),
+      // 加固包范围提示：紧跟在总览之后。加固包上规则集体沉默，
+      // 「未发现」最容易被读成「没问题」—— 这条横幅要在结论之前出现。
+      if (AnalysisReport.hardeningBanner(findings, t) case final banner?)
+        SecurityNoticeBanner(
+          icon: Icons.extension_outlined,
+          title: banner.title,
+          body: banner.body,
+        ),
       // 结构化证据：制品清单 / 加载链。只有真正产出了才显示 —— `null` 是
       // 「本次未产出」，不是「包里没有」，不能渲染成一张空卡。
       if (security.artifacts != null || security.loadGraph != null)

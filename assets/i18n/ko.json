@@ -1275,6 +1275,8 @@
     "capability_hint": "**검출 테마**(엔진이 각 지적에 부여하는 `category`)로 집계합니다. 건수가 많다고 더 심각한 것은 아니며 심각도는 등급으로 판단합니다. 이 표는 \"어느 방향에서 가장 많이 지적되었는가\"에 답합니다.",
     "encryption_banner_title": "FairPlay 암호화된 콘텐츠",
     "encryption_banner_body": "{count}개의 실행 파일이 FairPlay 암호화된 상태입니다. 문자열/심볼 스캔은 암호문을 보므로 관련 \"발견되지 않음\" 결론이 하향 조정됩니다.",
+    "packer_banner_title": "보호(패킹)된 패키지 감지",
+    "packer_banner_body": "이 패키지에는 알려진 보호(패킹) 도구의 네이티브 라이브러리({names})가 포함되어 있습니다. 패킹된 앱의 실제 DEX는 런타임에 로드되므로 아래의 DEX/문자열 기반 결론은 불완전할 수 있습니다 — \"발견되지 않음\"이 \"위험 없음\"을 뜻하지는 않습니다.",
     "evidence_title": "구조화된 증거",
     "evidence_artifacts_summary": "보안 관련 아티팩트 {count}개(아카이브 항목 {total}개)",
     "evidence_artifacts_truncated": "목록이 항목 한도에서 잘렸습니다",

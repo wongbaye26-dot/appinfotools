@@ -1461,6 +1461,8 @@
     "capability_hint": "Grouped by detection theme (the `category` the engine assigns to each finding). A theme with more findings is not automatically worse - severity still decides that; this table answers \"in which directions is this app called out most\".",
     "encryption_banner_title": "FairPlay-encrypted content",
     "encryption_banner_body": "{count} executable(s) are still FairPlay-encrypted: the string/symbol scan sees ciphertext, so related \"not found\" conclusions are downgraded.",
+    "packer_banner_title": "Hardened package detected",
+    "packer_banner_body": "This package carries the native libraries of a known hardening packer ({names}). Packed apps load the real DEX at runtime, so the DEX- and string-based findings below may be incomplete — \"no findings\" here does not mean \"no risk\".",
     "evidence_title": "Structured evidence",
     "evidence_artifacts_summary": "{count} security-relevant artifact(s) out of {total} archive entry(ies)",
     "evidence_artifacts_truncated": "Inventory truncated at the entry limit",

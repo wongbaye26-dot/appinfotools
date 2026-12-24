@@ -1275,6 +1275,8 @@
     "capability_hint": "**検出テーマ**（エンジンが各指摘に付ける `category`）で集計しています。件数が多いほど深刻とは限らず、深刻度は等級で判断します。この表は「どの方向で最も指摘されているか」に答えるものです。",
     "encryption_banner_title": "FairPlay 暗号化された内容",
     "encryption_banner_body": "{count} 個の実行ファイルが FairPlay 暗号化されたままです。文字列/シンボルスキャンは暗号文を見ているため、関連する「見つからない」という結論は引き下げられています。",
+    "packer_banner_title": "加固パッケージを検出",
+    "packer_banner_body": "このパッケージには既知の加固ツールのネイティブライブラリ（{names}）が含まれています。加固されたアプリの実際の DEX は実行時に読み込まれるため、以下に示す DEX と文字列に基づく結論は不完全な可能性があります — 「見つからない」は「リスクがない」を意味しません。",
     "evidence_title": "構造化された証拠",
     "evidence_artifacts_summary": "セキュリティ関連アーティファクト {count} 件（アーカイブ項目 {total} 件）",
     "evidence_artifacts_truncated": "一覧は項目上限で切り詰められています",

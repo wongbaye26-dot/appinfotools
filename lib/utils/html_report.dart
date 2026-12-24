@@ -51,6 +51,8 @@ code{font:11px/1.5 ui-monospace,monospace;word-break:break-all}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 7px;font:10px/1.6 ui-monospace,monospace}
 .high{color:var(--red);font-weight:700}.review{color:var(--amber);font-weight:700}.info{color:var(--green)}
 .note{color:var(--muted);font-size:12px;margin-top:8px}
+.callout{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;margin:14px 0;font-size:12px}
+.callout strong{display:block;margin-bottom:2px}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:11px}
 ''');
     b.writeln('</style></head><body><main>');
@@ -91,6 +93,15 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
     b.writeln('</div>');
     b.writeln(
         '<div class="note">${_e(summary['includesRuntimeEvidence'] == true ? t.html_report.runtime_note : t.html_report.static_note)}</div>');
+
+    // 加固包：与安全页横幅、Markdown 同一段文案（`AnalysisReport.hardeningBanner`）。
+    // 加固包上规则集体沉默，这条提示必须在任何结论之前出现。
+    final banner = _map(data['hardeningBannerLocalized']);
+    final bannerBody = banner['body'];
+    if (bannerBody is String && bannerBody.isNotEmpty) {
+      b.writeln('<div class="callout"><strong>${_e(banner['title'] ?? '')}'
+          '</strong>${_e(bannerBody)}</div>');
+    }
 
     if (capabilitySummary.isNotEmpty) {
       b.writeln('<h2>${_e(t.security.capability_overview)}</h2>');

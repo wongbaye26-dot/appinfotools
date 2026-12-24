@@ -31,11 +31,13 @@ final DateTime _at = DateTime.utc(2026, 12, 23, 12, 0, 0);
 
 SecurityFinding _finding({
   required String ruleId,
+  SecurityPlatform platform = SecurityPlatform.ios,
   SecurityCategory category = SecurityCategory.dataExfiltration,
   SecuritySeverity severity = SecuritySeverity.p1,
   SecurityConfidence confidence = SecurityConfidence.suspected,
   bool isMeta = false,
   String? messageCode,
+  Map<String, Object> messageArgs = const {},
   String? recommendationCode,
   String? limitationCode,
   String finding = 'RAW-FINDING',
@@ -45,7 +47,7 @@ SecurityFinding _finding({
 }) =>
     SecurityFinding(
       ruleId: ruleId,
-      platform: SecurityPlatform.ios,
+      platform: platform,
       category: category,
       severity: severity,
       confidence: confidence,
@@ -54,6 +56,7 @@ SecurityFinding _finding({
       recommendation: recommendation,
       limitation: limitation,
       messageCode: messageCode,
+      messageArgs: messageArgs,
       recommendationCode: recommendationCode,
       limitationCode: limitationCode,
       isMeta: isMeta,
@@ -565,6 +568,82 @@ void main() {
     final bare = HtmlReport.render(const {}, zh);
     expect(bare, contains('<title>${_esc(zh.html_report.title)}</title>'));
     expect(bare, isNot(contains('AppInfoTool Report')));
+    await _useLocale('en');
+  });
+
+  test('加固包：HTML 在统计下方挂范围提示，普通包不挂', () async {
+    final zh = await _useLocale('zh-CN');
+    final packer = _finding(
+      ruleId: 'ANDROID-PACKER',
+      platform: SecurityPlatform.android,
+      category: SecurityCategory.other,
+      severity: SecuritySeverity.info,
+      confidence: SecurityConfidence.suspected,
+      messageCode: 'android.packer',
+      messageArgs: {
+        'names': ['360加固'],
+      },
+      finding: 'RAW-PACKER',
+      recommendation: 'RAW-PACKER-REC',
+    );
+    PackageAnalysisResult androidWith(List<SecurityFinding> findings) =>
+        PackageAnalysisResult(
+          platform: PackagePlatform.android,
+          fileName: const FieldValue<String>.extracted(
+            'x.apk',
+            source: FieldSource.fileSystem,
+          ),
+          fileSize: const FieldValue<int>.extracted(
+            1,
+            source: FieldSource.fileSystem,
+          ),
+          security: SecurityAnalysisResult(
+            engineVersion: 'e',
+            rulesVersion: 'r',
+            findings: findings,
+          ),
+        );
+
+    final html = AnalysisReport.renderHtml(
+      androidWith([packer]),
+      zh,
+      generatedAt: _at,
+    );
+    final banner = AnalysisReport.hardeningBanner([packer], zh)!;
+    expect(
+      html,
+      contains('<div class="callout"><strong>'
+          '${_esc(zh.security.packer_banner_title)}</strong>'
+          '${_esc(banner.body)}</div>'),
+    );
+    expect(banner.body, contains('360加固'));
+    expect(html, isNot(contains('{names}')));
+    // 横幅在发现项与能力概览之前。
+    expect(
+      html.indexOf('class="callout"'),
+      lessThan(html.indexOf('<h2>${_esc(zh.html_report.findings)}</h2>')),
+    );
+
+    // 普通包不挂横幅（不制造假警告）。
+    final plain = AnalysisReport.renderHtml(
+      androidWith(const []),
+      zh,
+      generatedAt: _at,
+    );
+    expect(plain, isNot(contains('class="callout"')));
+
+    // 英文界面同样是文案（引号被转义）。
+    final en = await _useLocale('en');
+    final enHtml = AnalysisReport.renderHtml(
+      androidWith([packer]),
+      en,
+      generatedAt: _at,
+    );
+    expect(
+      enHtml,
+      contains('<strong>${_esc(en.security.packer_banner_title)}</strong>'),
+    );
+    expect(enHtml, contains(_esc('360加固')));
     await _useLocale('en');
   });
 }

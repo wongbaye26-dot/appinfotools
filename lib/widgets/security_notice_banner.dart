@@ -10,10 +10,14 @@ class SecurityNoticeBanner extends StatelessWidget {
   final String title;
   final String body;
 
+  /// 左侧图标。默认是锁（FairPlay 加密用）；其它范围说明（如加固包）可换。
+  final IconData icon;
+
   const SecurityNoticeBanner({
     super.key,
     required this.title,
     required this.body,
+    this.icon = Icons.lock_outline,
   });
 
   @override
@@ -31,7 +35,7 @@ class SecurityNoticeBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_outline, color: colors.onTertiaryContainer, size: 20),
+          Icon(icon, color: colors.onTertiaryContainer, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

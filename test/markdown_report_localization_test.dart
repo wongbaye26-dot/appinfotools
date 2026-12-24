@@ -296,4 +296,85 @@ void main() {
     expect(enMd, contains('- ${en.theft.baseline_actual}: cc:dd'));
     await _useLocale('en');
   });
+
+  test('加固包：安全章节最前面给出范围提示，JSON 渲染副本同步挂横幅', () async {
+    final zh = await _useLocale('zh-CN');
+    const packer = SecurityFinding(
+      ruleId: 'ANDROID-PACKER',
+      platform: SecurityPlatform.android,
+      category: SecurityCategory.other,
+      severity: SecuritySeverity.info,
+      confidence: SecurityConfidence.suspected,
+      finding: 'RAW-PACKER',
+      evidence: [],
+      recommendation: 'RAW-PACKER-REC',
+      messageCode: 'android.packer',
+      messageArgs: {
+        'names': ['360加固'],
+      },
+    );
+    PackageAnalysisResult androidWith(List<SecurityFinding> findings) =>
+        PackageAnalysisResult(
+          platform: PackagePlatform.android,
+          fileName: const FieldValue<String>.extracted(
+            'x.apk',
+            source: FieldSource.fileSystem,
+          ),
+          fileSize: const FieldValue<int>.extracted(
+            1,
+            source: FieldSource.fileSystem,
+          ),
+          security: SecurityAnalysisResult(
+            engineVersion: 'e',
+            rulesVersion: 'r',
+            findings: findings,
+          ),
+        );
+
+    final result = androidWith([packer]);
+    final md = AnalysisReport.render(result, zh, generatedAt: _at);
+    final banner = AnalysisReport.hardeningBanner([packer], zh);
+    expect(banner, isNotNull);
+    expect(banner!.title, zh.security.packer_banner_title);
+    expect(banner.body, contains('360加固'));
+    expect(banner.body, isNot(contains('{names}')));
+
+    // 横幅是引用块，排在安全章节标题之后、第一条发现之前。
+    expect(md, contains('> **${zh.security.packer_banner_title}**'));
+    expect(md, contains('> ${banner.body}'));
+    final headingAt = md.indexOf('## ${zh.security.title}');
+    final bannerAt = md.indexOf(zh.security.packer_banner_title);
+    final findingAt = md.indexOf('### ANDROID-PACKER');
+    expect(headingAt, isNonNegative);
+    expect(bannerAt, greaterThan(headingAt));
+    expect(findingAt, greaterThan(bannerAt));
+
+    // JSON 渲染副本挂本地化横幅（供 HTML），发现项本身仍按契约输出。
+    final decoded = jsonDecode(
+      AnalysisReport.renderJson(result, generatedAt: _at, t: zh),
+    ) as Map<String, dynamic>;
+    final jsonBanner = decoded['hardeningBannerLocalized'] as Map?;
+    expect(jsonBanner, isNotNull);
+    expect(jsonBanner!['title'], zh.security.packer_banner_title);
+    expect(jsonBanner['body'], contains('360加固'));
+
+    // 没有加固包时不出现横幅字段，也不挂横幅。
+    final plain = androidWith(const []);
+    final plainJson = jsonDecode(
+      AnalysisReport.renderJson(plain, generatedAt: _at, t: zh),
+    ) as Map<String, dynamic>;
+    expect(plainJson.containsKey('hardeningBannerLocalized'), isFalse);
+    expect(AnalysisReport.hardeningBanner(const [], zh), isNull);
+    expect(
+      AnalysisReport.render(plain, zh, generatedAt: _at),
+      isNot(contains(zh.security.packer_banner_title)),
+    );
+
+    // 英文界面同样给文案（不是硬编码中文）。
+    final en = await _useLocale('en');
+    final enMd = AnalysisReport.render(result, en, generatedAt: _at);
+    expect(enMd, contains(en.security.packer_banner_title));
+    expect(enMd, contains('360加固'));
+    await _useLocale('en');
+  });
 }

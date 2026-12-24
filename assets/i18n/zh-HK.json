@@ -1461,6 +1461,8 @@
     "capability_hint": "按**檢測主題**（引擎給每條發現項打的 `category`）聚合。條數多不等於更嚴重 —— 嚴重程度仍看等級；這張表回答的是「這個應用在哪些方向上被點名最多」。",
     "encryption_banner_title": "FairPlay 加密內容",
     "encryption_banner_body": "{count} 個可執行檔仍被 FairPlay 加密：字串/符號掃描看到的是密文，相關「未發現」結論已降級。",
+    "packer_banner_title": "偵測到加固包",
+    "packer_banner_body": "該包帶有已知加固殼的原生庫（{names}）。加固應用在執行時才載入真實 DEX，以下基於 DEX 與字串的結論可能不完整 ——「未發現」不等於「沒有風險」。",
     "evidence_title": "結構化證據",
     "evidence_artifacts_summary": "安全相關製品 {count} 個，封存項目共 {total} 個",
     "evidence_artifacts_truncated": "清單在項目上限處被截斷",
