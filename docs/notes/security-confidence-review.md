@@ -250,14 +250,20 @@ Android 有 `ANDROID-UPLOAD-API`（info 级，独立成项），iOS 的 `network
   不替代签名结论。
 - 第 7 节「能力视图」：报告层已落地**能力概览**（`AnalysisReport.capabilityGroups`
   按安全主题聚合、排除 `isMeta`，Markdown 与 HTML 共用）—— 它回答的是
-  「按主题各有几条」，尚未做的是把规则命中折算成跨主题的「能力」（如
-  无障碍 / 剪贴板 / 相册）再聚合。
+  「按主题各有几条」。2026-12-29 补上**跨主题能力聚合**：
+  `lib/utils/capability_aggregation.dart` 的 `aggregateCapabilities` 把规则命中
+  折算成能力（无障碍与特殊访问 / 剪贴板 / 屏幕捕获 / 相册与存储 / 相机 / 麦克风 /
+  通讯录 / 定位 / 短信 / 设备标识 / 文字识别 / 网络上传 / 加密资产 / 跨应用追踪 /
+  后台运行 / 蓝牙 / 运动数据），组合规则按 `messageArgs['sources']` 精确归并、
+  Android 权限规则按权限短名归并、`isMeta` 排除、少于两项能力不渲染；Markdown
+  在能力视图之后输出表格，HTML 在能力概览之后输出同一份，安全页总览卡挂能力
+  chip（能力名 + 最高等级）。只做归并、不做判定。
 - 「一句话结论」里「加固包结论最容易被误读」：已落地**加固包范围横幅** ——
   检测到 `ANDROID-PACKER` 时，安全页总览卡片之后挂 `SecurityNoticeBanner`，
   Markdown 安全章节开头输出同一段引用块，HTML 统计区下方以 `.callout` 呈现；
   三处共用 `AnalysisReport.hardeningBanner`（只看 `ANDROID-PACKER`，不看
   `hardeningHints` 这类弱线索，避免给未加固的现代应用制造假警告）。
 - 仍未做：第 3 节的 Android 侧对称维度（iOS 有 `privacyManifest`）、
-  第 6 节真实样本期望清单回归、第 7 节跨主题能力聚合。
+  第 6 节真实样本期望清单回归。
 - iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths`，与 Android
   `DexCallGraph.findPaths` 同口径，面板函数详情支持 2 / 3 / 4 跳）。

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 新功能
+
+- **跨主题能力聚合**：报告层新增「能力聚合」——把不同检测主题、不同规则的发现按它们涉及的能力归并（无障碍与特殊访问 / 剪贴板 / 屏幕捕获 / 相册与存储 / 相机 / 麦克风 / 通讯录 / 定位 / 短信 / 设备标识 / 文字识别 / 网络上传 / 加密资产 / 跨应用追踪 / 后台运行 / 蓝牙 / 运动数据）。新增 `lib/utils/capability_aggregation.dart`（`aggregateCapabilities` + `capabilityLabel`）：原子规则与 `ANDROID-PERMISSION-*` 走静态映射，组合规则（RULE-B/C/E/G 等）按 `messageArgs['sources']` 精确归并，`isMeta` 不参与，少于两项能力不渲染。Markdown 在「能力视图」之后输出表格（能力 / 最高等级 / 条数 / 涉及规则），HTML 在能力概览之后输出同一份（`renderJson` 渲染副本挂 `capabilityAggregate`，JSON 契约不变），安全页总览卡新增能力 chip（能力名 + 最高等级）。六语言 `security` 新增 `capability_aggregate_title` / `capability_aggregate_hint` / `capability_column_capability` / `capability_column_severity` 与 `capabilities` 17 项，各语言 2,356 → 2,377 键；新增 `capability_aggregation_test.dart` 7 条、`security_capability_chips_test.dart` 2 条。
+
 ## 3.1.0-rc.21 — 2026-12-25
 
 ### 新功能

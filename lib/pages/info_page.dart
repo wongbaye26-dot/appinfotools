@@ -27,6 +27,8 @@ import 'package:apk_info_tool/utils/architecture_label.dart';
 import 'package:apk_info_tool/utils/cancellable_task.dart';
 import 'package:apk_info_tool/utils/analysis_page_status.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/utils/capability_aggregation.dart';
+import 'package:apk_info_tool/utils/security_label_text.dart';
 import 'package:apk_info_tool/utils/run_trace.dart';
 import 'package:apk_info_tool/utils/custom_rule_scanner.dart';
 import 'package:apk_info_tool/utils/scan_profile_store.dart';
@@ -1694,6 +1696,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     for (final f in findings) {
       severityCounts[f.severity] = (severityCounts[f.severity] ?? 0) + 1;
     }
+    // 跨主题能力聚合：与 Markdown / HTML 共用 `aggregateCapabilities`。
+    final capabilities = aggregateCapabilities(findings);
 
     return Card(
       elevation: 0,
@@ -1765,6 +1769,25 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                       severity: entry.key,
                       count: entry.value,
                     ),
+                ],
+              ),
+            ],
+            // 跨主题能力聚合：同一能力被多条规则提到时合并成一项。
+            if (capabilities.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                t.security.capability_aggregate_title,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.hintColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final hit in capabilities) _CapabilityChip(hit: hit),
                 ],
               ),
             ],
@@ -3884,25 +3907,6 @@ class _SeverityCountChip extends StatelessWidget {
 
   const _SeverityCountChip({required this.severity, required this.count});
 
-  Color _color(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final isDark = brightness == Brightness.dark;
-    return switch (severity) {
-      SecuritySeverity.p0 =>
-        isDark ? const Color(0xFFEF5350) : const Color(0xFFD32F2F),
-      SecuritySeverity.p1 =>
-        isDark ? const Color(0xFFFF7043) : const Color(0xFFE64A19),
-      SecuritySeverity.p2 =>
-        isDark ? const Color(0xFFFFCA28) : const Color(0xFFFBC02D),
-      SecuritySeverity.p3 =>
-        isDark ? const Color(0xFF90A4AE) : const Color(0xFF607D8B),
-      SecuritySeverity.info =>
-        isDark ? const Color(0xFF4DB6AC) : const Color(0xFF00897B),
-      SecuritySeverity.unknown =>
-        isDark ? const Color(0xFFB0BEC5) : const Color(0xFF78909C),
-    };
-  }
-
   String get _label => switch (severity) {
         SecuritySeverity.p0 => 'P0',
         SecuritySeverity.p1 => 'P1',
@@ -3914,7 +3918,7 @@ class _SeverityCountChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _color(context);
+    final color = _severityColor(context, severity);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -3942,6 +3946,69 @@ class _SeverityCountChip extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: color.withValues(alpha: 0.9),
                 ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 严重度对应的强调色（深色 / 浅色各一套）。
+///
+/// 抽出来给总览卡的严重度计数 chip 与能力聚合 chip 共用，避免两处色值漂移。
+Color _severityColor(BuildContext context, SecuritySeverity severity) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return switch (severity) {
+    SecuritySeverity.p0 =>
+      isDark ? const Color(0xFFEF5350) : const Color(0xFFD32F2F),
+    SecuritySeverity.p1 =>
+      isDark ? const Color(0xFFFF7043) : const Color(0xFFE64A19),
+    SecuritySeverity.p2 =>
+      isDark ? const Color(0xFFFFCA28) : const Color(0xFFFBC02D),
+    SecuritySeverity.p3 =>
+      isDark ? const Color(0xFF90A4AE) : const Color(0xFF607D8B),
+    SecuritySeverity.info =>
+      isDark ? const Color(0xFF4DB6AC) : const Color(0xFF00897B),
+    SecuritySeverity.unknown =>
+      isDark ? const Color(0xFFB0BEC5) : const Color(0xFF78909C),
+  };
+}
+
+/// 总览卡里的能力聚合 chip：能力名 + 最高等级，颜色跟最高等级走。
+class _CapabilityChip extends StatelessWidget {
+  final CapabilityHit hit;
+
+  const _CapabilityChip({required this.hit});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = context.t;
+    final color = _severityColor(context, hit.highestSeverity);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            capabilityLabel(hit.capability, t),
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            SecurityLabelText.severity(hit.highestSeverity),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
           ),
         ],
       ),

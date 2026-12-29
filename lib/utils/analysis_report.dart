@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:analysis_model/analysis_model.dart';
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/analysis_diagnostic_text.dart';
+import 'package:apk_info_tool/utils/capability_aggregation.dart';
 import 'package:apk_info_tool/models/analysis/hardening.dart';
 import 'package:apk_info_tool/models/analysis/analysis_run.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
@@ -723,6 +724,40 @@ class AnalysisReport {
     ];
   }
 
+  /// 跨主题的能力聚合：把不同主题、不同规则指向的同一能力合并成一行。
+  ///
+  /// 与上方按主题的「能力视图」分工：主题视图按引擎的 `category` 计数；
+  /// 这里按「涉及的能力」（无障碍、剪贴板、相册、上传…）归并 —— 例如
+  /// `IOS-CAMERA`、`IOS-RULE-B` 与 `IOS-RULE-C` 都指向相机/图片，
+  /// `IOS-RULE-G` 的 `sources` 可能同时提到通讯录与上传。**只做归并，
+  /// 不做判定**：具备能力不等于被滥用，等级仍看具体发现。
+  static void _capabilityAggregation(
+    StringBuffer sb,
+    List<SecurityFinding> findings,
+    Translations t,
+  ) {
+    final hits = aggregateCapabilities(findings);
+    if (hits.isEmpty) return;
+
+    sb
+      ..writeln('### ${t.security.capability_aggregate_title}')
+      ..writeln()
+      ..writeln('| ${t.security.capability_column_capability} | '
+          '${t.security.capability_column_severity} | '
+          '${t.security.capability_count} | '
+          '${t.security.capability_rules} |')
+      ..writeln('|---|---|---|---|');
+    for (final hit in hits) {
+      sb.writeln('| ${capabilityLabel(hit.capability, t)} | '
+          '${SecurityLabelText.severity(hit.highestSeverity)} | '
+          '${hit.count} | ${hit.rules.join(', ')} |');
+    }
+    sb
+      ..writeln()
+      ..writeln(t.security.capability_aggregate_hint)
+      ..writeln();
+  }
+
   /// 加固包范围提示：检测到 `ANDROID-PACKER` 时返回标题与正文，否则 `null`。
   ///
   /// 加固包上规则集体沉默，「没报」最容易被读成「没问题」—— 安全页横幅、
@@ -788,6 +823,7 @@ class AnalysisReport {
     }
 
     _capabilityOverview(sb, security.findings, t);
+    _capabilityAggregation(sb, security.findings, t);
 
     if (security.cryptoTheft case final assessment?) {
       _cryptoTheftSection(sb, assessment, t);
@@ -3333,6 +3369,18 @@ class AnalysisReport {
               'label': _categoryLabel(group.category, t),
               'count': group.count,
               'rules': group.rules,
+            },
+        ];
+      }
+      final capabilityHits = aggregateCapabilities(security.findings);
+      if (capabilityHits.isNotEmpty) {
+        map['capabilityAggregate'] = [
+          for (final hit in capabilityHits)
+            {
+              'label': capabilityLabel(hit.capability, t),
+              'severity': SecurityLabelText.severity(hit.highestSeverity),
+              'count': hit.count,
+              'rules': hit.rules,
             },
         ];
       }

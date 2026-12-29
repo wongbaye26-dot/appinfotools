@@ -21,6 +21,7 @@ class HtmlReport {
     final counts = _map(summary['counts']);
     final findings = _list(data['findings']);
     final capabilitySummary = _list(data['capabilitySummary']);
+    final capabilityAggregate = _list(data['capabilityAggregate']);
     final coverage = _map(data['coverage']);
     final network = _map(data['network']);
     final artifacts = _map(_map(data['security'])['artifacts']);
@@ -117,6 +118,26 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
       }
       b.writeln('</tbody></table>');
       b.writeln('<p class="note">${_e(t.security.capability_hint)}</p>');
+    }
+
+    if (capabilityAggregate.isNotEmpty) {
+      b.writeln('<h2>${_e(t.security.capability_aggregate_title)}</h2>');
+      b.writeln(
+          '<table><thead><tr><th>${_e(t.security.capability_column_capability)}</th>'
+          '<th>${_e(t.security.capability_column_severity)}</th>'
+          '<th>${_e(t.security.capability_count)}</th>'
+          '<th>${_e(t.security.capability_rules)}</th></tr></thead><tbody>');
+      for (final item in capabilityAggregate) {
+        final c = _map(item);
+        final rules = _list(c['rules']).map(_e).join(', ');
+        b.writeln('<tr><td>${_e(c['label'] ?? '')}</td>'
+            '<td>${_e(c['severity'] ?? '')}</td>'
+            '<td>${_e(c['count'] ?? 0)}</td>'
+            '<td><code>$rules</code></td></tr>');
+      }
+      b.writeln('</tbody></table>');
+      b.writeln(
+          '<p class="note">${_e(t.security.capability_aggregate_hint)}</p>');
     }
 
     b.writeln('<h2>${_e(t.html_report.findings)}</h2>');
