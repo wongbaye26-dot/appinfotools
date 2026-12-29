@@ -1955,6 +1955,7 @@
   },
   "html_report": {
     "title": "AppInfoTool · 靜態檢查報告",
+    "filter_all": "全部",
     "findings": "發現",
     "coverage": "覆蓋範圍",
     "network": "靜態網絡線索",

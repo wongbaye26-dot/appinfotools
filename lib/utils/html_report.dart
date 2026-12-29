@@ -3,10 +3,14 @@ import 'dart:convert';
 import '../gen/strings.g.dart';
 import 'security_label_text.dart';
 
-/// 自包含 HTML 报告（真实数据，无外部资源）。
+/// 自包含 HTML 报告（真实数据，无外部资源、无脚本）。
 ///
 /// 输入是 `AnalysisReport.renderJson` 的同一份结构化报告，因此 HTML 与
 /// JSON/Markdown 不会各算一遍结论。只做渲染，不解释、不补数据。
+///
+/// 交互全部是原生 HTML / CSS：目录锚点、`<details>` 折叠小节、单选按钮 +
+/// `:checked ~` 筛选发现项严重度 —— 不依赖脚本，离线、邮件预览或净化器
+/// 去掉脚本时仍然可用；打印时目录与筛选条自动隐藏。
 class HtmlReport {
   const HtmlReport._();
 
@@ -54,6 +58,21 @@ code{font:11px/1.5 ui-monospace,monospace;word-break:break-all}
 .note{color:var(--muted);font-size:12px;margin-top:8px}
 .callout{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;margin:14px 0;font-size:12px}
 .callout strong{display:block;margin-bottom:2px}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0 0;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:12px}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--line)}
+.toc a:hover{color:var(--violet)}
+details.section{margin:30px 0 0;scroll-margin-top:12px}
+details.section>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+details.section>summary::-webkit-details-marker{display:none}
+details.section>summary::before{content:"▸";color:var(--muted);font-size:12px}
+details.section[open]>summary::before{content:"▾"}
+details.section>summary h2{margin:0;font-size:17px}
+.filter-scope>input{position:absolute;opacity:0;pointer-events:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.filters label{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);background:var(--card);cursor:pointer}
+#sev-filter-all:checked~.filters label[for="sev-filter-all"],#sev-filter-high:checked~.filters label[for="sev-filter-high"],#sev-filter-review:checked~.filters label[for="sev-filter-review"],#sev-filter-info:checked~.filters label[for="sev-filter-info"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+#sev-filter-high:checked~.findings tbody tr:not([data-sev="high"]),#sev-filter-review:checked~.findings tbody tr:not([data-sev="review"]),#sev-filter-info:checked~.findings tbody tr:not([data-sev="info"]){display:none}
+@media print{.toc,.filters{display:none}}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:11px}
 ''');
     b.writeln('</style></head><body><main>');
@@ -104,169 +123,252 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:v
           '</strong>${_e(bannerBody)}</div>');
     }
 
+    // 各小节先写进 body，同时收集目录条目；目录插在横幅之后、第一节之前。
+    final body = StringBuffer();
+    final toc = <(String, String)>[];
+    void section(
+      String id,
+      String title,
+      void Function() write, {
+      String? tocLabel,
+    }) {
+      toc.add((id, tocLabel ?? title));
+      body.writeln(
+          '<details class="section" id="$id" open><summary><h2>${_e(title)}</h2></summary>');
+      write();
+      body.writeln('</details>');
+    }
+
     if (capabilitySummary.isNotEmpty) {
-      b.writeln('<h2>${_e(t.security.capability_overview)}</h2>');
-      b.writeln('<table><thead><tr><th>${_e(t.security.capability_theme)}</th>'
-          '<th>${_e(t.security.capability_count)}</th>'
-          '<th>${_e(t.security.capability_rules)}</th></tr></thead><tbody>');
-      for (final item in capabilitySummary) {
-        final g = _map(item);
-        final rules = _list(g['rules']).map(_e).join(', ');
-        b.writeln(
-            '<tr><td>${_e(g['label'] ?? '')}</td><td>${_e(g['count'] ?? 0)}</td>');
-        b.writeln('<td><code>$rules</code></td></tr>');
-      }
-      b.writeln('</tbody></table>');
-      b.writeln('<p class="note">${_e(t.security.capability_hint)}</p>');
+      section('capability-overview', t.security.capability_overview, () {
+        body.writeln(
+            '<table><thead><tr><th>${_e(t.security.capability_theme)}</th>'
+            '<th>${_e(t.security.capability_count)}</th>'
+            '<th>${_e(t.security.capability_rules)}</th></tr></thead><tbody>');
+        for (final item in capabilitySummary) {
+          final g = _map(item);
+          final rules = _list(g['rules']).map(_e).join(', ');
+          body.writeln(
+              '<tr><td>${_e(g['label'] ?? '')}</td><td>${_e(g['count'] ?? 0)}</td>');
+          body.writeln('<td><code>$rules</code></td></tr>');
+        }
+        body.writeln('</tbody></table>');
+        body.writeln('<p class="note">${_e(t.security.capability_hint)}</p>');
+      });
     }
 
     if (capabilityAggregate.isNotEmpty) {
-      b.writeln('<h2>${_e(t.security.capability_aggregate_title)}</h2>');
-      b.writeln(
-          '<table><thead><tr><th>${_e(t.security.capability_column_capability)}</th>'
-          '<th>${_e(t.security.capability_column_severity)}</th>'
-          '<th>${_e(t.security.capability_count)}</th>'
-          '<th>${_e(t.security.capability_rules)}</th></tr></thead><tbody>');
-      for (final item in capabilityAggregate) {
-        final c = _map(item);
-        final rules = _list(c['rules']).map(_e).join(', ');
-        b.writeln('<tr><td>${_e(c['label'] ?? '')}</td>'
-            '<td>${_e(c['severity'] ?? '')}</td>'
-            '<td>${_e(c['count'] ?? 0)}</td>'
-            '<td><code>$rules</code></td></tr>');
-      }
-      b.writeln('</tbody></table>');
-      b.writeln(
-          '<p class="note">${_e(t.security.capability_aggregate_hint)}</p>');
+      section('capability-aggregate', t.security.capability_aggregate_title,
+          () {
+        body.writeln(
+            '<table><thead><tr><th>${_e(t.security.capability_column_capability)}</th>'
+            '<th>${_e(t.security.capability_column_severity)}</th>'
+            '<th>${_e(t.security.capability_count)}</th>'
+            '<th>${_e(t.security.capability_rules)}</th></tr></thead><tbody>');
+        for (final item in capabilityAggregate) {
+          final c = _map(item);
+          final rules = _list(c['rules']).map(_e).join(', ');
+          body.writeln('<tr><td>${_e(c['label'] ?? '')}</td>'
+              '<td>${_e(c['severity'] ?? '')}</td>'
+              '<td>${_e(c['count'] ?? 0)}</td>'
+              '<td><code>$rules</code></td></tr>');
+        }
+        body.writeln('</tbody></table>');
+        body.writeln(
+            '<p class="note">${_e(t.security.capability_aggregate_hint)}</p>');
+      });
     }
 
-    b.writeln('<h2>${_e(t.html_report.findings)}</h2>');
-    if (findings.isEmpty) {
-      b.writeln('<p class="note">${_e(t.html_report.no_findings)}</p>');
-    } else {
-      b.writeln('<table><thead><tr><th>${_e(t.html_report.col_severity)}</th>'
+    section('findings', t.html_report.findings, () {
+      if (findings.isEmpty) {
+        body.writeln('<p class="note">${_e(t.html_report.no_findings)}</p>');
+        return;
+      }
+      var highCount = 0;
+      var reviewCount = 0;
+      var infoCount = 0;
+      for (final item in findings) {
+        final cls = _severityClass('${_map(item)['severity'] ?? ''}');
+        if (cls == 'high') {
+          highCount++;
+        } else if (cls == 'review') {
+          reviewCount++;
+        } else {
+          infoCount++;
+        }
+      }
+      // 严重度筛选：原生单选按钮 + `:checked ~` 选择器，不需要脚本。
+      body.writeln('<div class="filter-scope">');
+      body.writeln(
+          '<input type="radio" name="sev-filter" id="sev-filter-all" checked>');
+      if (highCount > 0) {
+        body.writeln(
+            '<input type="radio" name="sev-filter" id="sev-filter-high">');
+      }
+      if (reviewCount > 0) {
+        body.writeln(
+            '<input type="radio" name="sev-filter" id="sev-filter-review">');
+      }
+      if (infoCount > 0) {
+        body.writeln(
+            '<input type="radio" name="sev-filter" id="sev-filter-info">');
+      }
+      body.write('<div class="filters">');
+      body.write(
+          '<label for="sev-filter-all">${_e(t.html_report.filter_all)} (${findings.length})</label>');
+      if (highCount > 0) {
+        body.write(
+            '<label for="sev-filter-high">${_e(t.html_report.stat_high)} ($highCount)</label>');
+      }
+      if (reviewCount > 0) {
+        body.write(
+            '<label for="sev-filter-review">${_e(t.html_report.stat_review)} ($reviewCount)</label>');
+      }
+      if (infoCount > 0) {
+        body.write(
+            '<label for="sev-filter-info">${_e(t.html_report.stat_info)} ($infoCount)</label>');
+      }
+      body.writeln('</div>');
+      body.writeln(
+          '<table class="findings"><thead><tr><th>${_e(t.html_report.col_severity)}</th>'
           '<th>${_e(t.html_report.col_rule)}</th>'
           '<th>${_e(t.html_report.col_finding)}</th>'
           '<th>${_e(t.html_report.col_evidence)}</th></tr></thead><tbody>');
       for (final item in findings) {
         final f = _map(item);
         final sev = '${f['severity'] ?? ''}';
-        b.writeln('<tr><td class="${_severityClass(sev)}">'
+        final sevClass = _severityClass(sev);
+        body.writeln('<tr data-sev="$sevClass"><td class="$sevClass">'
             '${_e(SecurityLabelText.severityByName(sev))}</td>');
         final confidence = SecurityLabelText.confidenceByName(
           '${f['confidence'] ?? ''}',
           t,
         );
-        b.writeln(
+        body.writeln(
             '<td><code>${_e(f['ruleId'] ?? '—')}</code><br><span class="tag">${_e(confidence)}</span></td>');
-        b.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
+        body.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
         final rec = f['recommendationLocalized'] ?? f['recommendation'];
         if (rec != null && '$rec'.isNotEmpty) {
-          b.write('<br><span class="note">'
+          body.write('<br><span class="note">'
               '${_e(t.report.label_recommendation)}: ${_e(rec)}</span>');
         }
         final verification = f['verificationLocalized'];
         if (verification != null && '$verification'.isNotEmpty) {
-          b.write('<br><span class="note">'
+          body.write('<br><span class="note">'
               '${_e(t.security.verify.title)}: ${_e(verification)}</span>');
         }
         final limitation = f['limitationLocalized'] ?? f['limitation'];
         if (limitation != null && '$limitation'.isNotEmpty) {
-          b.write('<br><span class="note">'
+          body.write('<br><span class="note">'
               '${_e(t.report.label_limitation)}: ${_e(limitation)}</span>');
         }
-        b.writeln('</td>');
-        b.writeln('<td>${_evidenceList(f['evidence'], t)}</td></tr>');
+        body.writeln('</td>');
+        body.writeln('<td>${_evidenceList(f['evidence'], t)}</td></tr>');
       }
-      b.writeln('</tbody></table>');
-    }
+      body.writeln('</tbody></table>');
+      body.writeln('</div>');
+    });
 
-    b.writeln('<h2>${_e(t.html_report.coverage)}</h2>');
-    final entries = _list(coverage['entries']);
-    if (entries.isEmpty) {
-      b.writeln('<p class="note">${_e(t.html_report.no_coverage)}</p>');
-    } else {
-      b.writeln('<table><thead><tr><th>${_e(t.html_report.col_dimension)}</th>'
-          '<th>${_e(t.html_report.col_status)}</th>'
-          '<th>${_e(t.html_report.col_coverage)}</th>'
-          '<th>${_e(t.html_report.col_note)}</th></tr></thead><tbody>');
-      for (final item in entries) {
-        final c = _map(item);
-        final dimension = c['dimensionLocalized'] ?? c['id'] ?? '';
-        final status = c['statusLocalized'] ?? c['status'] ?? '';
-        final note = c['noteLocalized'] ?? c['note'] ?? '';
-        b.writeln('<tr><td>${_e(dimension)}</td><td>${_e(status)}</td>');
-        b.writeln('<td>${_e(_ratioText(c))}</td><td>${_e(note)}</td></tr>');
+    section('coverage', t.html_report.coverage, () {
+      final entries = _list(coverage['entries']);
+      if (entries.isEmpty) {
+        body.writeln('<p class="note">${_e(t.html_report.no_coverage)}</p>');
+      } else {
+        body.writeln(
+            '<table><thead><tr><th>${_e(t.html_report.col_dimension)}</th>'
+            '<th>${_e(t.html_report.col_status)}</th>'
+            '<th>${_e(t.html_report.col_coverage)}</th>'
+            '<th>${_e(t.html_report.col_note)}</th></tr></thead><tbody>');
+        for (final item in entries) {
+          final c = _map(item);
+          final dimension = c['dimensionLocalized'] ?? c['id'] ?? '';
+          final status = c['statusLocalized'] ?? c['status'] ?? '';
+          final note = c['noteLocalized'] ?? c['note'] ?? '';
+          body.writeln('<tr><td>${_e(dimension)}</td><td>${_e(status)}</td>');
+          body.writeln(
+              '<td>${_e(_ratioText(c))}</td><td>${_e(note)}</td></tr>');
+        }
+        body.writeln('</tbody></table>');
       }
-      b.writeln('</tbody></table>');
-    }
+    });
 
     final limitations = _list(coverage['limitationsLocalized']);
     if (limitations.isNotEmpty) {
-      b.writeln('<h2>${_e(t.security.limitations)}</h2>');
-      b.writeln('<ul>');
-      for (final item in limitations) {
-        b.writeln('<li>${_e(item)}</li>');
-      }
-      b.writeln('</ul>');
+      section('limitations', t.security.limitations, () {
+        body.writeln('<ul>');
+        for (final item in limitations) {
+          body.writeln('<li>${_e(item)}</li>');
+        }
+        body.writeln('</ul>');
+      });
     }
 
-    final clues = _list(network['clues']);
-    final derivedClues = _list(network['derivedClues']);
-    b.writeln('<h2>${_e(t.html_report.network)}</h2>');
-    if (clues.isEmpty && derivedClues.isEmpty) {
-      b.writeln('<p class="note">${_e(t.html_report.no_network)}</p>');
-    } else {
-      if (clues.isNotEmpty) {
-        b.writeln('<table><thead><tr><th>${_e(t.html_report.col_type)}</th>'
-            '<th>${_e(t.html_report.col_value)}</th>'
-            '<th>${_e(t.html_report.col_source)}</th></tr></thead><tbody>');
-        for (final item in clues) {
-          final c = _map(item);
-          final type = c['typeLocalized'] ?? c['type'] ?? '';
-          b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
-          b.writeln(
-              '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+    section('network', t.html_report.network, () {
+      final clues = _list(network['clues']);
+      final derivedClues = _list(network['derivedClues']);
+      if (clues.isEmpty && derivedClues.isEmpty) {
+        body.writeln('<p class="note">${_e(t.html_report.no_network)}</p>');
+      } else {
+        if (clues.isNotEmpty) {
+          body.writeln(
+              '<table><thead><tr><th>${_e(t.html_report.col_type)}</th>'
+              '<th>${_e(t.html_report.col_value)}</th>'
+              '<th>${_e(t.html_report.col_source)}</th></tr></thead><tbody>');
+          for (final item in clues) {
+            final c = _map(item);
+            final type = c['typeLocalized'] ?? c['type'] ?? '';
+            body.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
+            body.writeln(
+                '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+          }
+          body.writeln(
+              '</tbody></table><div class="note">${_e(t.html_report.network_limitation)}</div>');
         }
-        b.writeln(
-            '</tbody></table><div class="note">${_e(t.html_report.network_limitation)}</div>');
-      }
-      if (derivedClues.isNotEmpty) {
-        b.writeln(
-            '<h3>${_e(t.security.network_derived_title(count: derivedClues.length))}</h3>');
-        b.writeln(
-            '<div class="note">${_e(t.security.network_derived_note)}</div>');
-        b.writeln('<table><thead><tr><th>${_e(t.html_report.col_type)}</th>'
-            '<th>${_e(t.html_report.col_value)}</th>'
-            '<th>${_e(t.html_report.col_encoding)}</th>'
-            '<th>${_e(t.html_report.col_source)}</th></tr></thead><tbody>');
-        for (final item in derivedClues) {
-          final c = _map(item);
-          final type = c['typeLocalized'] ?? c['type'] ?? '';
-          final encoding = c['encodingLocalized'] ?? c['encoding'] ?? '';
-          b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
-          b.writeln(
-              '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(encoding)}</td>');
-          b.writeln('<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+        if (derivedClues.isNotEmpty) {
+          body.writeln(
+              '<h3>${_e(t.security.network_derived_title(count: derivedClues.length))}</h3>');
+          body.writeln(
+              '<div class="note">${_e(t.security.network_derived_note)}</div>');
+          body.writeln(
+              '<table><thead><tr><th>${_e(t.html_report.col_type)}</th>'
+              '<th>${_e(t.html_report.col_value)}</th>'
+              '<th>${_e(t.html_report.col_encoding)}</th>'
+              '<th>${_e(t.html_report.col_source)}</th></tr></thead><tbody>');
+          for (final item in derivedClues) {
+            final c = _map(item);
+            final type = c['typeLocalized'] ?? c['type'] ?? '';
+            final encoding = c['encodingLocalized'] ?? c['encoding'] ?? '';
+            body.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
+            body.writeln(
+                '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(encoding)}</td>');
+            body.writeln(
+                '<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>');
+          }
+          body.writeln('</tbody></table>');
         }
-        b.writeln('</tbody></table>');
       }
+    });
+
+    section('structure', t.html_report.structure, () {
+      final inv = _map(artifacts);
+      final g = _map(graph);
+      body.writeln('<div class="cards">');
+      body.writeln(_card(
+          _e(inv['totalEntries'] ?? 0), _e(t.html_report.stat_zip_entries)));
+      body.writeln(_card(_e(inv['inventoriedEntries'] ?? 0),
+          _e(t.html_report.stat_security_artifacts)));
+      body.writeln(_card(
+          _e(_list(g['nodes']).length), _e(t.html_report.stat_load_nodes)));
+      body.writeln(_card(
+          _e(_list(g['edges']).length), _e(t.html_report.stat_load_edges)));
+      body.writeln('</div>');
+    });
+
+    if (toc.isNotEmpty) {
+      b.writeln(
+          '<nav class="toc">${toc.map((entry) => '<a href="#${entry.$1}">${_e(entry.$2)}</a>').join()}</nav>');
     }
-
-    final inv = _map(artifacts);
-    final g = _map(graph);
-    b.writeln('<h2>${_e(t.html_report.structure)}</h2>');
-    b.writeln('<div class="cards">');
-    b.writeln(_card(
-        _e(inv['totalEntries'] ?? 0), _e(t.html_report.stat_zip_entries)));
-    b.writeln(_card(_e(inv['inventoriedEntries'] ?? 0),
-        _e(t.html_report.stat_security_artifacts)));
-    b.writeln(
-        _card(_e(_list(g['nodes']).length), _e(t.html_report.stat_load_nodes)));
-    b.writeln(
-        _card(_e(_list(g['edges']).length), _e(t.html_report.stat_load_edges)));
-    b.writeln('</div>');
-
+    b.write(body);
     b.writeln('<footer>${_e(t.html_report.footer)}</footer>');
     if (aiSectionHtml != null && aiSectionHtml.trim().isNotEmpty) {
       b.writeln(aiSectionHtml);

@@ -1887,6 +1887,7 @@
   },
   "html_report": {
     "title": "AppInfoTool · 静的検査レポート",
+    "filter_all": "すべて",
     "findings": "検出項目",
     "coverage": "カバレッジ",
     "network": "静的なネットワーク手がかり",

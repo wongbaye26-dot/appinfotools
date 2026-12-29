@@ -548,6 +548,11 @@ void main() {
       expect(html, isNot(contains('Capability aggregation')));
       expect(html, isNot(contains('<h2>Artifact</h2>')));
       expect(html, isNot(contains('class="callout"')));
+      // 目录只列实际存在的小节（Findings / Coverage / Permissions）。
+      expect(html, contains('href="#findings"'));
+      expect(html, contains('href="#coverage"'));
+      expect(html, contains('href="#permissions"'));
+      expect(html, isNot(contains('href="#limitations"')));
     });
 
     test('CLI 对齐报告通过 v16 形状：不出现 GUI 没有的顶层键', () {
@@ -560,6 +565,148 @@ void main() {
       final coverage = aligned['coverage'] as Map;
       final entries = coverage['entries'] as List;
       expect((entries[1] as Map)['note'], 'budget hit');
+    });
+
+    test('目录锚点：只列实际渲染的小节，链接与 details id 对应', () {
+      final html = ReportHtml.fromCliJson(_cliReport());
+      expect(html, contains('<nav class="toc">'));
+      final navStart = html.indexOf('<nav class="toc">');
+      final navEnd = html.indexOf('</nav>', navStart);
+      final nav = html.substring(navStart, navEnd);
+      const expected = [
+        '#findings',
+        '#coverage',
+        '#limitations',
+        '#artifact',
+        '#permissions',
+        '#components',
+        '#vulnerabilities',
+        '#secrets',
+      ];
+      var last = -1;
+      for (final anchor in expected) {
+        final at = nav.indexOf('href="$anchor"');
+        expect(at, greaterThan(last), reason: '$anchor 应按小节顺序出现在目录里');
+        last = at;
+        expect(html, contains('id="${anchor.substring(1)}"'));
+      }
+      expect(nav, contains('>Findings</a>'));
+      expect(nav, contains('>Permissions</a>'));
+      expect(nav, contains('>Components</a>'));
+      expect(nav, contains('>Vulnerabilities</a>'));
+      expect(nav, contains('>Secrets</a>'));
+      // 目录在头部之后、第一节之前。
+      expect(navStart, greaterThan(html.indexOf('</header>')));
+      expect(navStart, lessThan(html.indexOf('<details class="section"')));
+    });
+
+    test('小节可折叠：details/summary 包住标题，默认展开', () {
+      final html = ReportHtml.fromCliJson(_cliReport());
+      expect(
+        html,
+        contains(
+          '<details class="section" id="findings" open>'
+          '<summary><h2>Findings</h2></summary>',
+        ),
+      );
+      expect(
+        html,
+        contains(
+          '<details class="section" id="coverage" open>'
+          '<summary><h2>Coverage</h2></summary>',
+        ),
+      );
+      expect(html, contains('</details>'));
+      // CLI 没有数据的小节不渲染，也不进目录。
+      expect(html, isNot(contains('<details class="section" id="network"')));
+      expect(html, isNot(contains('<details class="section" id="structure"')));
+    });
+
+    test('严重度筛选：原生单选按钮 + 计数标签，不依赖脚本', () {
+      final html = ReportHtml.fromCliJson(_cliReport());
+      expect(html, contains('<div class="filter-scope">'));
+      expect(
+        html,
+        contains(
+          '<input type="radio" name="sev-filter" id="sev-filter-all" checked>',
+        ),
+      );
+      expect(
+        html,
+        contains('<input type="radio" name="sev-filter" id="sev-filter-high">'),
+      );
+      expect(
+        html,
+        contains(
+          '<input type="radio" name="sev-filter" id="sev-filter-review">',
+        ),
+      );
+      expect(
+        html,
+        contains('<input type="radio" name="sev-filter" id="sev-filter-info">'),
+      );
+      expect(html, contains('<label for="sev-filter-all">All (5)</label>'));
+      expect(html, contains('<label for="sev-filter-high">HIGH (1)</label>'));
+      expect(
+        html,
+        contains('<label for="sev-filter-review">REVIEW (2)</label>'),
+      );
+      expect(html, contains('<label for="sev-filter-info">INFO (2)</label>'));
+      expect(html, contains('<table class="findings">'));
+      expect(html, contains('<tr data-sev="high"><td class="high">P1</td>'));
+      expect(
+        html,
+        contains('<tr data-sev="review"><td class="review">P2</td>'),
+      );
+      expect(html, contains('<tr data-sev="info"><td class="info">INFO</td>'));
+      expect(
+        html,
+        contains(
+          '#sev-filter-high:checked~.findings tbody tr:not([data-sev="high"])',
+        ),
+      );
+      expect(html, contains('{display:none}'));
+      expect(html, isNot(contains('<script')));
+      expect(html, contains('@media print{.toc,.filters{display:none}}'));
+    });
+
+    test('只有一种严重度时筛选条只列存在的分组', () {
+      final html = ReportHtml.render({
+        'reportSchemaVersion': 16,
+        'application': {'appName': 'Single'},
+        'findings': [
+          {'ruleId': 'R-INFO', 'severity': 'info', 'finding': 'x'},
+        ],
+      });
+      expect(html, contains('<label for="sev-filter-all">All (1)</label>'));
+      expect(html, contains('<label for="sev-filter-info">INFO (1)</label>'));
+      expect(html, isNot(contains('id="sev-filter-high"')));
+      expect(html, isNot(contains('id="sev-filter-review"')));
+    });
+
+    test('GUI 形状报告：目录包含能力视图 / 网络 / 结构小节', () {
+      final html = ReportHtml.render(_guiShapedReport());
+      final nav = html.substring(
+        html.indexOf('<nav class="toc">'),
+        html.indexOf('</nav>'),
+      );
+      const expected = [
+        '#capability-overview',
+        '#capability-aggregate',
+        '#findings',
+        '#coverage',
+        '#limitations',
+        '#network',
+        '#structure',
+      ];
+      var last = -1;
+      for (final anchor in expected) {
+        final at = nav.indexOf('href="$anchor"');
+        expect(at, greaterThan(last), reason: anchor);
+        last = at;
+      }
+      expect(nav, isNot(contains('#artifact')));
+      expect(nav, isNot(contains('#secrets')));
     });
   });
 }

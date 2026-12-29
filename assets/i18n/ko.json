@@ -1887,6 +1887,7 @@
   },
   "html_report": {
     "title": "AppInfoTool · 정적 검사 보고서",
+    "filter_all": "전체",
     "findings": "발견 항목",
     "coverage": "커버리지",
     "network": "정적 네트워크 단서",

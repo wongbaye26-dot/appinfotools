@@ -1955,6 +1955,7 @@
   },
   "html_report": {
     "title": "AppInfoTool · Static Inspection Report",
+    "filter_all": "All",
     "findings": "Findings",
     "coverage": "Coverage",
     "network": "Static network clues",

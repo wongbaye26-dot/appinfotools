@@ -7,6 +7,8 @@
 //   发现项表格列（Severity / Rule / Finding / Evidence）、覆盖表列
 //   （Dimension / Status / Covered / limit / Note）、局限 / 能力视图 / 网络线索 /
 //   结构证据小节的标记与 GUI 英文导出逐字节一致；
+// - 交互与 GUI 相同：目录锚点、`<details>` 折叠小节、原生单选按钮筛选严重度，
+//   不需要脚本；
 // - CLI 独有的数据（权限、组件清单、漏洞匹配、敏感信息、Artifact 附加字段）
 //   在共享小节之后追加；GUI 报告里没有这些分节。
 //
@@ -118,57 +120,132 @@ abstract final class ReportHtml {
       );
     }
 
+    // 各小节先写进 body，同时收集目录条目；目录插在横幅之后、第一节之前。
+    final body = StringBuffer();
+    final toc = <(String, String)>[];
+    void section(
+      String id,
+      String title,
+      void Function() write, {
+      String? tocLabel,
+    }) {
+      toc.add((id, tocLabel ?? title));
+      body.writeln(
+        '<details class="section" id="$id" open><summary><h2>${_e(title)}</h2></summary>',
+      );
+      write();
+      body.writeln('</details>');
+    }
+
     if (capabilitySummary.isNotEmpty) {
-      b.writeln('<h2>Capability overview</h2>');
-      b.writeln(
-        '<table><thead><tr><th>Theme</th>'
-        '<th>Findings</th>'
-        '<th>Rules</th></tr></thead><tbody>',
-      );
-      for (final item in capabilitySummary) {
-        final g = _map(item);
-        final rules = _list(g['rules']).map(_e).join(', ');
-        b.writeln(
-          '<tr><td>${_e(g['label'] ?? '')}</td><td>${_e(g['count'] ?? 0)}</td>',
+      section('capability-overview', 'Capability overview', () {
+        body.writeln(
+          '<table><thead><tr><th>Theme</th>'
+          '<th>Findings</th>'
+          '<th>Rules</th></tr></thead><tbody>',
         );
-        b.writeln('<td><code>$rules</code></td></tr>');
-      }
-      b.writeln('</tbody></table>');
-      b.writeln(
-        '<p class="note">${_e('Grouped by detection theme (the `category` the engine assigns to each finding). A theme with more findings is not automatically worse - severity still decides that; this table answers "in which directions is this app called out most".')}</p>',
-      );
+        for (final item in capabilitySummary) {
+          final g = _map(item);
+          final rules = _list(g['rules']).map(_e).join(', ');
+          body.writeln(
+            '<tr><td>${_e(g['label'] ?? '')}</td><td>${_e(g['count'] ?? 0)}</td>',
+          );
+          body.writeln('<td><code>$rules</code></td></tr>');
+        }
+        body.writeln('</tbody></table>');
+        body.writeln(
+          '<p class="note">${_e('Grouped by detection theme (the `category` the engine assigns to each finding). A theme with more findings is not automatically worse - severity still decides that; this table answers "in which directions is this app called out most".')}</p>',
+        );
+      });
     }
 
     if (capabilityAggregate.isNotEmpty) {
-      b.writeln('<h2>Capability aggregation</h2>');
-      b.writeln(
-        '<table><thead><tr><th>Capability</th>'
-        '<th>Highest severity</th>'
-        '<th>Findings</th>'
-        '<th>Rules</th></tr></thead><tbody>',
-      );
-      for (final item in capabilityAggregate) {
-        final c = _map(item);
-        final rules = _list(c['rules']).map(_e).join(', ');
-        b.writeln(
-          '<tr><td>${_e(c['label'] ?? '')}</td>'
-          '<td>${_e(c['severity'] ?? '')}</td>'
-          '<td>${_e(c['count'] ?? 0)}</td>'
-          '<td><code>$rules</code></td></tr>',
+      section('capability-aggregate', 'Capability aggregation', () {
+        body.writeln(
+          '<table><thead><tr><th>Capability</th>'
+          '<th>Highest severity</th>'
+          '<th>Findings</th>'
+          '<th>Rules</th></tr></thead><tbody>',
         );
-      }
-      b.writeln('</tbody></table>');
-      b.writeln(
-        '<p class="note">${_e('Groups findings from different themes by the capability they involve (accessibility, clipboard, photos, upload, ...). The same capability may be named by several rules; it is merged into one row here. Having a capability does not mean it is abused - severity still comes from the individual findings.')}</p>',
-      );
+        for (final item in capabilityAggregate) {
+          final c = _map(item);
+          final rules = _list(c['rules']).map(_e).join(', ');
+          body.writeln(
+            '<tr><td>${_e(c['label'] ?? '')}</td>'
+            '<td>${_e(c['severity'] ?? '')}</td>'
+            '<td>${_e(c['count'] ?? 0)}</td>'
+            '<td><code>$rules</code></td></tr>',
+          );
+        }
+        body.writeln('</tbody></table>');
+        body.writeln(
+          '<p class="note">${_e('Groups findings from different themes by the capability they involve (accessibility, clipboard, photos, upload, ...). The same capability may be named by several rules; it is merged into one row here. Having a capability does not mean it is abused - severity still comes from the individual findings.')}</p>',
+        );
+      });
     }
 
-    b.writeln('<h2>Findings</h2>');
-    if (findings.isEmpty) {
-      b.writeln('<p class="note">No structured findings in this analysis.</p>');
-    } else {
-      b.writeln(
-        '<table><thead><tr><th>Severity</th>'
+    section('findings', 'Findings', () {
+      if (findings.isEmpty) {
+        body.writeln(
+          '<p class="note">No structured findings in this analysis.</p>',
+        );
+        return;
+      }
+      var highCount = 0;
+      var reviewCount = 0;
+      var infoCount = 0;
+      for (final item in findings) {
+        final cls = _severityClass('${_map(item)['severity'] ?? ''}');
+        if (cls == 'high') {
+          highCount++;
+        } else if (cls == 'review') {
+          reviewCount++;
+        } else {
+          infoCount++;
+        }
+      }
+      // 严重度筛选：原生单选按钮 + `:checked ~` 选择器，不需要脚本。
+      body.writeln('<div class="filter-scope">');
+      body.writeln(
+        '<input type="radio" name="sev-filter" id="sev-filter-all" checked>',
+      );
+      if (highCount > 0) {
+        body.writeln(
+          '<input type="radio" name="sev-filter" id="sev-filter-high">',
+        );
+      }
+      if (reviewCount > 0) {
+        body.writeln(
+          '<input type="radio" name="sev-filter" id="sev-filter-review">',
+        );
+      }
+      if (infoCount > 0) {
+        body.writeln(
+          '<input type="radio" name="sev-filter" id="sev-filter-info">',
+        );
+      }
+      body.write('<div class="filters">');
+      body.write(
+        '<label for="sev-filter-all">${_e('All')} (${findings.length})</label>',
+      );
+      if (highCount > 0) {
+        body.write(
+          '<label for="sev-filter-high">${_e('HIGH')} ($highCount)</label>',
+        );
+      }
+      if (reviewCount > 0) {
+        body.write(
+          '<label for="sev-filter-review">${_e('REVIEW')} ($reviewCount)</label>',
+        );
+      }
+      if (infoCount > 0) {
+        body.write(
+          '<label for="sev-filter-info">${_e('INFO')} ($infoCount)</label>',
+        );
+      }
+      body.writeln('</div>');
+      body.writeln(
+        '<table class="findings"><thead><tr><th>Severity</th>'
         '<th>Rule</th>'
         '<th>Finding</th>'
         '<th>Evidence</th></tr></thead><tbody>',
@@ -176,164 +253,181 @@ abstract final class ReportHtml {
       for (final item in findings) {
         final f = _map(item);
         final sev = '${f['severity'] ?? ''}';
-        b.writeln(
-          '<tr><td class="${_severityClass(sev)}">'
+        final sevClass = _severityClass(sev);
+        body.writeln(
+          '<tr data-sev="$sevClass"><td class="$sevClass">'
           '${_e(_severityLabel(sev))}</td>',
         );
         final confidence = _confidenceLabel('${f['confidence'] ?? ''}');
-        b.writeln(
+        body.writeln(
           '<td><code>${_e(f['ruleId'] ?? '—')}</code><br><span class="tag">${_e(confidence)}</span></td>',
         );
-        b.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
+        body.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
         final rec = f['recommendationLocalized'] ?? f['recommendation'];
         if (rec != null && '$rec'.isNotEmpty) {
-          b.write(
+          body.write(
             '<br><span class="note">'
             'Recommendation: ${_e(rec)}</span>',
           );
         }
         final verification = f['verificationLocalized'];
         if (verification != null && '$verification'.isNotEmpty) {
-          b.write(
+          body.write(
             '<br><span class="note">'
             'How to verify: ${_e(verification)}</span>',
           );
         }
         final limitation = f['limitationLocalized'] ?? f['limitation'];
         if (limitation != null && '$limitation'.isNotEmpty) {
-          b.write(
+          body.write(
             '<br><span class="note">'
             'Limitation: ${_e(limitation)}</span>',
           );
         }
-        b.writeln('</td>');
-        b.writeln('<td>${_evidenceList(f['evidence'])}</td></tr>');
+        body.writeln('</td>');
+        body.writeln('<td>${_evidenceList(f['evidence'])}</td></tr>');
       }
-      b.writeln('</tbody></table>');
-    }
+      body.writeln('</tbody></table>');
+      body.writeln('</div>');
+    });
 
-    b.writeln('<h2>Coverage</h2>');
-    final entries = _list(coverage['entries']);
-    if (entries.isEmpty) {
-      b.writeln('<p class="note">No coverage records.</p>');
-    } else {
-      b.writeln(
-        '<table><thead><tr><th>Dimension</th>'
-        '<th>Status</th>'
-        '<th>${_e('Covered / limit')}</th>'
-        '<th>Note</th></tr></thead><tbody>',
-      );
-      for (final item in entries) {
-        final c = _map(item);
-        final dimension = c['dimensionLocalized'] ?? c['id'] ?? '';
-        final status =
-            c['statusLocalized'] ??
-            _coverageStatusLabel('${c['status'] ?? ''}');
-        final note = c['noteLocalized'] ?? c['note'] ?? '';
-        b.writeln('<tr><td>${_e(dimension)}</td><td>${_e(status)}</td>');
-        b.writeln('<td>${_e(_ratioText(c))}</td><td>${_e(note)}</td></tr>');
+    section('coverage', 'Coverage', () {
+      final entries = _list(coverage['entries']);
+      if (entries.isEmpty) {
+        body.writeln('<p class="note">No coverage records.</p>');
+      } else {
+        body.writeln(
+          '<table><thead><tr><th>Dimension</th>'
+          '<th>Status</th>'
+          '<th>${_e('Covered / limit')}</th>'
+          '<th>Note</th></tr></thead><tbody>',
+        );
+        for (final item in entries) {
+          final c = _map(item);
+          final dimension = c['dimensionLocalized'] ?? c['id'] ?? '';
+          final status =
+              c['statusLocalized'] ??
+              _coverageStatusLabel('${c['status'] ?? ''}');
+          final note = c['noteLocalized'] ?? c['note'] ?? '';
+          body.writeln('<tr><td>${_e(dimension)}</td><td>${_e(status)}</td>');
+          body.writeln(
+            '<td>${_e(_ratioText(c))}</td><td>${_e(note)}</td></tr>',
+          );
+        }
+        body.writeln('</tbody></table>');
       }
-      b.writeln('</tbody></table>');
-    }
+    });
 
     // 局限：GUI 渲染副本用 `coverage.limitationsLocalized`（本地化句子）；
     // CLI 对齐报告把局限放在顶层 `limitations`（code + 英文 text）。
     final localizedLimitations = _list(coverage['limitationsLocalized']);
     final limitations = _list(report['limitations']);
     if (localizedLimitations.isNotEmpty) {
-      b.writeln('<h2>Coverage Limitations</h2>');
-      b.writeln('<ul>');
-      for (final item in localizedLimitations) {
-        b.writeln('<li>${_e(item)}</li>');
-      }
-      b.writeln('</ul>');
+      section('limitations', 'Coverage Limitations', () {
+        body.writeln('<ul>');
+        for (final item in localizedLimitations) {
+          body.writeln('<li>${_e(item)}</li>');
+        }
+        body.writeln('</ul>');
+      });
     } else if (limitations.isNotEmpty) {
-      b.writeln('<h2>Coverage Limitations</h2>');
-      b.writeln('<ul>');
-      for (final raw in limitations) {
-        final limitation = _map(raw);
-        final code = '${limitation['code'] ?? '—'}';
-        final text = limitation['text'];
-        b.writeln(
-          '<li><code>${_e(code)}</code>'
-          '${text == null ? '' : ' — ${_e(text)}'}</li>',
-        );
-      }
-      b.writeln('</ul>');
+      section('limitations', 'Coverage Limitations', () {
+        body.writeln('<ul>');
+        for (final raw in limitations) {
+          final limitation = _map(raw);
+          final code = '${limitation['code'] ?? '—'}';
+          final text = limitation['text'];
+          body.writeln(
+            '<li><code>${_e(code)}</code>'
+            '${text == null ? '' : ' — ${_e(text)}'}</li>',
+          );
+        }
+        body.writeln('</ul>');
+      });
     }
 
     // 网络线索：CLI 目前不采集（`network` 在 unavailableSections 里，键不存在），
     // 整节不渲染；GUI 形状的报告带 `network` 时按同一标记输出。
     if (report['network'] is Map) {
-      final clues = _list(network['clues']);
-      final derivedClues = _list(network['derivedClues']);
-      b.writeln('<h2>Static network clues</h2>');
-      if (clues.isEmpty && derivedClues.isEmpty) {
-        b.writeln(
-          '<p class="note">No network clues extracted. This does not mean there is no network behavior.</p>',
-        );
-      } else {
-        if (clues.isNotEmpty) {
-          b.writeln(
-            '<table><thead><tr><th>Type</th>'
-            '<th>Value</th>'
-            '<th>Source</th></tr></thead><tbody>',
+      section('network', 'Static network clues', () {
+        final clues = _list(network['clues']);
+        final derivedClues = _list(network['derivedClues']);
+        if (clues.isEmpty && derivedClues.isEmpty) {
+          body.writeln(
+            '<p class="note">No network clues extracted. This does not mean there is no network behavior.</p>',
           );
-          for (final item in clues) {
-            final c = _map(item);
-            final type = c['typeLocalized'] ?? c['type'] ?? '';
-            b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
-            b.writeln(
-              '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>',
+        } else {
+          if (clues.isNotEmpty) {
+            body.writeln(
+              '<table><thead><tr><th>Type</th>'
+              '<th>Value</th>'
+              '<th>Source</th></tr></thead><tbody>',
+            );
+            for (final item in clues) {
+              final c = _map(item);
+              final type = c['typeLocalized'] ?? c['type'] ?? '';
+              body.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
+              body.writeln(
+                '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>',
+              );
+            }
+            body.writeln(
+              '</tbody></table><div class="note">${_e('Static string extraction only; this does not mean these endpoints were contacted at runtime.')}</div>',
             );
           }
-          b.writeln(
-            '</tbody></table><div class="note">${_e('Static string extraction only; this does not mean these endpoints were contacted at runtime.')}</div>',
-          );
-        }
-        if (derivedClues.isNotEmpty) {
-          b.writeln('<h3>Decoded candidates (${derivedClues.length})</h3>');
-          b.writeln(
-            '<div class="note">${_e('Candidates derived by decoding encoded strings (base64 / base64url / hex / reversed). They are static hints only, not proof of runtime access.')}</div>',
-          );
-          b.writeln(
-            '<table><thead><tr><th>Type</th>'
-            '<th>Value</th>'
-            '<th>Encoding</th>'
-            '<th>Source</th></tr></thead><tbody>',
-          );
-          for (final item in derivedClues) {
-            final c = _map(item);
-            final type = c['typeLocalized'] ?? c['type'] ?? '';
-            final encoding = c['encodingLocalized'] ?? c['encoding'] ?? '';
-            b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
-            b.writeln(
-              '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(encoding)}</td>',
+          if (derivedClues.isNotEmpty) {
+            body.writeln(
+              '<h3>Decoded candidates (${derivedClues.length})</h3>',
             );
-            b.writeln(
-              '<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>',
+            body.writeln(
+              '<div class="note">${_e('Candidates derived by decoding encoded strings (base64 / base64url / hex / reversed). They are static hints only, not proof of runtime access.')}</div>',
             );
+            body.writeln(
+              '<table><thead><tr><th>Type</th>'
+              '<th>Value</th>'
+              '<th>Encoding</th>'
+              '<th>Source</th></tr></thead><tbody>',
+            );
+            for (final item in derivedClues) {
+              final c = _map(item);
+              final type = c['typeLocalized'] ?? c['type'] ?? '';
+              final encoding = c['encodingLocalized'] ?? c['encoding'] ?? '';
+              body.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
+              body.writeln(
+                '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(encoding)}</td>',
+              );
+              body.writeln(
+                '<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>',
+              );
+            }
+            body.writeln('</tbody></table>');
           }
-          b.writeln('</tbody></table>');
         }
-      }
+      });
     }
 
     // 结构证据：CLI 对齐报告把 `artifacts` / `loadGraph` 置为 null，整节不渲染。
     if (security['artifacts'] is Map || security['loadGraph'] is Map) {
-      b.writeln('<h2>Structural evidence</h2>');
-      b.writeln('<div class="cards">');
-      b.writeln(_card(_e(artifacts['totalEntries'] ?? 0), 'ZIP ENTRIES'));
-      b.writeln(
-        _card(_e(artifacts['inventoriedEntries'] ?? 0), 'SECURITY ARTIFACTS'),
-      );
-      b.writeln(_card(_e(_list(graph['nodes']).length), 'LOAD NODES'));
-      b.writeln(_card(_e(_list(graph['edges']).length), 'LOAD EDGES'));
-      b.writeln('</div>');
+      section('structure', 'Structural evidence', () {
+        body.writeln('<div class="cards">');
+        body.writeln(_card(_e(artifacts['totalEntries'] ?? 0), 'ZIP ENTRIES'));
+        body.writeln(
+          _card(_e(artifacts['inventoriedEntries'] ?? 0), 'SECURITY ARTIFACTS'),
+        );
+        body.writeln(_card(_e(_list(graph['nodes']).length), 'LOAD NODES'));
+        body.writeln(_card(_e(_list(graph['edges']).length), 'LOAD EDGES'));
+        body.writeln('</div>');
+      });
     }
 
-    _cliExtras(b, report, input, app);
+    _cliExtras(body, section, report, input, app);
 
+    if (toc.isNotEmpty) {
+      b.writeln(
+        '<nav class="toc">${toc.map((entry) => '<a href="#${entry.$1}">${_e(entry.$2)}</a>').join()}</nav>',
+      );
+    }
+    b.write(body);
     b.writeln(
       '<footer>Generated from real static analysis results. Findings are static clues, not a malware verdict; evidence gaps are marked in coverage and findings.</footer>',
     );
@@ -343,7 +437,14 @@ abstract final class ReportHtml {
 
   /// CLI 独有的分节：GUI 报告里没有这些数据，按「有才写」追加在共享小节之后。
   static void _cliExtras(
-    StringBuffer b,
+    StringBuffer body,
+    void Function(
+      String id,
+      String title,
+      void Function() write, {
+      String? tocLabel,
+    })
+    section,
     Map<String, dynamic> report,
     Map<String, dynamic> input,
     Map<String, dynamic> app,
@@ -362,29 +463,32 @@ abstract final class ReportHtml {
         ('Debuggable', app['debuggable'] == true ? 'yes' : 'no'),
     ];
     if (artifactRows.isNotEmpty) {
-      b.writeln('<h2>Artifact</h2><table><tbody>');
-      for (final (label, value) in artifactRows) {
-        b.writeln(
-          '<tr><th>${_e(label)}</th><td class="mono">${_e(value)}</td></tr>',
-        );
-      }
-      b.writeln('</tbody></table>');
+      section('artifact', 'Artifact', () {
+        body.writeln('<table><tbody>');
+        for (final (label, value) in artifactRows) {
+          body.writeln(
+            '<tr><th>${_e(label)}</th><td class="mono">${_e(value)}</td></tr>',
+          );
+        }
+        body.writeln('</tbody></table>');
+      });
     }
 
     if (report.containsKey('permissions')) {
       final permissions = _list(report['permissions']);
-      b.writeln('<h2>Permissions (${permissions.length})</h2>');
-      if (permissions.isEmpty) {
-        b.writeln('<p class="note">No permissions declared.</p>');
-      } else {
-        b.writeln('<table><tbody>');
-        for (final permission in permissions) {
-          b.writeln(
-            '<tr><td class="mono">${_e(_string(permission) ?? '—')}</td></tr>',
-          );
+      section('permissions', 'Permissions (${permissions.length})', () {
+        if (permissions.isEmpty) {
+          body.writeln('<p class="note">No permissions declared.</p>');
+        } else {
+          body.writeln('<table><tbody>');
+          for (final permission in permissions) {
+            body.writeln(
+              '<tr><td class="mono">${_e(_string(permission) ?? '—')}</td></tr>',
+            );
+          }
+          body.writeln('</tbody></table>');
         }
-        b.writeln('</tbody></table>');
-      }
+      }, tocLabel: 'Permissions');
     }
 
     // 组件清单（SBOM）：按 native / components / dex 分组。
@@ -399,68 +503,77 @@ abstract final class ReportHtml {
       (sum, group) => sum + group.$2.length,
     );
     if (libraryTotal > 0) {
-      b.writeln(
-        '<h2>Components ($libraryTotal)</h2>'
-        '<table><thead><tr><th>Group</th><th>Component</th>'
-        '<th>Hits</th><th>Rule</th></tr></thead><tbody>',
-      );
-      for (final (group, items) in libraryGroups) {
-        for (final raw in items) {
-          final item = _map(raw);
-          b.writeln(
-            '<tr><td>${_e(group)}</td>'
-            '<td>${_e(_string(item['label']) ?? '—')}</td>'
-            '<td>${_e(_string(item['count']) ?? '—')}</td>'
-            '<td class="mono">${_e(_string(item['ruleId']) ?? '—')}</td></tr>',
-          );
+      section('components', 'Components ($libraryTotal)', () {
+        body.writeln(
+          '<table><thead><tr><th>Group</th><th>Component</th>'
+          '<th>Hits</th><th>Rule</th></tr></thead><tbody>',
+        );
+        for (final (group, items) in libraryGroups) {
+          for (final raw in items) {
+            final item = _map(raw);
+            body.writeln(
+              '<tr><td>${_e(group)}</td>'
+              '<td>${_e(_string(item['label']) ?? '—')}</td>'
+              '<td>${_e(_string(item['count']) ?? '—')}</td>'
+              '<td class="mono">${_e(_string(item['ruleId']) ?? '—')}</td></tr>',
+            );
+          }
         }
-      }
-      b.writeln('</tbody></table>');
+        body.writeln('</tbody></table>');
+      }, tocLabel: 'Components');
     }
 
     // 离线漏洞匹配：只有传了 --vuln 才会出现。
     final vulnerabilities = _list(report['vulnerabilities']);
     if (vulnerabilities.isNotEmpty) {
-      b.writeln(
-        '<h2>Vulnerabilities (${vulnerabilities.length})</h2>'
-        '<table><thead><tr><th>Severity</th><th>ID</th>'
-        '<th>CVSS</th><th>Component</th><th>Summary</th></tr></thead><tbody>',
+      section(
+        'vulnerabilities',
+        'Vulnerabilities (${vulnerabilities.length})',
+        () {
+          body.writeln(
+            '<table><thead><tr><th>Severity</th><th>ID</th>'
+            '<th>CVSS</th><th>Component</th><th>Summary</th></tr></thead><tbody>',
+          );
+          for (final raw in vulnerabilities) {
+            final hit = _map(raw);
+            final score = hit['cvssScore'];
+            final vector = _string(hit['cvssVector']);
+            final cvss = [
+              if (score is num) score.toStringAsFixed(1),
+              if (vector != null) vector,
+            ].join(' · ');
+            body.writeln(
+              '<tr><td>${_e(_string(hit['severity']) ?? '—')}</td>'
+              '<td class="mono">${_e(_string(hit['id']) ?? '—')}</td>'
+              '<td class="mono">${_e(cvss.isEmpty ? '—' : cvss)}</td>'
+              '<td class="mono">${_e(_string(hit['coordinate']) ?? '—')}</td>'
+              '<td>${_e(_string(hit['summary']) ?? '—')}</td></tr>',
+            );
+          }
+          body.writeln('</tbody></table>');
+        },
+        tocLabel: 'Vulnerabilities',
       );
-      for (final raw in vulnerabilities) {
-        final hit = _map(raw);
-        final score = hit['cvssScore'];
-        final vector = _string(hit['cvssVector']);
-        final cvss = [
-          if (score is num) score.toStringAsFixed(1),
-          if (vector != null) vector,
-        ].join(' · ');
-        b.writeln(
-          '<tr><td>${_e(_string(hit['severity']) ?? '—')}</td>'
-          '<td class="mono">${_e(_string(hit['id']) ?? '—')}</td>'
-          '<td class="mono">${_e(cvss.isEmpty ? '—' : cvss)}</td>'
-          '<td class="mono">${_e(_string(hit['coordinate']) ?? '—')}</td>'
-          '<td>${_e(_string(hit['summary']) ?? '—')}</td></tr>',
-        );
-      }
-      b.writeln('</tbody></table>');
     }
 
     final secrets = _list(report['secrets']);
     if (secrets.isNotEmpty) {
-      b.writeln(
-        '<h2>Secrets</h2><table><thead><tr><th>Kind</th>'
-        '<th>Confidence</th><th>Redacted value</th><th>Location</th></tr></thead><tbody>',
-      );
-      for (final raw in secrets) {
-        final secret = _map(raw);
-        b.writeln(
-          '<tr><td>${_e(_string(secret['kind']) ?? '—')}</td>'
-          '<td>${_e(_string(secret['confidence']) ?? '—')}</td>'
-          '<td class="mono">${_e(_string(secret['redactedValue']) ?? '—')}</td>'
-          '<td class="mono">${_e(_string(secret['location']) ?? '—')}</td></tr>',
+      section('secrets', 'Secrets', () {
+        body.writeln(
+          '<table><thead><tr><th>Kind</th>'
+          '<th>Confidence</th><th>Redacted value</th><th>Location</th></tr></thead><tbody>',
         );
-      }
-      b.writeln('</tbody></table>');
+        for (final raw in secrets) {
+          final secret = _map(raw);
+          body.writeln(
+            '<tr><td>${_e(_string(secret['kind']) ?? '—')}</td>'
+            '<td>${_e(_string(secret['confidence']) ?? '—')}</td>'
+            '<td class="mono">${_e(_string(secret['redactedValue']) ?? '—')}</td>'
+            '<td class="mono">${_e(_string(secret['location']) ?? '—')}</td></tr>',
+          );
+        }
+        body.writeln('</tbody></table>');
+      });
     }
   }
 
@@ -636,7 +749,7 @@ abstract final class ReportHtml {
   static String _e(Object? raw) => const HtmlEscape().convert('${raw ?? ''}');
 
   /// 与 GUI HTML 报告（`lib/utils/html_report.dart`）完全相同的样式表，
-  /// 两个入口导出的页面外观一致。
+  /// 两个入口导出的页面外观与交互一致。
   static const _css = '''
 :root{--ink:#16151b;--muted:#5f5c67;--line:#e5e1d8;--paper:#f4f2ee;--card:#fff;--violet:#6a57f2;--red:#b42318;--amber:#9a5b00;--green:#0b7a57}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
@@ -656,6 +769,21 @@ code{font:11px/1.5 ui-monospace,monospace;word-break:break-all}
 .note{color:var(--muted);font-size:12px;margin-top:8px}
 .callout{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;margin:14px 0;font-size:12px}
 .callout strong{display:block;margin-bottom:2px}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0 0;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:12px}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--line)}
+.toc a:hover{color:var(--violet)}
+details.section{margin:30px 0 0;scroll-margin-top:12px}
+details.section>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+details.section>summary::-webkit-details-marker{display:none}
+details.section>summary::before{content:"▸";color:var(--muted);font-size:12px}
+details.section[open]>summary::before{content:"▾"}
+details.section>summary h2{margin:0;font-size:17px}
+.filter-scope>input{position:absolute;opacity:0;pointer-events:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.filters label{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);background:var(--card);cursor:pointer}
+#sev-filter-all:checked~.filters label[for="sev-filter-all"],#sev-filter-high:checked~.filters label[for="sev-filter-high"],#sev-filter-review:checked~.filters label[for="sev-filter-review"],#sev-filter-info:checked~.filters label[for="sev-filter-info"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+#sev-filter-high:checked~.findings tbody tr:not([data-sev="high"]),#sev-filter-review:checked~.findings tbody tr:not([data-sev="review"]),#sev-filter-info:checked~.findings tbody tr:not([data-sev="info"]){display:none}
+@media print{.toc,.filters{display:none}}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:11px}
 ''';
 }

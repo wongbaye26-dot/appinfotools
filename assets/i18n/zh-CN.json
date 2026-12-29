@@ -1955,6 +1955,7 @@
   },
   "html_report": {
     "title": "AppInfoTool · 静态检查报告",
+    "filter_all": "全部",
     "findings": "发现",
     "coverage": "覆盖范围",
     "network": "静态网络线索",
