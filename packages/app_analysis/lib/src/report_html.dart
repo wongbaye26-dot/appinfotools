@@ -1,12 +1,23 @@
 // 自包含 HTML 报告（CLI `--format html`）。
 //
-// 为什么要有它：GUI 能导出 HTML、CLI 没有，是 `docs/contracts/cli-report-alignment.md`
-// 里明确记录过的分叉。补上之后，同一份报告在 CI/服务器上也能产出可读页面。
+// 与 GUI 导出的 `lib/utils/html_report.dart` **同一套章节与口径**，只是文案
+// 固定英文（CLI 不依赖 Flutter / slang，常驻 CI，输出必须稳定可检索）：
+//
+// - 头部信息、统计卡片分组（p0+p1 高危 / p2+p3 待复核 / 其余信息 / 覆盖缺口）、
+//   发现项表格列（Severity / Rule / Finding / Evidence）、覆盖表列
+//   （Dimension / Status / Covered / limit / Note）、局限 / 能力视图 / 网络线索 /
+//   结构证据小节的标记与 GUI 英文导出逐字节一致；
+// - CLI 独有的数据（权限、组件清单、漏洞匹配、敏感信息、Artifact 附加字段）
+//   在共享小节之后追加；GUI 报告里没有这些分节。
 //
 // 三条约束：
 // 1. 单文件、无外链（样式内联），拿到就能打开；
 // 2. 所有来自安装包的文本必须转义 —— 包名、标签、证据摘录都是不可信输入；
-// 3. 只渲染报告里已有的字段，不重新计算判定（避免与引擎得出两套结论）。
+// 3. 只渲染报告里已有的字段，不重新计算判定；CLI 没有产出的分节
+//    （network / artifacts / loadGraph / 能力视图 / 加固横幅）在数据里不存在时
+//    整节不渲染，不拿空表假装「查过但没有」。
+
+import 'dart:convert';
 
 import 'report_v14.dart';
 
@@ -17,120 +28,367 @@ abstract final class ReportHtml {
     return render(report);
   }
 
-  /// 渲染一份已经是 GUI 对齐形状的报告。
+  /// 渲染一份已经是 GUI 对齐形状的报告（英文固定文案）。
   static String render(Map<String, dynamic> report) {
-    final application = _map(report['application']);
     final input = _map(report['inputArtifact']);
-    final security = _map(report['security']);
+    final app = _map(report['application']);
+    final summary = _map(report['securitySummary']);
     final findings = _list(report['findings']);
     final coverage = _map(report['coverage']);
-    final limitations = _list(report['limitations']);
-    final libraries = _map(report['libraries']);
-    final secrets = _list(report['secrets']);
-    final permissions = _list(report['permissions']);
-    final vulnerabilities = _list(report['vulnerabilities']);
+    final network = _map(report['network']);
+    final security = _map(report['security']);
+    final artifacts = _map(security['artifacts']);
+    final graph = _map(security['loadGraph']);
+    final capabilitySummary = _list(report['capabilitySummary']);
+    final capabilityAggregate = _list(report['capabilityAggregate']);
 
-    final title =
-        _string(application['appName']) ??
-        _string(input['fileName']) ??
-        'AppInfoTool report';
-    final version = _string(application['version']);
-    final packageId = _string(application['packageId']);
-    final schema = report['reportSchemaVersion'] ?? '?';
+    // 口径与 GUI 一致：p0/p1 归高危，p2/p3 归待复核，其余算信息。
+    // CLI 对齐报告带的是 `security.severityCounts`（枚举名）；旧输入可能只有
+    // `high` / `review` / `info` 这类分组键，保留同一条回退。
+    final counts = _severityCounts(summary, security, findings);
+    final hasTypedCounts =
+        counts.containsKey('p0') ||
+        counts.containsKey('p1') ||
+        counts.containsKey('p2') ||
+        counts.containsKey('p3') ||
+        counts.containsKey('unknown');
+    final high = hasTypedCounts
+        ? _countOf(counts, const ['p0', 'p1'])
+        : _countOf(counts, const ['high']);
+    final review = hasTypedCounts
+        ? _countOf(counts, const ['p2', 'p3'])
+        : _countOf(counts, const ['review']);
+    final info = hasTypedCounts
+        ? _countOf(counts, const ['info', 'unknown'])
+        : _countOf(counts, const ['info']);
+    // 与 `AnalysisCoverage.gaps.length` 同判据：partial / notCovered /
+    // notScanned / failed 算缺口，covered 与 notApplicable 不算。
+    final gapCount = summary['coverageGapCount'] is num
+        ? (summary['coverageGapCount'] as num).toInt()
+        : _gapCount(coverage);
 
-    final severityCounts = <String, int>{};
-    for (final finding in findings) {
-      final severity = _string(_map(finding)['severity']) ?? 'unknown';
-      severityCounts[severity] = (severityCounts[severity] ?? 0) + 1;
-    }
+    final b = StringBuffer();
+    b.writeln('<!doctype html>');
+    b.writeln('<html lang="en"><head><meta charset="utf-8">');
+    b.writeln(
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    );
+    b.writeln(
+      '<title>${_e(app['appName'] ?? input['fileName'] ?? 'AppInfoTool · Static Inspection Report')}</title>',
+    );
+    b.writeln('<style>');
+    b.writeln(_css);
+    b.writeln('</style></head><body><main>');
+    b.writeln(
+      '<header><div class="meta">AppInfoTool · Static Inspection Report</div>',
+    );
+    b.writeln(
+      '<h1>${_e(app['appName'] ?? input['fileName'] ?? 'Unnamed package')}</h1>',
+    );
+    final platform = _platformLabel(app['platform'] ?? input['platform']);
+    b.writeln(
+      '<div class="meta">${_e(app['packageId'] ?? '—')} · ${_e(app['version'] ?? '—')} · ${_e(platform)}<br>',
+    );
+    b.writeln(
+      'FILE ${_e(input['fileName'] ?? '—')} · ${_fmtBytes(input['sizeBytes'])}<br>',
+    );
+    b.writeln('SHA-256 ${_e(input['sha256'] ?? '—')}<br>');
+    b.writeln(
+      'GENERATED ${_e(report['generatedAt'] ?? '—')} · SCHEMA ${_e(report['reportSchemaVersion'])}</div></header>',
+    );
 
-    final buffer = StringBuffer()
-      ..writeln('<!doctype html>')
-      ..writeln('<html lang="en"><head><meta charset="utf-8">')
-      ..writeln(
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-      )
-      ..writeln('<title>${_escape(title)} — AppInfoTool</title>')
-      ..writeln('<style>$_css</style></head><body>')
-      ..writeln(
-        '<header><div class="kicker">AppInfoTool · static analysis report</div>',
-      )
-      ..writeln('<h1>${_escape(title)}</h1>')
-      ..writeln(
-        '<p class="meta">${_escape([if (packageId != null) packageId, if (version != null) 'v$version', 'schema v$schema'].join(' · '))}</p></header>',
-      )
-      ..writeln('<main>');
+    b.writeln('<div class="cards">');
+    b.writeln(_card(_e(high), 'HIGH'));
+    b.writeln(_card(_e(review), 'REVIEW'));
+    b.writeln(_card(_e(info), 'INFO'));
+    b.writeln(_card(_e(gapCount), 'COVERAGE GAPS'));
+    b.writeln('</div>');
+    b.writeln(
+      '<div class="note">${_e(summary['includesRuntimeEvidence'] == true ? 'Includes runtime evidence.' : 'Static evidence only. The sample was not executed and no network access was performed.')}</div>',
+    );
 
-    // 概览卡片
-    buffer.writeln('<section class="cards">');
-    for (final entry
-        in severityCounts.entries.toList()
-          ..sort((a, b) => a.key.compareTo(b.key))) {
-      buffer.writeln(
-        '<div class="card"><div class="num">${entry.value}</div>'
-        '<div class="label">${_escape(entry.key)}</div></div>',
+    // 加固包：与安全页横幅、Markdown、GUI HTML 同一段文案。CLI 目前不产出
+    // `hardeningBannerLocalized`，字段不存在时整段不渲染。
+    final banner = _map(report['hardeningBannerLocalized']);
+    final bannerBody = banner['body'];
+    if (bannerBody is String && bannerBody.isNotEmpty) {
+      b.writeln(
+        '<div class="callout"><strong>${_e(banner['title'] ?? '')}'
+        '</strong>${_e(bannerBody)}</div>',
       );
     }
-    buffer
-      ..writeln(
-        '<div class="card"><div class="num">${findings.length}</div>'
-        '<div class="label">findings</div></div>',
-      )
-      ..writeln(
-        '<div class="card"><div class="num">${libraries.isEmpty ? '—' : _componentCount(libraries)}</div>'
-        '<div class="label">components</div></div>',
-      )
-      ..writeln(
-        '<div class="card"><div class="num">${secrets.length}</div>'
-        '<div class="label">secrets</div></div>',
-      )
-      ..writeln('</section>');
 
-    // 产物与解析范围
-    final artifactRows = <(String, String)>[
-      ('File', _string(input['fileName']) ?? '—'),
-      (
-        'Size',
-        input['sizeBytes'] == null
-            ? '—'
-            : _formatBytes(input['sizeBytes'] as int),
-      ),
-      ('SHA-256', _string(input['sha256']) ?? '—'),
-      ('Platform', _string(input['platform']) ?? '—'),
-      ('Archive type', _string(input['archiveType']) ?? '—'),
-      ('minSdk', _string(application['minSdk']) ?? '—'),
-      ('targetSdk', _string(application['targetSdk']) ?? '—'),
-      ('compileSdk', _string(application['compileSdk']) ?? '—'),
-      (
-        'Debuggable',
-        application['debuggable'] == null
-            ? '—'
-            : (application['debuggable'] == true ? 'yes' : 'no'),
-      ),
-    ];
-    buffer.writeln('<h2>Artifact</h2><table><tbody>');
-    for (final (label, value) in artifactRows) {
-      buffer.writeln(
-        '<tr><th>${_escape(label)}</th><td class="mono">${_escape(value)}</td></tr>',
+    if (capabilitySummary.isNotEmpty) {
+      b.writeln('<h2>Capability overview</h2>');
+      b.writeln(
+        '<table><thead><tr><th>Theme</th>'
+        '<th>Findings</th>'
+        '<th>Rules</th></tr></thead><tbody>',
+      );
+      for (final item in capabilitySummary) {
+        final g = _map(item);
+        final rules = _list(g['rules']).map(_e).join(', ');
+        b.writeln(
+          '<tr><td>${_e(g['label'] ?? '')}</td><td>${_e(g['count'] ?? 0)}</td>',
+        );
+        b.writeln('<td><code>$rules</code></td></tr>');
+      }
+      b.writeln('</tbody></table>');
+      b.writeln(
+        '<p class="note">${_e('Grouped by detection theme (the `category` the engine assigns to each finding). A theme with more findings is not automatically worse - severity still decides that; this table answers "in which directions is this app called out most".')}</p>',
       );
     }
-    buffer.writeln('</tbody></table>');
 
-    // 权限：只列清单，不重复风险判定（HTML 不是分析页）。
-    buffer.writeln('<h2>Permissions (${permissions.length})</h2>');
-    if (permissions.isEmpty) {
-      buffer.writeln('<p class="empty">No permissions declared.</p>');
-    } else {
-      buffer.writeln('<table><tbody>');
-      for (final permission in permissions) {
-        buffer.writeln(
-          '<tr><td class="mono">${_escape(_string(permission) ?? '—')}</td></tr>',
+    if (capabilityAggregate.isNotEmpty) {
+      b.writeln('<h2>Capability aggregation</h2>');
+      b.writeln(
+        '<table><thead><tr><th>Capability</th>'
+        '<th>Highest severity</th>'
+        '<th>Findings</th>'
+        '<th>Rules</th></tr></thead><tbody>',
+      );
+      for (final item in capabilityAggregate) {
+        final c = _map(item);
+        final rules = _list(c['rules']).map(_e).join(', ');
+        b.writeln(
+          '<tr><td>${_e(c['label'] ?? '')}</td>'
+          '<td>${_e(c['severity'] ?? '')}</td>'
+          '<td>${_e(c['count'] ?? 0)}</td>'
+          '<td><code>$rules</code></td></tr>',
         );
       }
-      buffer.writeln('</tbody></table>');
+      b.writeln('</tbody></table>');
+      b.writeln(
+        '<p class="note">${_e('Groups findings from different themes by the capability they involve (accessibility, clipboard, photos, upload, ...). The same capability may be named by several rules; it is merged into one row here. Having a capability does not mean it is abused - severity still comes from the individual findings.')}</p>',
+      );
+    }
+
+    b.writeln('<h2>Findings</h2>');
+    if (findings.isEmpty) {
+      b.writeln('<p class="note">No structured findings in this analysis.</p>');
+    } else {
+      b.writeln(
+        '<table><thead><tr><th>Severity</th>'
+        '<th>Rule</th>'
+        '<th>Finding</th>'
+        '<th>Evidence</th></tr></thead><tbody>',
+      );
+      for (final item in findings) {
+        final f = _map(item);
+        final sev = '${f['severity'] ?? ''}';
+        b.writeln(
+          '<tr><td class="${_severityClass(sev)}">'
+          '${_e(_severityLabel(sev))}</td>',
+        );
+        final confidence = _confidenceLabel('${f['confidence'] ?? ''}');
+        b.writeln(
+          '<td><code>${_e(f['ruleId'] ?? '—')}</code><br><span class="tag">${_e(confidence)}</span></td>',
+        );
+        b.write('<td>${_e(f['findingLocalized'] ?? f['finding'] ?? '')}');
+        final rec = f['recommendationLocalized'] ?? f['recommendation'];
+        if (rec != null && '$rec'.isNotEmpty) {
+          b.write(
+            '<br><span class="note">'
+            'Recommendation: ${_e(rec)}</span>',
+          );
+        }
+        final verification = f['verificationLocalized'];
+        if (verification != null && '$verification'.isNotEmpty) {
+          b.write(
+            '<br><span class="note">'
+            'How to verify: ${_e(verification)}</span>',
+          );
+        }
+        final limitation = f['limitationLocalized'] ?? f['limitation'];
+        if (limitation != null && '$limitation'.isNotEmpty) {
+          b.write(
+            '<br><span class="note">'
+            'Limitation: ${_e(limitation)}</span>',
+          );
+        }
+        b.writeln('</td>');
+        b.writeln('<td>${_evidenceList(f['evidence'])}</td></tr>');
+      }
+      b.writeln('</tbody></table>');
+    }
+
+    b.writeln('<h2>Coverage</h2>');
+    final entries = _list(coverage['entries']);
+    if (entries.isEmpty) {
+      b.writeln('<p class="note">No coverage records.</p>');
+    } else {
+      b.writeln(
+        '<table><thead><tr><th>Dimension</th>'
+        '<th>Status</th>'
+        '<th>${_e('Covered / limit')}</th>'
+        '<th>Note</th></tr></thead><tbody>',
+      );
+      for (final item in entries) {
+        final c = _map(item);
+        final dimension = c['dimensionLocalized'] ?? c['id'] ?? '';
+        final status =
+            c['statusLocalized'] ??
+            _coverageStatusLabel('${c['status'] ?? ''}');
+        final note = c['noteLocalized'] ?? c['note'] ?? '';
+        b.writeln('<tr><td>${_e(dimension)}</td><td>${_e(status)}</td>');
+        b.writeln('<td>${_e(_ratioText(c))}</td><td>${_e(note)}</td></tr>');
+      }
+      b.writeln('</tbody></table>');
+    }
+
+    // 局限：GUI 渲染副本用 `coverage.limitationsLocalized`（本地化句子）；
+    // CLI 对齐报告把局限放在顶层 `limitations`（code + 英文 text）。
+    final localizedLimitations = _list(coverage['limitationsLocalized']);
+    final limitations = _list(report['limitations']);
+    if (localizedLimitations.isNotEmpty) {
+      b.writeln('<h2>Coverage Limitations</h2>');
+      b.writeln('<ul>');
+      for (final item in localizedLimitations) {
+        b.writeln('<li>${_e(item)}</li>');
+      }
+      b.writeln('</ul>');
+    } else if (limitations.isNotEmpty) {
+      b.writeln('<h2>Coverage Limitations</h2>');
+      b.writeln('<ul>');
+      for (final raw in limitations) {
+        final limitation = _map(raw);
+        final code = '${limitation['code'] ?? '—'}';
+        final text = limitation['text'];
+        b.writeln(
+          '<li><code>${_e(code)}</code>'
+          '${text == null ? '' : ' — ${_e(text)}'}</li>',
+        );
+      }
+      b.writeln('</ul>');
+    }
+
+    // 网络线索：CLI 目前不采集（`network` 在 unavailableSections 里，键不存在），
+    // 整节不渲染；GUI 形状的报告带 `network` 时按同一标记输出。
+    if (report['network'] is Map) {
+      final clues = _list(network['clues']);
+      final derivedClues = _list(network['derivedClues']);
+      b.writeln('<h2>Static network clues</h2>');
+      if (clues.isEmpty && derivedClues.isEmpty) {
+        b.writeln(
+          '<p class="note">No network clues extracted. This does not mean there is no network behavior.</p>',
+        );
+      } else {
+        if (clues.isNotEmpty) {
+          b.writeln(
+            '<table><thead><tr><th>Type</th>'
+            '<th>Value</th>'
+            '<th>Source</th></tr></thead><tbody>',
+          );
+          for (final item in clues) {
+            final c = _map(item);
+            final type = c['typeLocalized'] ?? c['type'] ?? '';
+            b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
+            b.writeln(
+              '<td><code>${_e(c['value'] ?? '')}</code></td><td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>',
+            );
+          }
+          b.writeln(
+            '</tbody></table><div class="note">${_e('Static string extraction only; this does not mean these endpoints were contacted at runtime.')}</div>',
+          );
+        }
+        if (derivedClues.isNotEmpty) {
+          b.writeln('<h3>Decoded candidates (${derivedClues.length})</h3>');
+          b.writeln(
+            '<div class="note">${_e('Candidates derived by decoding encoded strings (base64 / base64url / hex / reversed). They are static hints only, not proof of runtime access.')}</div>',
+          );
+          b.writeln(
+            '<table><thead><tr><th>Type</th>'
+            '<th>Value</th>'
+            '<th>Encoding</th>'
+            '<th>Source</th></tr></thead><tbody>',
+          );
+          for (final item in derivedClues) {
+            final c = _map(item);
+            final type = c['typeLocalized'] ?? c['type'] ?? '';
+            final encoding = c['encodingLocalized'] ?? c['encoding'] ?? '';
+            b.writeln('<tr><td><span class="tag">${_e(type)}</span></td>');
+            b.writeln(
+              '<td><code>${_e(c['value'] ?? '')}</code></td><td>${_e(encoding)}</td>',
+            );
+            b.writeln(
+              '<td><code>${_e(c['sourcePath'] ?? '—')}</code></td></tr>',
+            );
+          }
+          b.writeln('</tbody></table>');
+        }
+      }
+    }
+
+    // 结构证据：CLI 对齐报告把 `artifacts` / `loadGraph` 置为 null，整节不渲染。
+    if (security['artifacts'] is Map || security['loadGraph'] is Map) {
+      b.writeln('<h2>Structural evidence</h2>');
+      b.writeln('<div class="cards">');
+      b.writeln(_card(_e(artifacts['totalEntries'] ?? 0), 'ZIP ENTRIES'));
+      b.writeln(
+        _card(_e(artifacts['inventoriedEntries'] ?? 0), 'SECURITY ARTIFACTS'),
+      );
+      b.writeln(_card(_e(_list(graph['nodes']).length), 'LOAD NODES'));
+      b.writeln(_card(_e(_list(graph['edges']).length), 'LOAD EDGES'));
+      b.writeln('</div>');
+    }
+
+    _cliExtras(b, report, input, app);
+
+    b.writeln(
+      '<footer>Generated from real static analysis results. Findings are static clues, not a malware verdict; evidence gaps are marked in coverage and findings.</footer>',
+    );
+    b.writeln('</main></body></html>');
+    return b.toString();
+  }
+
+  /// CLI 独有的分节：GUI 报告里没有这些数据，按「有才写」追加在共享小节之后。
+  static void _cliExtras(
+    StringBuffer b,
+    Map<String, dynamic> report,
+    Map<String, dynamic> input,
+    Map<String, dynamic> app,
+  ) {
+    // Artifact 附加字段（头部已给文件名 / 大小 / SHA-256 / 平台 / 生成时间 / schema）。
+    final artifactRows = <(String, String)>[
+      if (_string(input['path']) case final path?) ('Path', path),
+      if (_string(input['archiveType']) case final archive?)
+        ('Archive type', archive),
+      if (_string(app['minSdk']) case final minSdk?) ('minSdk', minSdk),
+      if (_string(app['targetSdk']) case final targetSdk?)
+        ('targetSdk', targetSdk),
+      if (_string(app['compileSdk']) case final compileSdk?)
+        ('compileSdk', compileSdk),
+      if (app['debuggable'] != null)
+        ('Debuggable', app['debuggable'] == true ? 'yes' : 'no'),
+    ];
+    if (artifactRows.isNotEmpty) {
+      b.writeln('<h2>Artifact</h2><table><tbody>');
+      for (final (label, value) in artifactRows) {
+        b.writeln(
+          '<tr><th>${_e(label)}</th><td class="mono">${_e(value)}</td></tr>',
+        );
+      }
+      b.writeln('</tbody></table>');
+    }
+
+    if (report.containsKey('permissions')) {
+      final permissions = _list(report['permissions']);
+      b.writeln('<h2>Permissions (${permissions.length})</h2>');
+      if (permissions.isEmpty) {
+        b.writeln('<p class="note">No permissions declared.</p>');
+      } else {
+        b.writeln('<table><tbody>');
+        for (final permission in permissions) {
+          b.writeln(
+            '<tr><td class="mono">${_e(_string(permission) ?? '—')}</td></tr>',
+          );
+        }
+        b.writeln('</tbody></table>');
+      }
     }
 
     // 组件清单（SBOM）：按 native / components / dex 分组。
+    final libraries = _map(report['libraries']);
     final libraryGroups = <(String, List<dynamic>)>[
       ('Native', _list(libraries['native'])),
       ('Components', _list(libraries['components'])),
@@ -141,7 +399,7 @@ abstract final class ReportHtml {
       (sum, group) => sum + group.$2.length,
     );
     if (libraryTotal > 0) {
-      buffer.writeln(
+      b.writeln(
         '<h2>Components ($libraryTotal)</h2>'
         '<table><thead><tr><th>Group</th><th>Component</th>'
         '<th>Hits</th><th>Rule</th></tr></thead><tbody>',
@@ -149,20 +407,21 @@ abstract final class ReportHtml {
       for (final (group, items) in libraryGroups) {
         for (final raw in items) {
           final item = _map(raw);
-          buffer.writeln(
-            '<tr><td>${_escape(group)}</td>'
-            '<td>${_escape(_string(item['label']) ?? '—')}</td>'
-            '<td>${_escape(_string(item['count']) ?? '—')}</td>'
-            '<td class="mono">${_escape(_string(item['ruleId']) ?? '—')}</td></tr>',
+          b.writeln(
+            '<tr><td>${_e(group)}</td>'
+            '<td>${_e(_string(item['label']) ?? '—')}</td>'
+            '<td>${_e(_string(item['count']) ?? '—')}</td>'
+            '<td class="mono">${_e(_string(item['ruleId']) ?? '—')}</td></tr>',
           );
         }
       }
-      buffer.writeln('</tbody></table>');
+      b.writeln('</tbody></table>');
     }
 
     // 离线漏洞匹配：只有传了 --vuln 才会出现。
+    final vulnerabilities = _list(report['vulnerabilities']);
     if (vulnerabilities.isNotEmpty) {
-      buffer.writeln(
+      b.writeln(
         '<h2>Vulnerabilities (${vulnerabilities.length})</h2>'
         '<table><thead><tr><th>Severity</th><th>ID</th>'
         '<th>CVSS</th><th>Component</th><th>Summary</th></tr></thead><tbody>',
@@ -175,182 +434,228 @@ abstract final class ReportHtml {
           if (score is num) score.toStringAsFixed(1),
           if (vector != null) vector,
         ].join(' · ');
-        buffer.writeln(
-          '<tr><td>${_escape(_string(hit['severity']) ?? '—')}</td>'
-          '<td class="mono">${_escape(_string(hit['id']) ?? '—')}</td>'
-          '<td class="mono">${_escape(cvss.isEmpty ? '—' : cvss)}</td>'
-          '<td class="mono">${_escape(_string(hit['coordinate']) ?? '—')}</td>'
-          '<td>${_escape(_string(hit['summary']) ?? '—')}</td></tr>',
+        b.writeln(
+          '<tr><td>${_e(_string(hit['severity']) ?? '—')}</td>'
+          '<td class="mono">${_e(_string(hit['id']) ?? '—')}</td>'
+          '<td class="mono">${_e(cvss.isEmpty ? '—' : cvss)}</td>'
+          '<td class="mono">${_e(_string(hit['coordinate']) ?? '—')}</td>'
+          '<td>${_e(_string(hit['summary']) ?? '—')}</td></tr>',
         );
       }
-      buffer.writeln('</tbody></table>');
+      b.writeln('</tbody></table>');
     }
 
-    // 发现项
-    buffer.writeln('<h2>Findings</h2>');
-    if (findings.isEmpty) {
-      buffer.writeln('<p class="empty">No findings in this report.</p>');
-    } else {
-      buffer.writeln(
-        '<table><thead><tr><th>Rule</th><th>Category</th>'
-        '<th>Severity</th><th>Confidence</th><th>Finding</th><th>Evidence</th></tr></thead><tbody>',
-      );
-      for (final raw in findings) {
-        final finding = _map(raw);
-        final evidence = _list(finding['evidence']);
-        buffer.writeln(
-          '<tr>'
-          '<td class="mono">${_escape(_string(finding['ruleId']) ?? '—')}</td>'
-          '<td>${_escape(_string(finding['category']) ?? '—')}</td>'
-          '<td>${_escape(_string(finding['severity']) ?? '—')}</td>'
-          '<td>${_escape(_string(finding['confidence']) ?? '—')}</td>'
-          '<td>${_escape(_string(finding['finding']) ?? _string(finding['messageCode']) ?? '—')}</td>'
-          '<td>${evidence.length}</td>'
-          '</tr>',
-        );
-        for (final item in evidence) {
-          final ev = _map(item);
-          buffer.writeln(
-            '<tr class="evidence"><td></td><td colspan="5">'
-            '<span class="mono">${_escape(_string(ev['source']) ?? '—')}</span> · '
-            '${_escape(_string(ev['location']) ?? '—')}<br>'
-            '<span class="detail">${_escape(_string(ev['detail']) ?? '')}</span>'
-            '</td></tr>',
-          );
-        }
-      }
-      buffer.writeln('</tbody></table>');
-    }
-
-    // 覆盖与限制
-    final entries = _list(coverage['entries']);
-    buffer.writeln('<h2>Coverage</h2>');
-    if (entries.isEmpty) {
-      buffer.writeln('<p class="empty">Coverage was not recorded.</p>');
-    } else {
-      buffer.writeln(
-        '<table><thead><tr><th>Dimension</th><th>Status</th>'
-        '<th>Covered</th><th>Limit</th></tr></thead><tbody>',
-      );
-      for (final raw in entries) {
-        final entry = _map(raw);
-        buffer.writeln(
-          '<tr><td class="mono">${_escape(_string(entry['id']) ?? '—')}</td>'
-          '<td>${_escape(_string(entry['status']) ?? '—')}</td>'
-          '<td>${_escape(_string(entry['covered']) ?? '—')}</td>'
-          '<td>${_escape(_string(entry['limit']) ?? '—')}</td></tr>',
-        );
-      }
-      buffer.writeln('</tbody></table>');
-    }
-
-    buffer.writeln('<h2>Limitations</h2>');
-    if (limitations.isEmpty) {
-      buffer.writeln('<p class="empty">None recorded.</p>');
-    } else {
-      buffer.writeln('<ul>');
-      for (final raw in limitations) {
-        final limitation = _map(raw);
-        final code = _string(limitation['code']) ?? '—';
-        final text = _string(limitation['text']);
-        buffer.writeln(
-          '<li><span class="mono">${_escape(code)}</span>'
-          '${text == null ? '' : ' — ${_escape(text)}'}</li>',
-        );
-      }
-      buffer.writeln('</ul>');
-    }
-
+    final secrets = _list(report['secrets']);
     if (secrets.isNotEmpty) {
-      buffer.writeln(
+      b.writeln(
         '<h2>Secrets</h2><table><thead><tr><th>Kind</th>'
         '<th>Confidence</th><th>Redacted value</th><th>Location</th></tr></thead><tbody>',
       );
       for (final raw in secrets) {
         final secret = _map(raw);
-        buffer.writeln(
-          '<tr><td>${_escape(_string(secret['kind']) ?? '—')}</td>'
-          '<td>${_escape(_string(secret['confidence']) ?? '—')}</td>'
-          '<td class="mono">${_escape(_string(secret['redactedValue']) ?? '—')}</td>'
-          '<td class="mono">${_escape(_string(secret['location']) ?? '—')}</td></tr>',
+        b.writeln(
+          '<tr><td>${_e(_string(secret['kind']) ?? '—')}</td>'
+          '<td>${_e(_string(secret['confidence']) ?? '—')}</td>'
+          '<td class="mono">${_e(_string(secret['redactedValue']) ?? '—')}</td>'
+          '<td class="mono">${_e(_string(secret['location']) ?? '—')}</td></tr>',
         );
       }
-      buffer.writeln('</tbody></table>');
+      b.writeln('</tbody></table>');
     }
-
-    if (security.isNotEmpty) {
-      buffer.writeln(
-        '<p class="meta">Security evidence pool: '
-        '${_list(security['evidence']).length} entries.</p>',
-      );
-    }
-
-    buffer
-      ..writeln('</main>')
-      ..writeln(
-        '<footer>Generated by AppInfoTool CLI · same schema as the GUI report '
-        '· static analysis only, no runtime execution.</footer>',
-      )
-      ..writeln('</body></html>');
-    return buffer.toString();
   }
 
-  /// 人类可读的字节数。报告里不写科学计数法，导出给非工程读者看。
-  static String _formatBytes(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  /// 平台列：JSON 里是枚举名（`android` / `ios`），报告里给人读成
+  /// `Android` / `iOS`；未知值原样保留，不猜。
+  static String _platformLabel(Object? raw) {
+    if (raw == null) return '—';
+    final key = '$raw';
+    return switch (key) {
+      'android' => 'Android',
+      'ios' => 'iOS',
+      _ => key,
+    };
   }
 
-  static String _componentCount(Map<String, dynamic> libraries) {
-    final groups = ['native', 'components', 'dex'];
-    var total = 0;
-    for (final group in groups) {
-      final value = libraries[group];
-      if (value is List) total += value.length;
+  static String _card(String num, String label) =>
+      '<div class="card"><div class="num">$num</div><div class="label">$label</div></div>';
+
+  /// 严重度徽标：`P0`…`P3` / `INFO` / `?`（与 GUI 的 `SecurityLabelText` 同口径）。
+  /// 认不出的原样大写返回，不吞掉未知档位。
+  static String _severityLabel(String raw) => switch (raw) {
+    'p0' => 'P0',
+    'p1' => 'P1',
+    'p2' => 'P2',
+    'p3' => 'P3',
+    'info' => 'INFO',
+    'unknown' => '?',
+    final other => other.toUpperCase(),
+  };
+
+  /// 严重度在表格里的颜色分组，与 CSS 的 `.high` / `.review` / `.info` 对齐。
+  static String _severityClass(String severity) => switch (severity) {
+    'p0' || 'p1' || 'high' => 'high',
+    'p2' || 'p3' || 'review' => 'review',
+    _ => 'info',
+  };
+
+  /// 置信度文案：与 GUI 英文语言包同一套词（Confirmed / Suspected /
+  /// Capability only / Unknown），不把枚举名 `independentCapability` 印给读者。
+  static String _confidenceLabel(String raw) => switch (raw) {
+    'confirmed' => 'Confirmed',
+    'suspected' => 'Suspected',
+    'independentCapability' => 'Capability only',
+    'unknown' => 'Unknown',
+    final other => other,
+  };
+
+  /// 覆盖状态文案：与 GUI 英文语言包同一套词。
+  static String _coverageStatusLabel(String raw) => switch (raw) {
+    'covered' => 'Covered',
+    'partial' => 'Partially covered',
+    'notCovered' => 'Not covered',
+    'notApplicable' => 'Not applicable',
+    'notScanned' => 'Not scanned',
+    'failed' => 'Failed',
+    final other => other,
+  };
+
+  /// 证据来源文案：CLI 的 `source` 是枚举名，这里按 GUI 英文语言包映射成
+  /// 可读标签；认不出的原样返回。
+  static String _evidenceSourceLabel(String raw) => switch (raw) {
+    'manifest' => 'AndroidManifest.xml',
+    'networkSecurityConfig' => 'network security config',
+    'infoPlist' => 'Info.plist',
+    'privacyInfo' => 'PrivacyInfo.xcprivacy',
+    'dexString' => 'DEX strings',
+    'dexMethodReference' => 'DEX method references',
+    'machoSymbol' => 'Mach-O symbols',
+    'nativeSymbol' => 'native library symbols',
+    'nativeString' => 'native library strings',
+    'zipEntry' => 'archive entry',
+    'provisioning' => 'provisioning / entitlements',
+    'runtime' => 'runtime observation',
+    'artifactEntry' => 'artifact inventory',
+    'loadGraph' => 'load graph',
+    'sealDigest' => 'seal digest',
+    'iocDatabase' => 'threat intel (deferred)',
+    'officialBaseline' => 'official baseline',
+    'other' => 'other',
+    final other => other,
+  };
+
+  /// 覆盖量：优先用渲染副本里的 `ratioText`（与 GUI / Markdown 同口径），
+  /// 否则用 covered / limit；无法量化时显示 `—` —— 不写「0 / —」。
+  static String _ratioText(Map<String, dynamic> c) {
+    final ratio = c['ratioText'];
+    if (ratio is String && ratio.isNotEmpty) return ratio;
+    final covered = c['covered'];
+    final limit = c['limit'];
+    if (covered != null && limit != null && limit != 0) {
+      return '$covered / $limit';
     }
-    return total.toString();
+    return '—';
+  }
+
+  /// 发现项证据：最多 6 条，其余合并成「N more」（与 GUI 一致）。
+  static String _evidenceList(Object? raw) {
+    final list = _list(raw);
+    if (list.isEmpty) {
+      return '<span class="note">No itemized evidence</span>';
+    }
+    final b = StringBuffer();
+    for (final item in list.take(6)) {
+      final e = _map(item);
+      final source =
+          e['sourceLocalized'] ?? _evidenceSourceLabel('${e['source'] ?? ''}');
+      b.write('<div><code>${_e(source)}</code> ');
+      b.write('<code>${_e(e['location'] ?? '')}</code>');
+      final detail = e['detail'];
+      if (detail != null && '$detail'.isNotEmpty) {
+        b.write('<br><span class="note">${_e(detail)}</span>');
+      }
+      b.write('</div>');
+    }
+    if (list.length > 6) {
+      b.write('<div class="note">${list.length - 6} more</div>');
+    }
+    return b.toString();
+  }
+
+  static Map<String, dynamic> _severityCounts(
+    Map<String, dynamic> summary,
+    Map<String, dynamic> security,
+    List<dynamic> findings,
+  ) {
+    final fromSummary = _map(summary['counts']);
+    if (fromSummary.isNotEmpty) return fromSummary;
+    final fromSecurity = _map(security['severityCounts']);
+    if (fromSecurity.isNotEmpty) return fromSecurity;
+    final counted = <String, int>{};
+    for (final raw in findings) {
+      final severity = _string(_map(raw)['severity']) ?? 'unknown';
+      counted[severity] = (counted[severity] ?? 0) + 1;
+    }
+    return counted;
+  }
+
+  static int _countOf(Map<String, dynamic> counts, List<String> keys) {
+    var sum = 0;
+    for (final key in keys) {
+      final value = counts[key];
+      if (value is num) sum += value.toInt();
+    }
+    return sum;
+  }
+
+  static int _gapCount(Map<String, dynamic> coverage) {
+    const gapStatuses = {'partial', 'notCovered', 'notScanned', 'failed'};
+    var count = 0;
+    for (final raw in _list(coverage['entries'])) {
+      final status = _string(_map(raw)['status']);
+      if (status != null && gapStatuses.contains(status)) count++;
+    }
+    return count;
+  }
+
+  /// 人类可读的字节数（与 GUI 同一套格式）。报告里不写科学计数法。
+  static String _fmtBytes(Object? raw) {
+    final n = raw is num ? raw.toInt() : int.tryParse('$raw') ?? 0;
+    if (n <= 0) return '—';
+    if (n >= 1024 * 1024) return '${(n / 1024 / 1024).toStringAsFixed(1)} MB';
+    if (n >= 1024) return '${(n / 1024).toStringAsFixed(1)} KB';
+    return '$n B';
   }
 
   static Map<String, dynamic> _map(Object? value) =>
-      value is Map<String, dynamic> ? value : const {};
+      value is Map ? value.cast<String, dynamic>() : const {};
 
   static List<dynamic> _list(Object? value) => value is List ? value : const [];
 
   static String? _string(Object? value) => value == null ? null : '$value';
 
-  static String _escape(String value) => value
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
+  static String _e(Object? raw) => const HtmlEscape().convert('${raw ?? ''}');
 
+  /// 与 GUI HTML 报告（`lib/utils/html_report.dart`）完全相同的样式表，
+  /// 两个入口导出的页面外观一致。
   static const _css = '''
-:root{color-scheme:light}
-*{box-sizing:border-box}
-body{margin:0;padding:48px 24px;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f6f5f2;color:#1d1c1a}
-header,main,footer{max-width:1080px;margin:0 auto}
-.kicker{font:600 10px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#7a766f}
-h1{font-size:30px;margin:6px 0 4px;letter-spacing:-.02em}
-h2{font-size:16px;margin:36px 0 12px}
-.meta{color:#6b675f;font-size:12px;margin:0 0 8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:24px}
-.card{background:#fff;border:1px solid #e6e2da;border-radius:14px;padding:16px}
-.num{font-size:26px;font-weight:700;letter-spacing:-.03em}
-.label{font-size:11px;color:#6b675f;text-transform:uppercase;letter-spacing:.1em}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e6e2da;border-radius:12px;overflow:hidden}
-th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6b675f;padding:10px 12px;background:#faf9f6;border-bottom:1px solid #e6e2da}
-td{padding:10px 12px;border-bottom:1px solid #f0ece4;vertical-align:top}
-tr.evidence td{border-bottom:1px solid #f0ece4;background:#fbfaf8;font-size:12px;color:#4c4842}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
-.detail{color:#6b675f}
-.empty{color:#6b675f;font-style:italic}
-ul{padding-left:20px}
-li{margin:4px 0}
-footer{margin-top:40px;color:#7a766f;font-size:11px}
+:root{--ink:#16151b;--muted:#5f5c67;--line:#e5e1d8;--paper:#f4f2ee;--card:#fff;--violet:#6a57f2;--red:#b42318;--amber:#9a5b00;--green:#0b7a57}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:40px 28px 64px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:24px}
+h1{font-size:30px;letter-spacing:-.8px;margin:0 0 6px}h2{font-size:17px;margin:30px 0 10px}
+.meta{color:var(--muted);font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.num{font:700 24px/1.1 ui-monospace,monospace}.label{color:var(--muted);font-size:11px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:12px}
+th{background:#faf9f6;color:var(--muted);font-weight:600}tr:last-child td{border-bottom:0}
+code{font:11px/1.5 ui-monospace,monospace;word-break:break-all}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 7px;font:10px/1.6 ui-monospace,monospace}
+.high{color:var(--red);font-weight:700}.review{color:var(--amber);font-weight:700}.info{color:var(--green)}
+.note{color:var(--muted);font-size:12px;margin-top:8px}
+.callout{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;margin:14px 0;font-size:12px}
+.callout strong{display:block;margin-bottom:2px}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:11px}
 ''';
 }

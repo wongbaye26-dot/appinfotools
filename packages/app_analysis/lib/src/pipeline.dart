@@ -503,57 +503,72 @@ class HeadlessAnalyzer {
   }
 
   /// 安全审计结果的 CLI JSON 形状（Android / iOS 共用）。
-  static Map<String, dynamic> _securityJson(SecurityAnalysisResult security) =>
-      {
-        'engineVersion': security.engineVersion,
-        'rulesVersion': security.rulesVersion,
-        'findingCount': security.findings.length,
-        'severityCounts': {
-          for (final entry in security.countBySeverity().entries)
-            entry.key.name: entry.value,
+  static Map<String, dynamic> _securityJson(
+    SecurityAnalysisResult security,
+  ) => {
+    'engineVersion': security.engineVersion,
+    'rulesVersion': security.rulesVersion,
+    'findingCount': security.findings.length,
+    'severityCounts': {
+      for (final entry in security.countBySeverity().entries)
+        entry.key.name: entry.value,
+    },
+    'findings': [
+      for (final finding in security.findings)
+        {
+          'ruleId': finding.ruleId,
+          'severity': finding.severity.name,
+          'confidence': finding.confidence.name,
+          'category': finding.category.name,
+          'finding': finding.finding,
+          // 建议与局限：GUI 报告一直有，CLI 人读报告（Markdown / HTML）
+          // 与消费方此前拿不到。字段都在 GUI 报告的形状里。
+          'recommendation': finding.recommendation,
+          if (finding.limitation != null) 'limitation': finding.limitation,
+          if (finding.messageCode != null) 'messageCode': finding.messageCode,
+          if (finding.recommendationCode != null)
+            'recommendationCode': finding.recommendationCode,
+          if (finding.limitationCode != null)
+            'limitationCode': finding.limitationCode,
+          // 与 GUI 的处置 / 差异共用同一指纹算法；CLI 门禁的基线对比
+          // 依赖它，不含归档路径与行号。
+          'fingerprint': FindingFingerprint.of(
+            ruleId: finding.ruleId,
+            platform: finding.platform.name,
+            location: finding.evidence.isEmpty
+                ? null
+                : finding.evidence.first.locationCode ??
+                      finding.evidence.first.location,
+            value: finding.evidence.isEmpty
+                ? null
+                : finding.evidence.first.detailCode,
+          ),
+          'evidence': [
+            for (final evidence in finding.evidence)
+              {
+                'source': evidence.source.name,
+                'location': evidence.location,
+                'detail': evidence.detail,
+              },
+          ],
         },
-        'findings': [
-          for (final finding in security.findings)
-            {
-              'ruleId': finding.ruleId,
-              'severity': finding.severity.name,
-              'confidence': finding.confidence.name,
-              'category': finding.category.name,
-              'finding': finding.finding,
-              // 与 GUI 的处置 / 差异共用同一指纹算法；CLI 门禁的基线对比
-              // 依赖它，不含归档路径与行号。
-              'fingerprint': FindingFingerprint.of(
-                ruleId: finding.ruleId,
-                platform: finding.platform.name,
-                location: finding.evidence.isEmpty
-                    ? null
-                    : finding.evidence.first.locationCode ??
-                          finding.evidence.first.location,
-                value: finding.evidence.isEmpty
-                    ? null
-                    : finding.evidence.first.detailCode,
-              ),
-              'evidence': [
-                for (final evidence in finding.evidence)
-                  {
-                    'source': evidence.source.name,
-                    'location': evidence.location,
-                    'detail': evidence.detail,
-                  },
-              ],
-            },
-        ],
-        'coverage': [
-          for (final entry in security.coverage.entries)
-            {
-              'id': entry.id,
-              'status': entry.status.name,
-              'covered': entry.covered,
-              'limit': entry.limit,
-            },
-        ],
-        'limitations': [for (final note in security.limitations) note.code],
-      };
+    ],
+    'coverage': [
+      for (final entry in security.coverage.entries)
+        {
+          'id': entry.id,
+          'status': entry.status.name,
+          'covered': entry.covered,
+          'limit': entry.limit,
+          // 覆盖说明：GUI 报告一直带，CLI 报告此前只有 id/status/covered/limit，
+          // 读者看不到「为什么部分覆盖 / 哪一步没跑」。
+          if (entry.note != null) 'note': entry.note,
+          if (entry.noteCode != null) 'noteCode': entry.noteCode,
+          if (entry.noteArgs.isNotEmpty) 'noteArgs': entry.noteArgs,
+        },
+    ],
+    'limitations': [for (final note in security.limitations) note.code],
+  };
 
   /// 与 `lib/utils/content_digest.dart` 同口径：给 iOS 封印校验用。
   static String? _contentDigest(String algorithm, Uint8List bytes) {
