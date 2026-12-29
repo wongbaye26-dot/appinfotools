@@ -205,6 +205,12 @@ Android 有 `ANDROID-UPLOAD-API`（info 级，独立成项），iOS 的 `network
 代价是：真实样本不能进仓库（体积 + 版权），所以这份基线只能本地跑，
 或者用「样本指纹 + 期望结论」的形式（样本不进仓库，CI 跳过）。
 
+> 2026-12-29 落地：`test/samples/manifest.json` 新增 `expectedFindings`
+> （ruleId + severity + confidence 全量快照），两个公开样本（F-Droid 31 条 /
+> FFUpdater 20 条）已写入；`sample_regression_test.dart` 做多重集完全一致断言，
+> 随 External samples 作业在 CI 运行；更新基线用 `tool/sample_baseline_probe_test.dart`
+> 打印当前结果并逐条 review。私有样本（不进仓库的 IPA 等）可通过外部清单提供同一字段。
+
 ### 7. 规则之间的「同一件事」没有被归并
 
 一个真实包上，`SPECIAL-ACCESS`、`RULE-A`、`CRYPTO-THEFT-RISK` 可能同时命中，
@@ -263,7 +269,10 @@ Android 有 `ANDROID-UPLOAD-API`（info 级，独立成项），iOS 的 `network
   Markdown 安全章节开头输出同一段引用块，HTML 统计区下方以 `.callout` 呈现；
   三处共用 `AnalysisReport.hardeningBanner`（只看 `ANDROID-PACKER`，不看
   `hardeningHints` 这类弱线索，避免给未加固的现代应用制造假警告）。
-- 仍未做：第 3 节的 Android 侧对称维度（iOS 有 `privacyManifest`）、
-  第 6 节真实样本期望清单回归。
+- 第 6 节「语料回归」：已落地**发现项全量基线**（`expectedFindings`，ruleId +
+  severity + confidence 多重集），公开样本基线入库、CI 强制比对，本地探针用于
+  显式更新。
+- 仍未做：第 3 节的 Android 侧对称维度（iOS 有 `privacyManifest`；Android
+  没有等价的「数据安全表单」自述，属平台差异，不强行补）。
 - iOS 调用关系补齐 N 跳路径查询（`IosCallGraph.findPaths`，与 Android
   `DexCallGraph.findPaths` 同口径，面板函数详情支持 2 / 3 / 4 跳）。

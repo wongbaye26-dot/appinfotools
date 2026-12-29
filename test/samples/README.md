@@ -59,7 +59,14 @@ reason lists every probed location.
       "sha256": "64 hex characters",
       "expectedFindingRules": ["ANDROID-PERM-COMBINATION"],
       "expectedEvidenceSources": ["manifest"],
-      "expectedCoverageIds": ["android.manifest", "android.dex.strings"]
+      "expectedCoverageIds": ["android.manifest", "android.dex.strings"],
+      "expectedFindings": [
+        {
+          "ruleId": "ANDROID-PERM-COMBINATION",
+          "severity": "p2",
+          "confidence": "suspected"
+        }
+      ]
     }
   ]
 }
@@ -68,9 +75,29 @@ reason lists every probed location.
 - `file` must be a bare file name, not a path.
 - `kind` is `android` or `ios`.
 - `sha256` is required and checked before parsing.
-- The three expectation arrays are optional. Empty arrays still verify SHA,
+- The expectation arrays are optional. Empty arrays still verify SHA,
   parse and report generation; non-empty arrays additionally assert that the
   sample still produces the expected rule/evidence/coverage IDs.
+- `expectedFindings` is a **full baseline** of the findings the engine emits:
+  `ruleId` + `severity` + `confidence` must match the actual output exactly as
+  a multiset (no missing, no extra, no severity / confidence drift). It is
+  optional; when omitted only the subset assertions above apply.
+
+## Updating the findings baseline
+
+When a rule change intentionally moves a real sample's conclusions, update
+`expectedFindings` explicitly instead of loosening the assertion:
+
+```bash
+APPINFOTOOL_SAMPLE_MANIFEST=test/samples/manifest.json \
+APPINFOTOOL_SAMPLES=/path/to/samples \
+flutter test tool/sample_baseline_probe_test.dart --reporter expanded
+```
+
+The probe prints the current `ruleId` / `severity` / `confidence` list per
+sample. Review every added / removed / re-rated entry, then paste it into the
+manifest and commit the manifest together with the rule change. The probe is a
+local tool and is not part of the CI gate.
 
 The test skips when `APPINFOTOOL_SAMPLE_MANIFEST` is absent. A release gate
 should provide both the manifest and `APPINFOTOOL_REQUIRE_SAMPLES=1` (the latter

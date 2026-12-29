@@ -2,7 +2,9 @@
   "_comment": [
     "公开可再分发的真实样本清单。样本本身不进仓库：CI 按 url 字段下载并校验 sha256。",
     "两个样本都是自由软件（GPL/ MIT），来自 F-Droid 的版本化仓库地址，版本固定、内容不变。",
-    "expected* 只写稳定的结构断言，不钉数字 —— 数字随规则版本变化。"
+    "expected* 只写稳定的结构断言，不钉数字 —— 数字随规则版本变化。",
+    "expectedFindings 是「发现项全量基线」：ruleId + severity + confidence 必须与引擎产出完全一致（多重集）。",
+    "规则改动让真实样本结论漂移时，必须用 tool/sample_baseline_probe_test.dart 打印新基线并逐条 review 后更新本清单。"
   ],
   "samples": [
     {
@@ -12,9 +14,176 @@
       "url": "https://f-droid.org/repo/org.fdroid.fdroid_1021051.apk",
       "license": "GPL-3.0-or-later",
       "note": "F-Droid 客户端 1.21.1：纯 Java/多 DEX、含 networkSecurityConfig 与大量第三方组件名。",
-      "expectedFindingRules": ["ANDROID-PERMISSION-INTERNET", "ANDROID-NETWORK-ENDPOINTS"],
-      "expectedEvidenceSources": ["manifest", "dexString"],
-      "expectedCoverageIds": ["android.manifest", "android.dex.structure", "android.signature"]
+      "expectedFindingRules": [
+        "ANDROID-PERMISSION-INTERNET",
+        "ANDROID-NETWORK-ENDPOINTS"
+      ],
+      "expectedEvidenceSources": [
+        "manifest",
+        "dexString"
+      ],
+      "expectedCoverageIds": [
+        "android.manifest",
+        "android.dex.structure",
+        "android.signature"
+      ],
+      "expectedFindings": [
+        {
+          "ruleId": "ANDROID-ALLOW-BACKUP",
+          "severity": "p3",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-CRYPTO-THEFT-RISK",
+          "severity": "p3",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "ANDROID-DEEPLINK",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-EXPORTED-COMPONENT",
+          "severity": "p3",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-MALWARE-INDICATORS",
+          "severity": "p2",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "ANDROID-NETWORK-CLIENT",
+          "severity": "info",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "ANDROID-NETWORK-ENDPOINTS",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-OCR-CAPABILITY",
+          "severity": "info",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-ACCESS_NETWORK_STATE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-ACCESS_WIFI_STATE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-CAMERA",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-CHANGE_WIFI_STATE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-EXPIRED",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-FOREGROUND_SERVICE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-INTERNET",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-MANAGE_EXTERNAL_STORAGE",
+          "severity": "p2",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-POST_NOTIFICATIONS",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-QUERY_ALL_PACKAGES",
+          "severity": "p3",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-READ_EXTERNAL_STORAGE",
+          "severity": "p2",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-RECEIVE_BOOT_COMPLETED",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-REQUEST_INSTALL_PACKAGES",
+          "severity": "p2",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-SDK23-CONDITIONAL",
+          "severity": "unknown",
+          "confidence": "unknown"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-UNCATEGORIZED",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-WAKE_LOCK",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-RULE-A",
+          "severity": "p2",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "ANDROID-RULE-B",
+          "severity": "p2",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "ANDROID-RULE-C",
+          "severity": "p2",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "ANDROID-RULE-D-ESCALATED",
+          "severity": "p1",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-RULE-E",
+          "severity": "p1",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "ANDROID-RULE-G",
+          "severity": "p2",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "ANDROID-UPLOAD-API",
+          "severity": "info",
+          "confidence": "independentCapability"
+        }
+      ]
     },
     {
       "file": "ffupdater.apk",
@@ -23,9 +192,121 @@
       "url": "https://f-droid.org/repo/de.marmaro.krt.ffupdater_179.apk",
       "license": "MIT",
       "note": "FFUpdater 81.0.0：Flutter 应用（libflutter.so + libapp.so），覆盖原生符号与原生库覆盖维度。",
-      "expectedFindingRules": ["ANDROID-NATIVE-SYMBOLS", "ANDROID-PERMISSION-INTERNET"],
-      "expectedEvidenceSources": ["manifest", "nativeSymbol"],
-      "expectedCoverageIds": ["android.nativeLibraries", "android.nativeSymbols", "android.manifest"]
+      "expectedFindingRules": [
+        "ANDROID-NATIVE-SYMBOLS",
+        "ANDROID-PERMISSION-INTERNET"
+      ],
+      "expectedEvidenceSources": [
+        "manifest",
+        "nativeSymbol"
+      ],
+      "expectedCoverageIds": [
+        "android.nativeLibraries",
+        "android.nativeSymbols",
+        "android.manifest"
+      ],
+      "expectedFindings": [
+        {
+          "ruleId": "ANDROID-ALLOW-BACKUP",
+          "severity": "p3",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-EXPORTED-COMPONENT",
+          "severity": "p3",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-NATIVE-SYMBOLS",
+          "severity": "info",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "ANDROID-NETWORK-CLIENT",
+          "severity": "info",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "ANDROID-NETWORK-ENDPOINTS",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-ACCESS_NETWORK_STATE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-ACCESS_WIFI_STATE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-FOREGROUND_SERVICE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-FOREGROUND_SERVICE_DATA_SYNC",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-INERT",
+          "severity": "p3",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-INTERNET",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-POST_NOTIFICATIONS",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-READ_EXTERNAL_STORAGE",
+          "severity": "p2",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-RECEIVE_BOOT_COMPLETED",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-REQUEST_INSTALL_PACKAGES",
+          "severity": "p2",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-UNCATEGORIZED",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-PERMISSION-WAKE_LOCK",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-RULE-F",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "ANDROID-SCREEN-CAPTURE",
+          "severity": "p3",
+          "confidence": "independentCapability"
+        }
+      ]
     }
   ]
 }

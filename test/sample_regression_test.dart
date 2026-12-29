@@ -83,6 +83,22 @@ void main() {
         for (final id in sample.expectedCoverageIds) {
           expect(coverageIds, contains(id), reason: sample.file);
         }
+
+        // 全量发现项基线（`expectedFindings`）：引擎结论必须与清单完全一致
+        // —— 不多不少，等级与置信度也不能变。任何规则改动导致真实样本的
+        // 结论漂移，都要显式更新清单（用 tool/sample_baseline_probe_test.dart
+        // 打印新基线并逐条 review），不能悄悄改掉。
+        if (sample.expectedFindings.isNotEmpty) {
+          final actual = findings.map(
+            (f) => '${f['ruleId']}|${f['severity']}|${f['confidence']}',
+          );
+          final diff = compareFindings(sample.expectedFindings, actual);
+          expect(
+            diff.isEmpty,
+            isTrue,
+            reason: '${sample.file} 的发现项结论与基线不一致：\n${diff.describe()}',
+          );
+        }
       }
     });
   });

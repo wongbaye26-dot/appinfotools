@@ -6,7 +6,14 @@
       "sha256": "REPLACE_WITH_SHA256_64_HEX",
       "expectedFindingRules": ["ANDROID-PERM-COMBINATION"],
       "expectedEvidenceSources": ["manifest"],
-      "expectedCoverageIds": ["android.manifest", "android.dex.strings"]
+      "expectedCoverageIds": ["android.manifest", "android.dex.strings"],
+      "expectedFindings": [
+        {
+          "ruleId": "ANDROID-PERM-COMBINATION",
+          "severity": "p2",
+          "confidence": "suspected"
+        }
+      ]
     }
   ]
 }

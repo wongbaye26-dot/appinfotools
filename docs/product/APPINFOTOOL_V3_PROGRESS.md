@@ -139,7 +139,7 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,300 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,309 条 + 9 子包 1,014 条）；三平台实机回归见 9.3 / 9.4 |
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
@@ -205,13 +205,13 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-29，跨主题能力聚合后）
+## 最新全量门禁（2026-12-29，真实样本期望结论基线后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
-dart format --output=none --set-exit-if-changed  # 737 files, 0 changed
-flutter test                                     # 2300 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3314 / 28）
+dart format --output=none --set-exit-if-changed  # 739 files, 0 changed
+flutter test                                     # 2309 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1014 passed / 3 skipped（合计 3323 / 28）
 i18n 六语言                                       # 各 2377 键
 ```
 
@@ -259,3 +259,4 @@ i18n 六语言                                       # 各 2377 键
 | 2026-12-25 | 发布 `3.1.0-rc.21`（CHANGELOG 归档 + 版本号/README 同步） | `b324f3f` |
 | 2026-12-25 | 文档：记录 3.1.0-rc.21 发布与标签信息；标签 run #444 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage）；同提交的 main 运行 #443 因 macOS runner 容量被取消（Quality / External samples / build-linux / build-windows 均 success） | `a88e7c5` |
 | 2026-12-29 | 跨主题能力聚合：新增 `lib/utils/capability_aggregation.dart`（`aggregateCapabilities` + `capabilityLabel`），规则命中按能力归并（组合规则按 `sources` 精确归并、权限规则按短名、`isMeta` 排除、少于两项能力不渲染）；Markdown 在能力视图后输出表格、HTML 在能力概览后输出同一份（`renderJson` 渲染副本挂 `capabilityAggregate`，JSON 契约不变）、安全页总览卡新增能力 chip；六语言 `security` +21 键（4 个键 + `capabilities` 17 项）；新增 `capability_aggregation_test.dart` 7 条、`security_capability_chips_test.dart` 2 条 | `84cfa5e` |
+| 2026-12-29 | 真实样本期望结论基线：`test/samples/manifest.json` 新增 `expectedFindings`（ruleId + severity + confidence 全量快照，F-Droid 31 条 / FFUpdater 20 条）；`sample_manifest.dart` 新增 `ExpectedFinding` / `compareFindings` / `fromFile`；`sample_regression_test.dart` 断言真实样本发现项与基线多重集完全一致；新增本地探针 `tool/sample_baseline_probe_test.dart`；新增 `test/sample_manifest_test.dart` 9 条 | 待回填 |
