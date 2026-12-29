@@ -134,7 +134,7 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
             'seal': null,
             'baseline': null,
           },
-    'libraries': libraries,
+    'libraries': _alignedLibraries(libraries),
     'sbom': {
       'componentCount': sbomComponents.length,
       'components': sbomComponents,
@@ -179,4 +179,46 @@ List<Map<String, dynamic>>? secretsOf(Object? raw) {
           if (item['context'] != null) 'context': item['context'],
         },
   ];
+}
+
+/// 把 CLI 的 `libraries` 映射成 GUI 报告形状。
+///
+/// CLI 原始形状：`{dataVersion, identifiedSdks, native, components, dex, ...}`，
+/// 组条目是 `{label, iconId, ruleId, count, hits}`；GUI 契约要求
+/// `identifiedSdkCount`（不是 `identifiedSdks`），组条目只认 `label` / `ruleId` /
+/// `iconId` / `hits`（`hits` 必填，`count` 是 CLI 额外字段）。此前直接透传，
+/// 带规则的 CLI 报告在 v16 校验里会缺 `identifiedSdkCount` 与 `hits`。
+Map<String, dynamic>? _alignedLibraries(Object? raw) {
+  if (raw is! Map) return null;
+  final libraries = raw.cast<String, dynamic>();
+  Map<String, dynamic> group(Object? value) {
+    final g = value is Map
+        ? value.cast<String, dynamic>()
+        : const <String, dynamic>{};
+    return {
+      'label': g['label'],
+      'iconId': g['iconId'],
+      'ruleId': g['ruleId'],
+      'hits': g['hits'] is List ? g['hits'] : const [],
+    };
+  }
+
+  final out = <String, dynamic>{
+    'dataVersion': libraries['dataVersion'] is int
+        ? libraries['dataVersion']
+        : 0,
+    'identifiedSdkCount':
+        (libraries['identifiedSdks'] ?? libraries['identifiedSdkCount']) is int
+        ? (libraries['identifiedSdks'] ?? libraries['identifiedSdkCount'])
+        : 0,
+  };
+  if (libraries['kotlin'] is bool) out['kotlin'] = libraries['kotlin'];
+  if (libraries['compose'] is bool) out['compose'] = libraries['compose'];
+  for (final section in const ['native', 'components', 'dex']) {
+    final value = libraries[section];
+    if (value is List) {
+      out[section] = [for (final item in value) group(item)];
+    }
+  }
+  return out;
 }

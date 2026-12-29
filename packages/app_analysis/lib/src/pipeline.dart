@@ -635,7 +635,20 @@ class HeadlessAnalyzer {
         'label': group.label,
         'iconId': group.iconId,
         'ruleId': group.rule.id,
+        // `count` 是 CLI 既有字段（HTML / Markdown 的 Hits 列）；`hits` 与 GUI
+        // 报告同形状，对齐报告只保留 `hits`（v16 契约的 libraryGroup 必填）。
         'count': group.count,
+        'hits': [
+          for (final hit in group.hits)
+            {
+              'name': hit.name,
+              'source': hit.source.name,
+              'abis': hit.abis,
+              'sizeBytes': hit.size,
+              if (hit.componentType != null)
+                'componentType': hit.componentType!.name,
+            },
+        ],
       },
   ];
 

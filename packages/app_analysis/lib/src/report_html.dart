@@ -511,10 +511,14 @@ abstract final class ReportHtml {
         for (final (group, items) in libraryGroups) {
           for (final raw in items) {
             final item = _map(raw);
+            final hits = item['hits'];
+            final hitsText = hits is List
+                ? '${hits.length}'
+                : (_string(item['count']) ?? '—');
             body.writeln(
               '<tr><td>${_e(group)}</td>'
               '<td>${_e(_string(item['label']) ?? '—')}</td>'
-              '<td>${_e(_string(item['count']) ?? '—')}</td>'
+              '<td>${_e(hitsText)}</td>'
               '<td class="mono">${_e(_string(item['ruleId']) ?? '—')}</td></tr>',
             );
           }

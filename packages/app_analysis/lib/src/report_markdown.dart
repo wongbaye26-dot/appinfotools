@@ -199,8 +199,12 @@ class ReportMarkdown {
         ..writeln('| --- | --- | --- |');
       for (final item in groups) {
         final group = _map(item);
+        final hits = group['hits'];
+        final hitCount = hits is List
+            ? '${hits.length}'
+            : '${group['count'] ?? 0}';
         buffer.writeln(
-          '| ${_cell(group['label'])} | ${group['count'] ?? 0} '
+          '| ${_cell(group['label'])} | $hitCount '
           '| ${_code(group['ruleId'])} |',
         );
       }

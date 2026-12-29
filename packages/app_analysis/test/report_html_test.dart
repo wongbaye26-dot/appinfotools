@@ -85,7 +85,26 @@ Map<String, dynamic> _cliReport() => {
     'dataVersion': 50,
     'identifiedSdks': 1,
     'components': [
-      {'label': 'ACRA', 'count': 4},
+      {
+        'label': 'ACRA',
+        'iconId': null,
+        'ruleId': 1549,
+        'count': 2,
+        'hits': [
+          {
+            'name': 'org.acra.ACRA',
+            'source': 'exact',
+            'abis': <String>[],
+            'sizeBytes': 0,
+          },
+          {
+            'name': 'org.acra.annotation',
+            'source': 'exact',
+            'abis': <String>[],
+            'sizeBytes': 0,
+          },
+        ],
+      },
     ],
   },
   // 真实 CLI 形状：secrets 是扫描摘要对象（命中在 matches 里），
@@ -533,7 +552,8 @@ void main() {
       expect(html, contains('Permissions (2)'));
       expect(html, contains('android.permission.INTERNET'));
       expect(html, contains('Components (1)'));
-      expect(html, contains('ACRA'));
+      expect(html, contains('<td>ACRA</td><td>2</td>'));
+      expect(html, contains('<td class="mono">1549</td>'));
       expect(html, contains('Vulnerabilities (1)'));
       expect(html, contains('OSV-2024-1'));
       expect(html, contains('lodash@4.17.20'));

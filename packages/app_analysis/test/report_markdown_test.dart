@@ -58,7 +58,15 @@ Map<String, dynamic> _report() => {
     'dataVersion': 50,
     'identifiedSdks': 1,
     'components': [
-      {'label': 'ACRA', 'count': 4, 'ruleId': 1549},
+      {
+        'label': 'ACRA',
+        'count': 2,
+        'ruleId': 1549,
+        'hits': [
+          {'name': 'org.acra.ACRA', 'source': 'exact'},
+          {'name': 'org.acra.annotation', 'source': 'exact'},
+        ],
+      },
     ],
   },
   'limitations': [
@@ -107,6 +115,7 @@ void main() {
     expect(markdown, contains('## Findings (2)'));
     expect(markdown, contains('## Coverage'));
     expect(markdown, contains('## Libraries (1 identified)'));
+    expect(markdown, contains('| ACRA | 2 | `1549` |'));
     expect(markdown, contains('## Limitations'));
     expect(markdown, contains('aab.noSigningBlock'));
   });

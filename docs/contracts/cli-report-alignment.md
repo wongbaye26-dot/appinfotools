@@ -20,7 +20,7 @@
 | `coverage.hasGaps` | `security.coverage[].status` | 与 `AnalysisCoverage.hasActualGaps` 同判据：`partial/notCovered/notScanned/failed` 为缺口 |
 | `coverage.entries` | `security.coverage` | 另带 `note` / `noteCode` / `noteArgs`（覆盖说明，GUI 报告形状已有） |
 | `security.findingCount/severityCounts` | 同名 | |
-| `libraries` | 同名 | 规则命中结果 |
+| `libraries` | 同名 | 规则命中结果。CLI 原始用 `identifiedSdks`、组条目 `{label, iconId, ruleId, count, hits}`；对齐报告映射为 GUI 形状：`identifiedSdkCount`，组条目只留 `label / iconId / ruleId / hits`（`hits` 必填，`count` 是 CLI 额外字段） |
 | `secrets` | `secrets.matches` | CLI 的 `secrets` 是扫描摘要对象（`scanner` / `scannedEntries` / `matches`），对齐报告只取 `matches` 并转成 v16 要求的条目数组（`id` → `fingerprint`）；未扫时键不出现 |
 | `vulnerabilities` | `vulnerabilities` | 两端同为 `{database, componentCount, hits}`；命中在 `hits` 里，HTML / Markdown 按 `hits` 渲染（兼容直接给数组） |
 | `limitations` | `limitations` + `security.limitations` | 两处合并 |
