@@ -868,6 +868,12 @@
     "column_field": "Field",
     "column_note": "Note",
     "column_severity": "Severity",
+
+    "diagnostic_severity_info": "Info",
+
+    "diagnostic_severity_warning": "Warning",
+
+    "diagnostic_severity_error": "Error",
     "column_source": "Source",
     "column_status": "Status",
     "column_value": "Value",

@@ -868,6 +868,12 @@
     "column_field": "欄位",
     "column_note": "說明",
     "column_severity": "等級",
+
+    "diagnostic_severity_info": "資訊",
+
+    "diagnostic_severity_warning": "警告",
+
+    "diagnostic_severity_error": "錯誤",
     "column_source": "來源",
     "column_status": "狀態",
     "column_value": "值",

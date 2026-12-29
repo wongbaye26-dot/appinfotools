@@ -3170,7 +3170,8 @@ class AnalysisReport {
           '${t.report.column_note} |')
       ..writeln('| --- | --- | --- |');
     for (final diagnostic in result.diagnostics) {
-      sb.writeln('| ${diagnostic.severity.name} | ${_escape(diagnostic.code)} '
+      sb.writeln('| ${AnalysisDiagnosticText.severity(diagnostic.severity, t)} '
+          '| ${_escape(diagnostic.code)} '
           '| ${_escape(AnalysisDiagnosticText.text(diagnostic, t))} |');
     }
     sb.writeln();

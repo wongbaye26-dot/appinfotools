@@ -391,21 +391,31 @@ void main() {
       expect(report, contains(t.report.no_diagnostics));
     });
 
-    test('诊断以表格列出，含级别与稳定标识', () {
-      final report = AnalysisReport.render(
-        _android(diagnostics: const [
-          AnalysisDiagnostic.warning(
-            'ios.signature.no_code_signature_dir',
-            'no _CodeSignature directory',
-          ),
-        ]),
-        t,
-        generatedAt: _at,
-      );
+    test('诊断以表格列出，级别走本地化文案，稳定标识保留', () {
+      final result = _android(diagnostics: const [
+        AnalysisDiagnostic.warning(
+          'ios.signature.no_code_signature_dir',
+          'no _CodeSignature directory',
+        ),
+        AnalysisDiagnostic.error(
+          'android.manifest.unparsed',
+          'manifest could not be parsed',
+        ),
+      ]);
+      final report = AnalysisReport.render(result, t, generatedAt: _at);
 
-      expect(report, contains('warning'));
+      expect(report, contains('| ${t.report.diagnostic_severity_warning} |'));
+      expect(report, contains('| ${t.report.diagnostic_severity_error} |'));
+      expect(report, isNot(contains('| warning |')));
+      expect(report, isNot(contains('| error |')));
       expect(report, contains('ios.signature.no_code_signature_dir'));
       expect(report, contains('no _CodeSignature directory'));
+      expect(report, contains('android.manifest.unparsed'));
+
+      // JSON 契约保留枚举名给程序读。
+      final json = AnalysisReport.renderJson(result, generatedAt: _at, t: t);
+      expect(json, contains('"severity": "warning"'));
+      expect(json, contains('"severity": "error"'));
     });
   });
 

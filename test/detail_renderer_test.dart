@@ -179,7 +179,8 @@ void main() {
 
       final text = DetailRenderer.analysisNotes(result, t);
 
-      expect(text, contains('warning'));
+      expect(text, contains('[${t.report.diagnostic_severity_warning}]'));
+      expect(text, isNot(contains('[warning]')));
       expect(text, contains('arsc.partial'));
       expect(text, contains('resource table truncated'));
     });

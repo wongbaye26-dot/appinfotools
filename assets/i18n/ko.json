@@ -1362,6 +1362,12 @@
     "column_field": "항목",
     "column_note": "비고",
     "column_severity": "심각도",
+
+    "diagnostic_severity_info": "정보",
+
+    "diagnostic_severity_warning": "경고",
+
+    "diagnostic_severity_error": "오류",
     "column_source": "출처",
     "column_status": "상태",
     "column_value": "값",

@@ -1362,6 +1362,12 @@
     "column_field": "項目",
     "column_note": "注記",
     "column_severity": "重大度",
+
+    "diagnostic_severity_info": "情報",
+
+    "diagnostic_severity_warning": "警告",
+
+    "diagnostic_severity_error": "エラー",
     "column_source": "ソース",
     "column_status": "状態",
     "column_value": "値",

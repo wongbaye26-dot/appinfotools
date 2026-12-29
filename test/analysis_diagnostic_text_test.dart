@@ -86,14 +86,45 @@ void main() {
       );
     });
 
-    test('line 保留机器 id 与严重度 —— 它是排查入口', () async {
+    test('line 保留机器 id；严重度走本地化文案', () async {
       await _use('zh-CN');
       final line = AnalysisDiagnosticText.line(
         _diag('ios.info_plist.missing', args: {'path': 'P'}),
         t,
       );
-      expect(line, startsWith('[warning] ios.info_plist.missing: '));
+      expect(line, startsWith('[警告] ios.info_plist.missing: '));
       expect(line, contains('P 里没有 Info.plist'));
+
+      await _use('en');
+      final enLine = AnalysisDiagnosticText.line(
+        _diag('ios.info_plist.missing', args: {'path': 'P'}),
+        t,
+      );
+      expect(enLine, startsWith('[Warning] ios.info_plist.missing: '));
+      await _use('en');
+    });
+
+    test('严重度标签：info / warning / error 六语言都有文案', () async {
+      await _use('zh-CN');
+      expect(AnalysisDiagnosticText.severity(DiagnosticSeverity.info, t), '信息');
+      expect(
+          AnalysisDiagnosticText.severity(DiagnosticSeverity.warning, t), '警告');
+      expect(
+          AnalysisDiagnosticText.severity(DiagnosticSeverity.error, t), '错误');
+      await _use('en');
+      expect(
+          AnalysisDiagnosticText.severity(DiagnosticSeverity.info, t), 'Info');
+      expect(AnalysisDiagnosticText.severity(DiagnosticSeverity.warning, t),
+          'Warning');
+      expect(AnalysisDiagnosticText.severity(DiagnosticSeverity.error, t),
+          'Error');
+      await _use('ja');
+      expect(
+          AnalysisDiagnosticText.severity(DiagnosticSeverity.error, t), 'エラー');
+      await _use('ko');
+      expect(
+          AnalysisDiagnosticText.severity(DiagnosticSeverity.warning, t), '경고');
+      await _use('en');
     });
 
     test('每个已迁移的 code 在四个语言包里都能渲染且没有残留占位符', () async {

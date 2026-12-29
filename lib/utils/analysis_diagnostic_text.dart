@@ -36,13 +36,26 @@ class AnalysisDiagnosticText {
   static String text(AnalysisDiagnostic d, Translations t) =>
       message(d, t) ?? d.message;
 
-  /// 详情页与 Markdown 共用的那一行：`[severity] code: 正文`。
+  /// 严重度的本地化标签（`info` / `warning` / `error`）。
+  ///
+  /// 此前 Markdown 表格与复制文本直接印 `severity.name`，中文报告里是
+  /// `warning` / `error` 这样的机器名。JSON 出口（`AnalysisReport.renderJson`）
+  /// 仍保留枚举名，程序按枚举名读。
+  static String severity(DiagnosticSeverity severity, Translations t) =>
+      switch (severity) {
+        DiagnosticSeverity.info => t.report.diagnostic_severity_info,
+        DiagnosticSeverity.warning => t.report.diagnostic_severity_warning,
+        DiagnosticSeverity.error => t.report.diagnostic_severity_error,
+      };
+
+  /// 详情页与 Markdown 共用的那一行：`[严重度] code: 正文`。
   ///
   /// **机器 id 仍然显示**：解析诊断的读者常常要拿它去检索、报缺陷，
   /// 藏着反而更难查。这与覆盖维度「UI 必须显示本地化名字」不同 ——
-  /// 那里 id 是实现细节，这里 id 是排查入口。
+  /// 那里 id 是实现细节，这里 id 是排查入口。严重度是给人读的标签，
+  /// 走本地化文案（`[警告]` / `[Warning]`）。
   static String line(AnalysisDiagnostic d, Translations t) =>
-      '[${d.severity.name}] ${d.code}: ${text(d, t)}';
+      '[${severity(d.severity, t)}] ${d.code}: ${text(d, t)}';
 
   static String? _byKey(
     String key,
