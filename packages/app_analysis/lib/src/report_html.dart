@@ -523,8 +523,13 @@ abstract final class ReportHtml {
       }, tocLabel: 'Components');
     }
 
-    // 离线漏洞匹配：只有传了 --vuln 才会出现。
-    final vulnerabilities = _list(report['vulnerabilities']);
+    // 离线漏洞匹配：只有传了 --vuln 才会出现。CLI 原始形状是
+    // `{database, componentCount, hits: [...]}`（GUI 报告同形状），命中在
+    // `hits` 里；兼容直接给条目数组的旧输入。
+    final rawVulnerabilities = report['vulnerabilities'];
+    final vulnerabilities = rawVulnerabilities is Map
+        ? _list(_map(rawVulnerabilities)['hits'])
+        : _list(rawVulnerabilities);
     if (vulnerabilities.isNotEmpty) {
       section(
         'vulnerabilities',
@@ -556,7 +561,12 @@ abstract final class ReportHtml {
       );
     }
 
-    final secrets = _list(report['secrets']);
+    // 敏感信息：CLI 原始形状是 `{scanner, scannedEntries, matches: [...]}`，
+    // 对齐报告已规整成条目数组（`buildGuiAlignedReport`）；这里两种都认。
+    final rawSecrets = report['secrets'];
+    final secrets = rawSecrets is Map
+        ? _list(_map(rawSecrets)['matches'])
+        : _list(rawSecrets);
     if (secrets.isNotEmpty) {
       section('secrets', 'Secrets', () {
         body.writeln(

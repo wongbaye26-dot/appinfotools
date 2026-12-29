@@ -141,10 +141,42 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
     },
     'limitations': limitations,
     // secrets 与 findings 一样属于「有才写」：缺失表示没扫，不是空数组。
-    if (cli['secrets'] != null) 'secrets': cli['secrets'],
+    // CLI 的 `secrets` 是 `{scanner, scannedEntries, matches: [...]}`（扫描摘要），
+    // 而 v16 契约里 `secrets` 是**命中条目数组**。不转换的话，带 `--secrets`
+    // 的 CLI 报告过不了 v16 校验，HTML / Markdown 也拿不到命中。
+    if (secretsOf(cli['secrets']) case final secrets?) 'secrets': secrets,
     // CLI 没有产出的分节：显式列出，消费方不必猜「空 = 没有」还是「空 = 没做」。
     // Set 不是 JSON 可编码类型，导出前转成排好序的列表，输出稳定。
     'unavailableSections': cliUnavailableSections.toList()..sort(),
     'producedBy': 'appinfotool-cli',
   };
+}
+
+/// 把 CLI 的 `secrets`（扫描摘要对象，或已是条目数组）规整成 v16 契约的
+/// 命中条目数组；缺失（没扫）时返回 null，不写空数组。
+List<Map<String, dynamic>>? secretsOf(Object? raw) {
+  final List<dynamic> matches;
+  if (raw is Map) {
+    matches = (raw['matches'] as List?) ?? const [];
+  } else if (raw is List) {
+    matches = raw;
+  } else {
+    return null;
+  }
+  return [
+    for (final item in matches)
+      if (item is Map)
+        {
+          // GUI 报告的敏感信息条目用 `fingerprint`；CLI 原始字段叫 `id`。
+          if (item['fingerprint'] ?? item['id'] case final fingerprint?)
+            'fingerprint': fingerprint,
+          if (item['ruleId'] != null) 'ruleId': item['ruleId'],
+          'kind': item['kind'],
+          'confidence': item['confidence'],
+          'redactedValue': item['redactedValue'],
+          if (item['valueSha256'] != null) 'valueSha256': item['valueSha256'],
+          'location': item['location'],
+          if (item['context'] != null) 'context': item['context'],
+        },
+  ];
 }

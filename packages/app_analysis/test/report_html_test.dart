@@ -88,22 +88,40 @@ Map<String, dynamic> _cliReport() => {
       {'label': 'ACRA', 'count': 4},
     ],
   },
-  'secrets': [
-    {
-      'kind': 'githubToken',
-      'confidence': 'high',
-      'redactedValue': 'ghp_…abcd',
-      'location': 'assets/config.json',
-    },
-  ],
-  'vulnerabilities': [
-    {
-      'id': 'OSV-2024-1',
-      'severity': 'high',
-      'coordinate': 'lodash@4.17.20',
-      'summary': 'Prototype pollution <script>x</script>',
-    },
-  ],
+  // 真实 CLI 形状：secrets 是扫描摘要对象（命中在 matches 里），
+  // vulnerabilities 是 {database, componentCount, hits}。
+  'secrets': {
+    'scanner': 'regex',
+    'scannedEntries': 5,
+    'scannedBytes': 1024,
+    'skippedByBudget': 0,
+    'matchCount': 1,
+    'matches': [
+      {
+        'id': 'm1',
+        'ruleId': 'githubToken',
+        'kind': 'githubToken',
+        'confidence': 'high',
+        'redactedValue': 'ghp_…abcd',
+        'valueSha256': 'ff',
+        'location': 'assets/config.json',
+        'context': 'token=***',
+        'extractorId': 'regex',
+      },
+    ],
+  },
+  'vulnerabilities': {
+    'database': {'source': 'osv', 'entries': 10, 'enrichmentEntries': 0},
+    'componentCount': 3,
+    'hits': [
+      {
+        'id': 'OSV-2024-1',
+        'severity': 'high',
+        'coordinate': 'lodash@4.17.20',
+        'summary': 'Prototype pollution <script>x</script>',
+      },
+    ],
+  },
   'limitations': [
     {'code': 'android.dex.noContent', 'text': 'DEX 未读取'},
   ],
@@ -565,6 +583,18 @@ void main() {
       final coverage = aligned['coverage'] as Map;
       final entries = coverage['entries'] as List;
       expect((entries[1] as Map)['note'], 'budget hit');
+      // secrets 规整成 v16 契约的命中条目数组（GUI 形状用 fingerprint）。
+      final secrets = aligned['secrets'] as List;
+      expect(secrets, hasLength(1));
+      final secret = secrets.single as Map;
+      expect(secret['fingerprint'], 'm1');
+      expect(secret['kind'], 'githubToken');
+      expect(secret['location'], 'assets/config.json');
+      expect(secret.containsKey('id'), isFalse);
+      // 漏洞结果保持 {database, componentCount, hits} 形状。
+      final vulns = aligned['vulnerabilities'] as Map;
+      expect(vulns['hits'], hasLength(1));
+      expect((vulns['hits'] as List).single, isA<Map>());
     });
 
     test('目录锚点：只列实际渲染的小节，链接与 details id 对应', () {

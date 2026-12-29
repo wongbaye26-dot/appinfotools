@@ -40,6 +40,8 @@ class ReportMarkdown {
     _findings(buffer, report);
     _coverage(buffer, report);
     _libraries(buffer, report);
+    _vulnerabilities(buffer, report);
+    _secrets(buffer, report);
     _limitations(buffer, report);
     buffer
       ..writeln()
@@ -124,6 +126,32 @@ class ReportMarkdown {
         '| ${_code(finding['ruleId'])} | ${_cell(finding['finding'])} |',
       );
     }
+    // 建议与局限：CLI JSON 里已有（与 GUI 报告同字段），表格放不下多行文本，
+    // 单列小节按规则列出。没有就不写这一节。
+    final details = StringBuffer();
+    for (final item in findings) {
+      final finding = _map(item);
+      final recommendation = finding['recommendation'];
+      final limitation = finding['limitation'];
+      final hasRec =
+          recommendation != null && '$recommendation'.trim().isNotEmpty;
+      final hasLim = limitation != null && '$limitation'.trim().isNotEmpty;
+      if (!hasRec && !hasLim) continue;
+      details.writeln('- **${_code(finding['ruleId'] ?? '—')}**');
+      if (hasRec) {
+        details.writeln('  - Recommendation: ${_cell(recommendation)}');
+      }
+      if (hasLim) {
+        details.writeln('  - Limitation: ${_cell(limitation)}');
+      }
+    }
+    if (details.isNotEmpty) {
+      buffer
+        ..writeln()
+        ..writeln('### Recommendations and limitations')
+        ..writeln()
+        ..write(details);
+    }
   }
 
   static void _coverage(StringBuffer buffer, Map<String, dynamic> report) {
@@ -133,8 +161,8 @@ class ReportMarkdown {
       ..writeln()
       ..writeln('## Coverage')
       ..writeln()
-      ..writeln('| Dimension | Status | Covered / limit |')
-      ..writeln('| --- | --- | --- |');
+      ..writeln('| Dimension | Status | Covered / limit | Note |')
+      ..writeln('| --- | --- | --- | --- |');
     for (final item in coverage) {
       final entry = _map(item);
       final covered = entry['covered'];
@@ -143,7 +171,8 @@ class ReportMarkdown {
           ? '-'
           : '${covered ?? '-'} / ${limit ?? '-'}';
       buffer.writeln(
-        '| ${_code(entry['id'])} | ${_code(entry['status'])} | $span |',
+        '| ${_code(entry['id'])} | ${_code(entry['status'])} | $span '
+        '| ${_cell(entry['note'] ?? '')} |',
       );
     }
   }
@@ -175,6 +204,61 @@ class ReportMarkdown {
           '| ${_code(group['ruleId'])} |',
         );
       }
+    }
+  }
+
+  /// 离线漏洞匹配（`--vuln` 才出现）：CLI 原始形状是
+  /// `{database, componentCount, hits: [...]}`；命中在 `hits` 里，兼容数组。
+  static void _vulnerabilities(
+    StringBuffer buffer,
+    Map<String, dynamic> report,
+  ) {
+    final raw = report['vulnerabilities'];
+    final hits = raw is Map ? _list(_map(raw)['hits']) : _list(raw);
+    if (hits.isEmpty) return;
+    buffer
+      ..writeln()
+      ..writeln('## Vulnerabilities (${hits.length})')
+      ..writeln()
+      ..writeln('| Severity | ID | CVSS | Component | Summary |')
+      ..writeln('| --- | --- | --- | --- | --- |');
+    for (final item in hits) {
+      final hit = _map(item);
+      final score = hit['cvssScore'];
+      final vector = hit['cvssVector'];
+      final cvss = [
+        if (score is num) score.toStringAsFixed(1),
+        if (vector is String && vector.isNotEmpty) vector,
+      ].join(' · ');
+      buffer.writeln(
+        '| ${_cell(hit['severity'] ?? '—')} | ${_code(hit['id'] ?? '—')} '
+        '| ${_cell(cvss.isEmpty ? '—' : cvss)} '
+        '| ${_code(hit['coordinate'] ?? '—')} '
+        '| ${_cell(hit['summary'] ?? '—')} |',
+      );
+    }
+  }
+
+  /// 敏感信息（`--secrets` 才出现）：CLI 原始形状是
+  /// `{scanner, scannedEntries, matches: [...]}`；对齐报告已转成条目数组。
+  static void _secrets(StringBuffer buffer, Map<String, dynamic> report) {
+    final raw = report['secrets'];
+    final matches = raw is Map ? _list(_map(raw)['matches']) : _list(raw);
+    if (matches.isEmpty) return;
+    buffer
+      ..writeln()
+      ..writeln('## Secrets (${matches.length})')
+      ..writeln()
+      ..writeln('| Kind | Confidence | Redacted value | Location |')
+      ..writeln('| --- | --- | --- | --- |');
+    for (final item in matches) {
+      final match = _map(item);
+      buffer.writeln(
+        '| ${_cell(match['kind'] ?? '—')} '
+        '| ${_cell(match['confidence'] ?? '—')} '
+        '| ${_code(match['redactedValue'] ?? '—')} '
+        '| ${_code(match['location'] ?? '—')} |',
+      );
     }
   }
 
