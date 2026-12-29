@@ -73,29 +73,24 @@ void main() {
   test('CLI 共享分节的键集是 GUI 形状的子集', () {
     final golden =
         jsonDecode(File(goldenPath).readAsStringSync()) as Map<String, dynamic>;
-    final cli = buildGuiAlignedReport(_cli());
+    _expectCliShapeSubset(buildGuiAlignedReport(_cli()), golden);
+  });
 
-    final shared = cli.keys
-        .where((k) => k != 'unavailableSections')
-        .where(golden.containsKey)
-        .toList();
-
-    for (final section in shared) {
-      final cliKeys = _keyPaths(shapeOf(cli[section]), section);
-      final guiKeys = _keyPaths(shapeOf(golden[section]), section);
-      final allowed = ReportSchema.cliExtraPaths;
-      bool isAllowed(String path) =>
-          allowed.any((extra) => path == extra || path.startsWith('$extra.'));
-      final unknown = cliKeys
-          .difference(guiKeys)
-          .where((p) => !isAllowed(p))
-          .toSet();
-      expect(
-        unknown,
-        isEmpty,
-        reason: 'CLI 在 $section 里多出 GUI 没有的键路径：${unknown.take(8)}',
-      );
-    }
+  test('真实夹具的 CLI 报告：共享分节键路径 ⊆ GUI 形状 ∪ 声明的 CLI 额外路径', () async {
+    // 合成输入只覆盖写出来的字段；真实解析会多出 fingerprint、evidence 明细、
+    // 覆盖说明等键，必须拿真实报告再比一次（此前 findings[].fingerprint 就漏在
+    // cliExtraPaths 之外，合成夹具里没有它）。
+    final outcome = await HeadlessAnalyzer.analyze(
+      '../../test/fixtures/apk/icon-png.apk',
+      rulesPath: '../../assets/libchecker/libchecker_v5.json',
+    );
+    expect(outcome, isNotNull);
+    final golden =
+        jsonDecode(File(goldenPath).readAsStringSync()) as Map<String, dynamic>;
+    final cli = buildGuiAlignedReport(outcome!.json);
+    expect(cli['findings'], isNotEmpty, reason: '夹具应至少有一条发现项');
+    expect(cli['libraries'], isNotNull, reason: '带规则时 libraries 非空');
+    _expectCliShapeSubset(cli, golden);
   });
 
   test('CLI 声明的缺失分节确实不在产出里', () {
@@ -121,4 +116,32 @@ Set<String> _keyPaths(Object? shape, [String prefix = '']) {
     return _keyPaths(shape[1], '$prefix[]');
   }
   return <String>{};
+}
+
+/// CLI 共享分节的键路径必须是 GUI 形状的子集（声明的 CLI 额外路径除外）。
+void _expectCliShapeSubset(
+  Map<String, dynamic> cli,
+  Map<String, dynamic> golden,
+) {
+  final shared = cli.keys
+      .where((k) => k != 'unavailableSections')
+      .where(golden.containsKey)
+      .toList();
+  final allowed = ReportSchema.cliExtraPaths;
+  bool isAllowed(String path) =>
+      allowed.any((extra) => path == extra || path.startsWith('$extra.'));
+
+  for (final section in shared) {
+    final cliKeys = _keyPaths(shapeOf(cli[section]), section);
+    final guiKeys = _keyPaths(shapeOf(golden[section]), section);
+    final unknown = cliKeys
+        .difference(guiKeys)
+        .where((p) => !isAllowed(p))
+        .toSet();
+    expect(
+      unknown,
+      isEmpty,
+      reason: 'CLI 在 $section 里多出 GUI 没有的键路径：${unknown.take(8)}',
+    );
+  }
 }

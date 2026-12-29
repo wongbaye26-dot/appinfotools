@@ -16,7 +16,7 @@
 | `application.version/buildNumber/minSdk/targetSdk` | `package.*` | |
 | `application.compileSdk/debuggable` | `package.*`（仅 AAB） | APK 不产出，键不存在 |
 | `permissions` / `components` | 同名 | |
-| `findings` | `security.findings` | 字段名一致；另带 `recommendation` / `limitation` / `messageCode` / `recommendationCode` / `limitationCode`（与 GUI 报告形状一致，供人读报告呈现建议与局限） |
+| `findings` | `security.findings` | 字段名一致；另带 `recommendation` / `limitation` / `messageCode` / `recommendationCode` / `limitationCode`（与 GUI 报告形状一致，供人读报告呈现建议与局限）与 `fingerprint`（CLI 门禁基线对比用，已在 `ReportSchema.cliExtraPaths` 声明） |
 | `coverage.hasGaps` | `security.coverage[].status` | 与 `AnalysisCoverage.hasActualGaps` 同判据：`partial/notCovered/notScanned/failed` 为缺口 |
 | `coverage.entries` | `security.coverage` | 另带 `note` / `noteCode` / `noteArgs`（覆盖说明，GUI 报告形状已有） |
 | `security.findingCount/severityCounts` | 同名 | |

@@ -73,6 +73,9 @@ abstract final class ReportSchema {
     'security.severityCounts',
     'security.coverage',
     'security.limitations',
+    // CLI 门禁的基线对比依赖它（与 GUI 的处置 / 差异共用同一指纹算法）；
+    // GUI 报告把指纹放在 dispositions 里，不写进 findings。
+    'findings[].fingerprint',
   };
 
   /// CLI 不产出的分节：它没有分析运行记录、字段三态、网络线索这些概念。
