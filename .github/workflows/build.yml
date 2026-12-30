@@ -845,7 +845,12 @@ jobs:
 
   build-macos:
     needs: quality
-    runs-on: macos-latest
+    # 显式用 Intel 镜像（`macos-15-intel`），不用 `macos-latest`：
+    # 2026-12-29/30 多次推送里 `macos-latest`（arm64 池）排队约 15 分钟后被
+    # GitHub 取消（0 步，累计 8 次），而 Intel 池是独立容量、内存也更大
+    # （4 核 / 14 GB）。Flutter release 构建默认产出 universal（x86_64 + arm64），
+    # 在 Intel runner 上同样产出 universal 包，产物名与校验步骤不变。
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
