@@ -55,7 +55,7 @@ app_icon_extractor                       24 passed / 1 skipped
 - 真实加固成对样本 / 真实重签 IPA 未验证。
 - 官方基线库仅 2 条；AI 性能 / 成本基准与 ΔRSS 回归基线未建立。
 - 本地 `dist/` 产物滞后；`v3.1.0-rc.18` 的 CI 标签运行 #413 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.19` 的 CI 标签运行 #417 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.20` 的 CI 标签运行 #429 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.21` 的 CI 标签运行 #444 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage），其后的提交尚未打新 tag。
-- rc.21 之后的 main 推送中，Quality / External samples / build-windows / build-linux 全部成功；`build-macos` 因 GitHub macOS runner 容量不足多次排队约 15 分钟后被取消（0 步，非代码问题，2026-12-29 晚累计 7 次），最近一次成功的 macOS 构建是 rc.21 标签运行 #444，容量恢复后需重跑确认。
+- rc.21 之后的 main 推送中，Quality / External samples / build-windows / build-linux 全部成功；`build-macos` 曾因 `macos-latest`（arm64 池）排队约 15 分钟后被 GitHub 取消（0 步，非代码问题，2026-12-29 晚累计 7 次、12-30 白天 1 次）。2026-12-30 已把 `build-macos` 改用 `macos-15-intel`（Intel 池独立容量、内存更大，Flutter release 仍产出 universal 包），run `52707741703` 五个作业全部 success（`build-macos` 14 步：DMG 校验 + 启动冒烟通过）。
 
 ### 转正式 GO 的最小动作
 
