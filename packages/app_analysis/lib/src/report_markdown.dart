@@ -102,6 +102,10 @@ class ReportMarkdown {
     final security = _map(report['security']);
     final findings = _list(security['findings']);
     final counts = _map(security['severityCounts']);
+    // CLI 原始 JSON 里 `security: null` 表示本次没做安全审计（例如 AAB），
+    // 不能写成「- No findings.」——「没查」与「没有」必须分开。
+    final securityNotRun =
+        report.containsKey('security') && report['security'] == null;
     buffer
       ..writeln()
       ..writeln('## Findings (${findings.length})')
@@ -113,7 +117,11 @@ class ReportMarkdown {
       buffer.writeln();
     }
     if (findings.isEmpty) {
-      buffer.writeln('- No findings.');
+      buffer.writeln(
+        securityNotRun
+            ? '- Security audit was not performed for this package.'
+            : '- No findings.',
+      );
       return;
     }
     buffer

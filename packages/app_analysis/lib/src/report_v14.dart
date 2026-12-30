@@ -68,6 +68,13 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
         {'code': item, 'text': item},
     for (final code in ((security?['limitations'] as List?) ?? const []))
       {'code': code},
+    // 本次没做安全审计（例如 AAB）：照 GUI 的 `report.security_not_analyzed`
+    // 局限补一条，别让「没查」在报告里读成「没有」。
+    if (security == null)
+      {
+        'code': 'report.security_not_analyzed',
+        'text': 'Security audit was not performed for this package.',
+      },
   ];
 
   return {
@@ -104,9 +111,14 @@ Map<String, dynamic> buildGuiAlignedReport(Map<String, dynamic> cli) {
     },
     'permissions': cli['permissions'] ?? const [],
     'components': cli['components'] ?? const [],
-    'findings': security == null ? null : (security['findings'] ?? const []),
+    // v16 契约里 `findings` 是数组、`coverage` 是对象（都不允许 null）：
+    // 没做安全审计时给空数组与 `hasGaps: true`（与 GUI 的 `findingsJson(null)` /
+    // `coverageJson(null)` 同语义：没查 ≠ 没缺口）。
+    'findings': security == null
+        ? const <Object>[]
+        : (security['findings'] ?? const []),
     'coverage': security == null
-        ? null
+        ? const {'hasGaps': true, 'entries': <Object>[]}
         : {
             // 与 GUI 同一判据：有结构化缺口或有 UNKNOWN 条目才算有缺口。
             // 与 `AnalysisCoverage.hasActualGaps` 同一组状态：partial /

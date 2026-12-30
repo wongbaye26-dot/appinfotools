@@ -188,6 +188,15 @@ void main() {
     expect(markdown, isNot(contains('Recommendations and limitations')));
   });
 
+  test('security 为 null（如 AAB）时写「未执行安全审计」，不写「没有发现」', () {
+    final markdown = ReportMarkdown.render(_report()..['security'] = null);
+    expect(
+      markdown,
+      contains('- Security audit was not performed for this package.'),
+    );
+    expect(markdown, isNot(contains('- No findings.')));
+  });
+
   test('空发现与空权限给出明确文案而不是空表', () {
     final report = _report()
       ..['permissions'] = const []

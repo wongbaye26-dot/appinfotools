@@ -593,6 +593,35 @@ void main() {
       expect(html, isNot(contains('href="#limitations"')));
     });
 
+    test('security 为 null（如 AAB）的报告：局限里写明未执行安全审计', () {
+      final html = ReportHtml.fromCliJson({
+        'schema': 'appinfotool.cli.v1',
+        'generatedAt': '2026-12-30T00:00:00.000Z',
+        'platform': 'android',
+        'archiveType': 'AAB',
+        'file': {'path': '/tmp/demo.aab', 'size': 1024, 'sha256': 'abc'},
+        'package': {
+          'name': 'com.demo',
+          'displayName': 'Demo',
+          'versionName': '1.0',
+        },
+        'permissions': <String>[],
+        'security': null,
+        'libraries': null,
+        'limitations': [
+          {'code': 'aab.noSigningBlock', 'detail': 'no block'},
+        ],
+      });
+      expect(html, contains('Coverage Limitations'));
+      expect(html, contains('report.security_not_analyzed'));
+      expect(
+        html,
+        contains('Security audit was not performed for this package.'),
+      );
+      expect(html, contains('No structured findings in this analysis.'));
+      expect(html, contains('No coverage records.'));
+    });
+
     test('CLI 对齐报告通过 v16 形状：不出现 GUI 没有的顶层键', () {
       final aligned = buildGuiAlignedReport(_cliReport());
       expect(aligned['reportSchemaVersion'], 16);

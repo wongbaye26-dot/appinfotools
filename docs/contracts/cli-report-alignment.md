@@ -78,3 +78,6 @@ CLI 没有「分析运行记录 / 字段三态 / 网络线索」这些概念，�
   整节不出现（不是空表）。
 - CLI HTML 文案固定英文（不依赖 Flutter / slang），GUI HTML 跟随界面语言；两边共用
   同一套章节标记与口径，英文界面下输出逐字节一致。
+- AAB（`.aab`）没有安全审计：对齐报告 `security: null`、`findings: []`、
+  `coverage: {hasGaps: true, entries: []}`，并在 `limitations` 补 `report.security_not_analyzed`
+  （与 GUI 的 `findingsJson(null)` / `coverageJson(null)` 同语义：没查 ≠ 没缺口）。

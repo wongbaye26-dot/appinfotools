@@ -124,6 +124,22 @@ void main() {
     expect(violations, isEmpty, reason: violations.take(10).join('\n'));
   });
 
+  test('security 为 null（如 AAB）的 CLI 报告也通过 v16 契约，不把「没查」写成「没有」', () {
+    final report = buildGuiAlignedReport(_cli({'security': null}));
+    expect(report['security'], isNull);
+    expect(report['findings'], isEmpty);
+    expect(report['coverage'], {'hasGaps': true, 'entries': <Object>[]});
+    final limitations = report['limitations'] as List;
+    expect(
+      limitations.any(
+        (item) => item is Map && item['code'] == 'report.security_not_analyzed',
+      ),
+      isTrue,
+    );
+    final violations = validateJsonSchema(report, _schema());
+    expect(violations, isEmpty, reason: violations.take(10).join('\n'));
+  });
+
   test('带 --secrets / --vuln 的 CLI 报告也通过 v16 契约', () {
     final report = buildGuiAlignedReport(
       _cli({

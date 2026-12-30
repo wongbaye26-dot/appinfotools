@@ -139,7 +139,7 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,314 条 + 9 子包 1,035 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,314 条 + 9 子包 1,038 条）；三平台实机回归见 9.3 / 9.4 |
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
@@ -172,6 +172,7 @@ flutter test                                       # 2074 passed / 20 skipped
 | 8.6 CLI 与 GUI 报告格式统一 | ✅ | `--format report` 与 GUI 同 schema v16（`ReportSchema.version = 16`）；AI 附录只进 MD / HTML，JSON 故意不混入（走独立 `ai-report-1` 契约） |
 | 8.7 Windows / Linux 实机验证 | ⛔ | 本机只有 macOS |
 | 8.9 CLI `.ipa` 接入 iOS 安全审计 | ✅ | `packages/ipa_parser/lib/src/ipa_analysis.dart`（原 `lib/ipaparser/ipa_analysis.dart` 改为 re-export）+ `pipeline.dart` 的 `_analyzeIpa` 复用 `IpaAnalysisReader.analyze` 并输出 `_securityJson`（findings/coverage/limitations/fingerprint）；`sun_signed.ipa` 17 条发现、`wnsr_signed.ipa` 16 条发现，CLI `--ai` 对 IPA 不再 `no_evidence`；`pipeline_formats_test` 断言同步 |
+| 8.15 CLI AAB（`security: null`）报告修复 | ✅ | `report_v14.dart`：`security == null` 时 `findings: []`、`coverage: {hasGaps: true, entries: []}` 并补 `report.security_not_analyzed` 局限（此前给 null 违反 v16 且把「没查」读成「没有」）；`report_markdown.dart` 在 `security: null` 时写「Security audit was not performed for this package.」；`report_schema_validation_test` / `report_markdown_test` / `report_html_test` 各 +1 |
 | 8.14 CLI 形状对照加固 | ✅ | `ReportSchema.cliExtraPaths` 补 `findings[].fingerprint`；`report_shape_parity_test.dart` 新增真实夹具（带规则）的键路径子集回归（合成输入漏掉真实解析才有的 fingerprint 等键；+1 共 4 条） |
 | 8.13 CLI `libraries` 形状对齐 | ✅ | `pipeline.dart` `_groups` 补 `hits`（GUI 形状，保留 `count`）；`report_v14.dart` `_alignedLibraries` 把 `identifiedSdks` → `identifiedSdkCount`、组条目只留 `label / iconId / ruleId / hits`；CLI HTML / Markdown Hits 列优先 `hits` 长度；`report_schema_validation_test.dart` 补带规则（libraries 非空）与组条目映射两条（共 4 条） |
 | 8.12 CLI 报告形状修复与 Markdown 补齐 | ✅ | `report_v14.dart` 的 `secretsOf` 把 CLI `secrets` 摘要（`matches`）规整为 v16 命中数组（`id` → `fingerprint`）；`ReportHtml` 漏洞 / 敏感信息分节兼容 `vulnerabilities.hits` / `secrets.matches`（此前按数组读导致真实 `--vuln` / `--secrets` 输出整节不显示）；`ReportMarkdown` 补建议 / 局限小节、覆盖 `Note` 列、Vulnerabilities 与 Secrets 小节；`report_markdown_test.dart` 3 → 6、`report_schema_validation_test.dart` +1（带 `--secrets` / `--vuln` 的 v16 校验） |
@@ -210,13 +211,13 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-29，CLI 形状对照加固后）
+## 最新全量门禁（2026-12-30，CLI AAB 报告修复后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 741 files, 0 changed
 flutter test                                     # 2314 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1035 passed / 3 skipped（合计 3349 / 28）
+9 个子包 dart analyze + dart test                 # 1038 passed / 3 skipped（合计 3352 / 28）
 i18n 六语言                                       # 各 2381 键
 ```
 
@@ -272,4 +273,5 @@ i18n 六语言                                       # 各 2381 键
 | 2026-12-29 | CLI `--format html` 与 GUI 报告对齐：`ReportHtml` 重写为 GUI 英文版（头部 / 卡片分组 / 发现项 / 覆盖表 / 局限 / 能力视图 / 网络 / 结构 / 样式逐字节一致），CLI 独有分节追加在后；CLI JSON 补建议 / 局限 / 覆盖说明；新增 `report_html_cli_parity_test.dart`（1 条）、`report_html_test.dart` 4 → 13 条；门禁 740 files / 2310 / 1023（合计 3333 / 28）/ 各 2377 键 | `4223a2a` |
 | 2026-12-29 | 真实样本期望结论基线：`test/samples/manifest.json` 新增 `expectedFindings`（ruleId + severity + confidence 全量快照，F-Droid 31 条 / FFUpdater 20 条）；`sample_manifest.dart` 新增 `ExpectedFinding` / `compareFindings` / `fromFile`；`sample_regression_test.dart` 断言真实样本发现项与基线多重集完全一致；新增本地探针 `tool/sample_baseline_probe_test.dart`；新增 `test/sample_manifest_test.dart` 9 条 | `a35b5b2` |
 | 2026-12-30 | 更新 3.1.0 发布验收记录到 rc.21 之后 main（`main @ 30ed39b`）：补齐 rc.21 之后新增能力、回归数字（2,314 + 1,035 / 3,349、741 文件、各 2,381 键）、macOS runner 容量说明；结论仍 NO-GO（阻塞项不变） | `021d868` |
+| 2026-12-30 | CLI AAB（`security: null`）报告修复：`findings: []` / `coverage.hasGaps: true` / `report.security_not_analyzed` 局限；Markdown 不写「No findings.」；三个测试文件各 +1；门禁 741 files / 2314 / 1038（合计 3352 / 28）/ 各 2381 键 | 待回填 |
 | 2026-12-30 | CI：`build-macos` 改用 `macos-15-intel`（`macos-latest` arm64 池多次排队约 15 分钟后被取消，累计 8 次）；run `52707741703` 五个作业全 success（build-macos 14 步，DMG 校验与启动冒烟通过） | `24ccf17` |
