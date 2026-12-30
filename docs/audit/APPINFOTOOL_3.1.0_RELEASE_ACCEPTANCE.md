@@ -1,10 +1,10 @@
 # AppInfoTool 3.1.0 发布验收
 
-> 最新复核：**2026-12-30（`main @ a84fb47`，`v3.1.0-rc.21` 之后未再打 tag）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
+> 最新复核：**2026-12-30（`main @ 3a3aac3`，`v3.1.0-rc.22`）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
 
-## 最新复核：2026-12-30（rc.21 之后 main）
+## 最新复核：2026-12-30（rc.22）
 
-日期：2026-12-30 · 分支 `main` · 基线 `main @ a84fb47` · 候选版本 `3.1.0-rc.21`（其后未打新 tag）
+日期：2026-12-30 · 分支 `main` · 基线 `main @ 3a3aac3` · 候选版本 `3.1.0-rc.22`（tag 指向 `3a3aac3`）
 
 ### 结论
 
@@ -28,7 +28,7 @@
 | 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
 | API Key 只存内存（P1-7） | ✅ | `flutter_secure_storage` 10.3.4 + `SecureAiCredentialBackend`（macOS 登录钥匙串 / Windows Credential Manager / Linux libsecret）；启动读回 + 写穿 + 不可用降级提示；测试 +5 |
 
-### 回归数字（2026-12-30，`main @ a84fb47`）
+### 回归数字（2026-12-30，`main @ 3a3aac3`）
 
 ```
 flutter analyze                          No issues found
@@ -54,8 +54,8 @@ app_icon_extractor                       24 passed / 1 skipped
 - macOS ad-hoc / Windows 未签名；macOS 未公证。
 - 真实加固成对样本 / 真实重签 IPA 未验证。
 - 官方基线库仅 2 条；AI 性能 / 成本基准与 ΔRSS 回归基线未建立。
-- 本地 `dist/` 产物滞后；`v3.1.0-rc.18` 的 CI 标签运行 #413 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.19` 的 CI 标签运行 #417 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.20` 的 CI 标签运行 #429 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.21` 的 CI 标签运行 #444 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage），其后的提交尚未打新 tag。
-- rc.21 之后的 main 推送中，Quality / External samples / build-windows / build-linux 全部成功；`build-macos` 曾因 `macos-latest`（arm64 池）排队约 15 分钟后被 GitHub 取消（0 步，非代码问题，2026-12-29 晚累计 7 次、12-30 白天 1 次）。2026-12-30 已把 `build-macos` 改用 `macos-15-intel`（Intel 池独立容量、内存更大，Flutter release 仍产出 universal 包），run `52707741703` 五个作业全部 success（`build-macos` 14 步：DMG 校验 + 启动冒烟通过）。
+- 本地 `dist/` 产物滞后；`v3.1.0-rc.18` 的 CI 标签运行 #413 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.19` 的 CI 标签运行 #417 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.20` 的 CI 标签运行 #429 成功，GitHub Release 已创建（Pre-release，5 个资产）；`v3.1.0-rc.21` 的 CI 标签运行 #444 成功，GitHub Release 已创建（Pre-release，5 个资产：Windows Setup.exe / Windows zip / Windows thumbnail-selftest zip / macOS-universal.dmg / Linux AppImage），其后的提交尚未打新 tag；`v3.1.0-rc.22` 的 CI 标签运行 #464 成功，GitHub Release 已创建（Pre-release，5 个资产：Linux AppImage 13.6 MB / macOS-universal.dmg 37.6 MB / Windows Setup.exe 16.5 MB / Windows thumbnail-selftest zip 3.3 MB / Windows zip 19.1 MB）。
+- rc.21 之后的 main 推送中，Quality / External samples / build-windows / build-linux 全部成功；`build-macos` 曾因 `macos-latest`（arm64 池）排队约 15 分钟后被 GitHub 取消（0 步，非代码问题，2026-12-29 晚累计 7 次、12-30 白天 1 次）。2026-12-30 已把 `build-macos` 改用 `macos-15-intel`（Intel 池独立容量、内存更大，Flutter release 仍产出 universal 包），run `52707741703` 五个作业全部 success（`build-macos` 14 步：DMG 校验 + 启动冒烟通过）；rc.22 标签运行 #464（run `52747763400`）五个作业 + `create-release` 全部 success，同提交的 main 运行 #463（run `52747763363`）五个作业同样全 success。
 
 ### 转正式 GO 的最小动作
 

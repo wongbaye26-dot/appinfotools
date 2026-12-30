@@ -1,7 +1,7 @@
 # AppInfoTool V3.0 开发进度表
 
-更新：2026-12-25（Asia/Bangkok）
-基线：`main @ b324f3f`（`v3.1.0-rc.21` tag = `b324f3f`；`v3.1.0-rc.20` tag = `9be26c7`）
+更新：2026-12-30（Asia/Bangkok）
+基线：`main @ 3a3aac3`（`v3.1.0-rc.22` tag = `3a3aac3`；`v3.1.0-rc.21` tag = `b324f3f`）
 维护规则：**每完成一个子步骤就更新本表并提交**；状态只写实际证据，不写「预计完成」。
 
 ## 状态图例
@@ -277,3 +277,5 @@ i18n 六语言                                       # 各 2381 键
 | 2026-12-30 | CLI 原始输出契约校验：新增 `cli_output_schema_test.dart`（真实夹具带规则 + `--secrets` 按 `appinfotool-cli-v1.schema.json` 校验）；契约补 `packages` / `secrets` / `vulnerabilities` / `callGraph` 字段；门禁 742 files / 2314 / 1039（合计 3353 / 28）/ 各 2381 键 | `a84fb47` |
 | 2026-12-30 | CLI AAB（`security: null`）报告修复：`findings: []` / `coverage.hasGaps: true` / `report.security_not_analyzed` 局限；Markdown 不写「No findings.」；三个测试文件各 +1；门禁 741 files / 2314 / 1038（合计 3352 / 28）/ 各 2381 键 | `19d7dea` |
 | 2026-12-30 | CI：`build-macos` 改用 `macos-15-intel`（`macos-latest` arm64 池多次排队约 15 分钟后被取消，累计 8 次）；run `52707741703` 五个作业全 success（build-macos 14 步，DMG 校验与启动冒烟通过） | `24ccf17` |
+| 2026-12-30 | 发布 `3.1.0-rc.22`（CHANGELOG 归档 + 版本号/README 同步） | `3a3aac3` |
+| 2026-12-30 | 文档：记录 3.1.0-rc.22 发布与标签信息；标签 run #464 成功，GitHub Release 已创建（Pre-release，5 个资产：Linux AppImage 13.6 MB / macOS-universal.dmg 37.6 MB / Windows Setup.exe 16.5 MB / Windows thumbnail-selftest zip 3.3 MB / Windows zip 19.1 MB）；同提交的 main 运行 #463 五个作业同样全 success（Quality / External samples / build-windows / build-macos / build-linux） | 待回填 |
