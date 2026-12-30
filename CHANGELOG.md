@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.1.0-rc.22 — 2026-12-30
+
 ### 新功能
 
 - **CLI 原始输出契约校验**：新增 `packages/app_analysis/test/cli_output_schema_test.dart`，用真实夹具带规则 + `--secrets` 走一遍 `HeadlessAnalyzer.analyze`，把原始 JSON 按 `docs/contracts/appinfotool-cli-v1.schema.json` 逐层校验（此前只有零散字段断言，没有按契约校验）；契约补 `packages` / `secrets` / `vulnerabilities` / `callGraph` 四个字段的类型与说明。
