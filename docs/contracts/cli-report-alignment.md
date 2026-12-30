@@ -76,6 +76,8 @@ CLI 没有「分析运行记录 / 字段三态 / 网络线索」这些概念，�
   概念：`network` 等在 `unavailableSections` 里列出，`security.artifacts` / `loadGraph`
   为 null，能力视图是 GUI 渲染期字段（CLI 报告 JSON 不含）；HTML 报告里对应小节
   整节不出现（不是空表）。
+- CLI 原始输出（`appinfotool.cli.v1`）由 `packages/app_analysis/test/cli_output_schema_test.dart`
+  用真实夹具（带规则 + `--secrets`）按 `docs/contracts/appinfotool-cli-v1.schema.json` 逐层校验。
 - CLI HTML 文案固定英文（不依赖 Flutter / slang），GUI HTML 跟随界面语言；两边共用
   同一套章节标记与口径，英文界面下输出逐字节一致。
 - AAB（`.aab`）没有安全审计：对齐报告 `security: null`、`findings: []`、

@@ -266,6 +266,34 @@
         }
       }
     },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "包内清单组件（Maven / npm / PyPI，含许可证声明）"
+    },
+    "secrets": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "敏感信息扫描摘要（仅 --secrets）：{scanner, scannedEntries, scannedBytes, skippedByBudget, matchCount, matches[], limitation}"
+    },
+    "vulnerabilities": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "离线漏洞匹配（仅 --vuln）：{database, componentCount, hits[]}"
+    },
+    "callGraph": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "类级调用图摘要（仅 --call-graph）"
+    },
     "urlSchemes": {
       "type": "array",
       "items": {
