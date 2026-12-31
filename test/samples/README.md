@@ -66,6 +66,20 @@ reason lists every probed location.
           "severity": "p2",
           "confidence": "suspected"
         }
+      ],
+      "expectedCoverage": [
+        {
+          "id": "android.manifest",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.dex.strings",
+          "status": "partial",
+          "covered": 10,
+          "limit": 20
+        }
       ]
     }
   ]
@@ -82,11 +96,18 @@ reason lists every probed location.
   `ruleId` + `severity` + `confidence` must match the actual output exactly as
   a multiset (no missing, no extra, no severity / confidence drift). It is
   optional; when omitted only the subset assertions above apply.
+- `expectedCoverage` is a **full baseline** of the coverage entries:
+  `id` + `status` (`covered` / `partial` / `notCovered` / `notApplicable` /
+  `notScanned` / `failed`) + `covered` + `limit` must match the actual output
+  for every entry, aligned by `id` (no missing / extra dimensions, no status
+  or count drift). It is optional; `expectedCoverageIds` stays as the subset
+  assertion.
 
-## Updating the findings baseline
+## Updating the baselines
 
-When a rule change intentionally moves a real sample's conclusions, update
-`expectedFindings` explicitly instead of loosening the assertion:
+When a rule or coverage change intentionally moves a real sample's conclusions,
+update `expectedFindings` / `expectedCoverage` explicitly instead of loosening
+the assertion:
 
 ```bash
 APPINFOTOOL_SAMPLE_MANIFEST=test/samples/manifest.json \
@@ -94,10 +115,12 @@ APPINFOTOOL_SAMPLES=/path/to/samples \
 flutter test tool/sample_baseline_probe_test.dart --reporter expanded
 ```
 
-The probe prints the current `ruleId` / `severity` / `confidence` list per
-sample. Review every added / removed / re-rated entry, then paste it into the
-manifest and commit the manifest together with the rule change. The probe is a
-local tool and is not part of the CI gate.
+The probe prints, per sample, the current findings baseline
+(`ruleId` / `severity` / `confidence`) and the coverage baseline
+(`id` / `status` / `covered` / `limit`). Review every added / removed /
+re-rated entry and every coverage status or count change, then paste them into
+the manifest and commit the manifest together with the rule change. The probe
+is a local tool and is not part of the CI gate.
 
 The test skips when `APPINFOTOOL_SAMPLE_MANIFEST` is absent. A release gate
 should provide both the manifest and `APPINFOTOOL_REQUIRE_SAMPLES=1` (the latter

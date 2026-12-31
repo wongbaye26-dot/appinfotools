@@ -23,6 +23,9 @@
 
 SARIF 的 `locations` 指向**包文件本身**，包内位置放在 `properties.location`
 （清单条目 / DEX 类）。静态分析没有源码行号，这里不编造 `region`。
+级别按引擎严重度映射（p0/p1 → `error`、p2 → `warning`、p3/info/unknown → `note`）；
+规则的修复建议进 `help`，结果带 `partialFingerprints`（发现项指纹）与
+`properties` 里的建议 / 局限 / 编码 / 证据来源，便于 Code Scanning 展示与跨运行跟踪。
 
 ## 用法
 

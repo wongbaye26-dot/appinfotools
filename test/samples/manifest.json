@@ -2,9 +2,10 @@
   "_comment": [
     "公开可再分发的真实样本清单。样本本身不进仓库：CI 按 url 字段下载并校验 sha256。",
     "两个样本都是自由软件（GPL/ MIT），来自 F-Droid 的版本化仓库地址，版本固定、内容不变。",
-    "expected* 只写稳定的结构断言，不钉数字 —— 数字随规则版本变化。",
+    "expected* 子集断言（expectedFindingRules / expectedEvidenceSources / expectedCoverageIds）只写稳定的结构，不钉数字。",
     "expectedFindings 是「发现项全量基线」：ruleId + severity + confidence 必须与引擎产出完全一致（多重集）。",
-    "规则改动让真实样本结论漂移时，必须用 tool/sample_baseline_probe_test.dart 打印新基线并逐条 review 后更新本清单。"
+    "expectedCoverage 是「覆盖维度全量基线」：id + status + covered + limit 必须与引擎产出完全一致（按 id 对齐）。",
+    "规则或覆盖率口径改动让真实样本结论漂移时，必须用 tool/sample_baseline_probe_test.dart 打印新基线并逐条 review 后更新本清单。"
   ],
   "samples": [
     {
@@ -183,6 +184,116 @@
           "severity": "info",
           "confidence": "independentCapability"
         }
+      ],
+      "expectedCoverage": [
+        {
+          "id": "android.arsc",
+          "status": "covered",
+          "covered": 6549,
+          "limit": null
+        },
+        {
+          "id": "android.artifacts",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.cleartextPolicy",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.dex.callSites",
+          "status": "partial",
+          "covered": 413915,
+          "limit": null
+        },
+        {
+          "id": "android.dex.methodReferences",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "android.dex.strings",
+          "status": "partial",
+          "covered": 16514520,
+          "limit": 16962576
+        },
+        {
+          "id": "android.dex.structure",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "android.dex.unicodeStrings",
+          "status": "covered",
+          "covered": 116542,
+          "limit": 116542
+        },
+        {
+          "id": "android.loadGraph",
+          "status": "covered",
+          "covered": 0,
+          "limit": null
+        },
+        {
+          "id": "android.manifest",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.nativeHardening",
+          "status": "notApplicable",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.nativeLibraries",
+          "status": "notApplicable",
+          "covered": null,
+          "limit": 0
+        },
+        {
+          "id": "android.nativeSymbols",
+          "status": "notApplicable",
+          "covered": 0,
+          "limit": 0
+        },
+        {
+          "id": "android.payloadProbe",
+          "status": "partial",
+          "covered": 9,
+          "limit": 10
+        },
+        {
+          "id": "android.permissions",
+          "status": "covered",
+          "covered": 29,
+          "limit": null
+        },
+        {
+          "id": "android.sdkInventory",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "android.signature",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.splitSampling",
+          "status": "notApplicable",
+          "covered": null,
+          "limit": null
+        }
       ]
     },
     {
@@ -305,6 +416,116 @@
           "ruleId": "ANDROID-SCREEN-CAPTURE",
           "severity": "p3",
           "confidence": "independentCapability"
+        }
+      ],
+      "expectedCoverage": [
+        {
+          "id": "android.arsc",
+          "status": "covered",
+          "covered": 4826,
+          "limit": null
+        },
+        {
+          "id": "android.artifacts",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.cleartextPolicy",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.dex.callSites",
+          "status": "partial",
+          "covered": 106469,
+          "limit": null
+        },
+        {
+          "id": "android.dex.methodReferences",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "android.dex.strings",
+          "status": "covered",
+          "covered": 5109116,
+          "limit": 5109116
+        },
+        {
+          "id": "android.dex.structure",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "android.dex.unicodeStrings",
+          "status": "covered",
+          "covered": 42163,
+          "limit": 42163
+        },
+        {
+          "id": "android.loadGraph",
+          "status": "covered",
+          "covered": 1,
+          "limit": null
+        },
+        {
+          "id": "android.manifest",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.nativeHardening",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.nativeLibraries",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.nativeSymbols",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.payloadProbe",
+          "status": "covered",
+          "covered": 4,
+          "limit": 4
+        },
+        {
+          "id": "android.permissions",
+          "status": "covered",
+          "covered": 16,
+          "limit": null
+        },
+        {
+          "id": "android.sdkInventory",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "android.signature",
+          "status": "covered",
+          "covered": 1,
+          "limit": 1
+        },
+        {
+          "id": "android.splitSampling",
+          "status": "notApplicable",
+          "covered": null,
+          "limit": null
         }
       ]
     }

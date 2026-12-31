@@ -1,14 +1,14 @@
 # AppInfoTool 3.1.0 发布验收
 
-> 最新复核：**2026-12-30（`main @ 3a3aac3`，`v3.1.0-rc.22`）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
+> 最新复核：**2026-12-31（`main @ HASH`，`v3.1.0-rc.22` 之后 main）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
 
-## 最新复核：2026-12-30（rc.22）
+## 最新复核：2026-12-31（rc.22 之后 main）
 
-日期：2026-12-30 · 分支 `main` · 基线 `main @ 3a3aac3` · 候选版本 `3.1.0-rc.22`（tag 指向 `3a3aac3`）
+日期：2026-12-31 · 分支 `main` · 基线 `main @ HASH` · 候选版本 `3.1.0-rc.22`（tag 指向 `3a3aac3`，其后 main 有新提交）
 
 ### 结论
 
-**NO-GO（不可作为 3.1.0 正式版发布）。** 自 rc.2 以来，AI 历史持久化、AI HTML 报告、主报告 MD / HTML AI 附录、批量分析、CLI 门禁均已完成并有测试；rc.17 之后又补齐了许可证清单（F05 数据源）、类级调用图 N 跳路径、批量同源聚类、网络线索去混淆候选、预置规则模板库、离线漏洞库版本化与回滚，并把 README / 进度表 / 验收记录 / known-issues 对齐到 rc.17。rc.21 之后（2026-12-29）又补齐：跨主题能力聚合（`capability_aggregation.dart`，Markdown / HTML / 安全页共用）、真实样本「期望结论」全量基线（`test/samples/manifest.json` 的 `expectedFindings`，External samples 作业断言完全一致）、CLI `--format html` 与 GUI 导出对齐（同章节 / 同口径 / 同交互，英文界面逐字节一致）及 HTML 交互增强（目录锚点 / `<details>` 折叠 / 严重度筛选，原生 HTML+CSS 无脚本无外链）、解析诊断严重度本地化、CLI 报告形状修复（`secrets` 规整为 v16 命中数组、`libraries` 映射为 `identifiedSdkCount` + `hits`、HTML 兼容 `vulnerabilities.hits` / `secrets.matches`）与 Markdown 补齐（建议 / 局限 / 覆盖说明 / 漏洞 / 敏感信息）、形状对照加真实夹具（带规则）回归、CLI AAB（`security: null`）报告修复（不把「没查」写成「没有」）。但仍有两项阻塞未验证：真实模型端到端、三平台实机验收（Windows 最大化闪退 rc.16 UIA 屏蔽未实机确认）。API Key 已改存系统钥匙串（`flutter_secure_storage`，不可用时降级仅本次运行）。完整评分（功能 93 / 质量 95 / 交付 55）见 `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`。
+**NO-GO（不可作为 3.1.0 正式版发布）。** 自 rc.2 以来，AI 历史持久化、AI HTML 报告、主报告 MD / HTML AI 附录、批量分析、CLI 门禁均已完成并有测试；rc.17 之后又补齐了许可证清单（F05 数据源）、类级调用图 N 跳路径、批量同源聚类、网络线索去混淆候选、预置规则模板库、离线漏洞库版本化与回滚，并把 README / 进度表 / 验收记录 / known-issues 对齐到 rc.17。rc.21 之后（2026-12-29）又补齐：跨主题能力聚合（`capability_aggregation.dart`，Markdown / HTML / 安全页共用）、真实样本「期望结论」全量基线（`test/samples/manifest.json` 的 `expectedFindings`，External samples 作业断言完全一致）、CLI `--format html` 与 GUI 导出对齐（同章节 / 同口径 / 同交互，英文界面逐字节一致）及 HTML 交互增强（目录锚点 / `<details>` 折叠 / 严重度筛选，原生 HTML+CSS 无脚本无外链）、解析诊断严重度本地化、CLI 报告形状修复（`secrets` 规整为 v16 命中数组、`libraries` 映射为 `identifiedSdkCount` + `hits`、HTML 兼容 `vulnerabilities.hits` / `secrets.matches`）与 Markdown 补齐（建议 / 局限 / 覆盖说明 / 漏洞 / 敏感信息）、形状对照加真实夹具（带规则）回归、CLI AAB（`security: null`）报告修复（不把「没查」写成「没有」）、真实样本覆盖维度全量基线（`expectedCoverage`）、SARIF 级别修复与信息增强（严重度枚举映射、`informationUri` 改为当前仓库、`help` / `partialFingerprints` / 建议局限与证据来源）。但仍有两项阻塞未验证：真实模型端到端、三平台实机验收（Windows 最大化闪退 rc.16 UIA 屏蔽未实机确认）。API Key 已改存系统钥匙串（`flutter_secure_storage`，不可用时降级仅本次运行）。完整评分（功能 93 / 质量 95 / 交付 55）见 `APPINFOTOOL_3.1.0_COMPLETENESS_AUDIT_2026-12-17.md`。
 
 ### 自 rc.2 已解决
 
@@ -28,24 +28,24 @@
 | 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
 | API Key 只存内存（P1-7） | ✅ | `flutter_secure_storage` 10.3.4 + `SecureAiCredentialBackend`（macOS 登录钥匙串 / Windows Credential Manager / Linux libsecret）；启动读回 + 写穿 + 不可用降级提示；测试 +5 |
 
-### 回归数字（2026-12-30，`main @ 3a3aac3`）
+### 回归数字（2026-12-31，`main @ HASH`）
 
 ```
 flutter analyze                          No issues found
 dart format --set-exit-if-changed        0 changed / 742 files
-flutter test                             2314 passed / 25 skipped
+flutter test                             2321 passed / 25 skipped
 analysis_model                           235
 apk_parser                               339 passed / 2 skipped
 ipa_parser                               271
 archive_safety                           47
-app_analysis                             73
+app_analysis                             77
 ai_provider                              11
 ai_evidence                              14
 ai_analysis                              25
 app_icon_extractor                       24 passed / 1 skipped
 ```
 
-合计 3353 passed / 28 skipped（子包 1039 passed / 3 skipped）；6 个语言包各 2,381 键。
+合计 3364 passed / 28 skipped（子包 1043 passed / 3 skipped）；6 个语言包各 2,381 键。
 
 ### 仍未解决
 

@@ -1,5 +1,6 @@
-// 本地探针：打印样本当前产出的发现项基线（ruleId / severity / confidence），
-// 用于更新 `test/samples/manifest.json` 的 `expectedFindings`。
+// 本地探针：打印样本当前产出的发现项基线（ruleId / severity / confidence）与
+// 覆盖维度基线（id / status / covered / limit），用于更新
+// `test/samples/manifest.json` 的 `expectedFindings` 与 `expectedCoverage`。
 //
 // 不进门禁。运行：
 //   APPINFOTOOL_SAMPLE_MANIFEST=test/samples/manifest.json \
@@ -56,7 +57,25 @@ void main() {
           if (r != 0) return r;
           return (a['severity'] as String).compareTo(b['severity'] as String);
         });
-      out[sample.file] = baseline;
+      final coverage = json['coverage'] as Map?;
+      final coverageBaseline = (coverage?['entries'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (e) => {
+              'id': e['id'],
+              'status': e['status'],
+              'covered': e['covered'],
+              'limit': e['limit'],
+            },
+          )
+          .toList()
+        ..sort(
+          (a, b) => (a['id'] as String).compareTo(b['id'] as String),
+        );
+      out[sample.file] = {
+        'findings': baseline,
+        'coverage': coverageBaseline,
+      };
     }
     // ignore: avoid_print
     print(const JsonEncoder.withIndent('  ').convert(out));

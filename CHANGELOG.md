@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 新功能
+
+- **真实样本覆盖维度全量基线**：`test/samples/manifest.json` 新增 `expectedCoverage`（每个样本 18 个维度的 `id / status / covered / limit` 全量快照）；`test/support/sample_manifest.dart` 新增 `ExpectedCoverage`（严格校验 status 与整数数量）与 `compareCoverage`（按 id 对齐，报 missing / unexpected / changed）；`test/sample_regression_test.dart` 在 External samples 作业里断言完全一致，`expectedCoverageIds` 保留作子集断言；本地探针 `tool/sample_baseline_probe_test.dart` 同时打印发现项与覆盖维度基线；`test/sample_manifest_test.dart` 9 → 16 条。
+- **SARIF 级别修复与信息增强**：`packages/app_analysis/lib/src/sarif.dart` 的 `_level` 此前只认 `critical / high / medium / low`，而引擎严重度枚举是 `p0..p3 / info / unknown`，导致真实发现全部落成 `note`；现按枚举映射（p0/p1 → error、p2 → warning、p3/info/unknown → note，保留旧别名）。`tool.driver.informationUri` 从旧仓库 `huanwong/AppInfoTool` 改为 `wongbaye26-dot/appinfotools`。规则补 `help`（建议）、`defaultConfiguration.level`、`properties.tags`；结果补 `partialFingerprints`（`appinfotoolFinding/v1` = 发现项指纹）与 `properties` 里的建议 / 局限 / `messageCode` / `recommendationCode` / `limitationCode` / 证据来源（去重排序），缺失不写空字段。`sarif_test.dart` 3 → 7 条。
+
 ## 3.1.0-rc.22 — 2026-12-30
 
 ### 新功能

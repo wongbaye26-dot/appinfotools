@@ -75,13 +75,37 @@ void main() {
         }
 
         final coverage = json['coverage'] as Map?;
-        final coverageIds = (coverage?['entries'] as List? ?? const [])
+        final entries = (coverage?['entries'] as List? ?? const [])
             .whereType<Map>()
-            .map((e) => e['id'])
-            .whereType<String>()
-            .toSet();
+            .toList();
+        final coverageIds =
+            entries.map((e) => e['id']).whereType<String>().toSet();
         for (final id in sample.expectedCoverageIds) {
           expect(coverageIds, contains(id), reason: sample.file);
+        }
+
+        // 全量覆盖维度基线（`expectedCoverage`）：每个维度的状态与数量都必须
+        // 与清单一致。覆盖率口径（例如从 covered 变 partial、预算变化）漂移时
+        // 必须显式更新清单（同样用 tool/sample_baseline_probe_test.dart 打印）。
+        if (sample.expectedCoverage.isNotEmpty) {
+          final actualCoverage = entries.map(
+            (e) => ExpectedCoverage.fromJson({
+              'id': e['id'],
+              'status': e['status'],
+              'covered': e['covered'],
+              'limit': e['limit'],
+            }),
+          );
+          final coverageDiff = compareCoverage(
+            sample.expectedCoverage,
+            actualCoverage,
+          );
+          expect(
+            coverageDiff.isEmpty,
+            isTrue,
+            reason: '${sample.file} 的覆盖维度基线与实际不一致：\n'
+                '${coverageDiff.describe()}',
+          );
         }
 
         // 全量发现项基线（`expectedFindings`）：引擎结论必须与清单完全一致

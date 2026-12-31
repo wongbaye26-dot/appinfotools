@@ -139,7 +139,7 @@ flutter test                                       # 2074 passed / 20 skipped
 
 | 步骤 | 内容 | 状态 | 证据 |
 | --- | --- | --- | --- |
-| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,314 条 + 9 子包 1,039 条）；三平台实机回归见 9.3 / 9.4 |
+| 9.1 | 十大功能集成回归 | 🟡 | 自动化侧已覆盖（根测试 2,321 条 + 9 子包 1,043 条）；三平台实机回归见 9.3 / 9.4 |
 | 9.2 | 样本矩阵（APK/IPA/多 DEX/Native/SDK/敏感/漏洞/超大） | 🟡 | 公开样本（`test/samples/manifest.json`，F-Droid / FFUpdater）+ 合成夹具覆盖 APK/IPA/多 DEX/Native/SDK/敏感/漏洞；超大 / 加固 / 重签样本需外部提供 |
 | 9.3 | 三平台构建 + 实机运行 | ⛔ | 需 Windows/Linux 机器 |
 | 9.4 | iOS 真机安装 E2E | ⛔ | 需设备与描述文件 |
@@ -172,6 +172,8 @@ flutter test                                       # 2074 passed / 20 skipped
 | 8.6 CLI 与 GUI 报告格式统一 | ✅ | `--format report` 与 GUI 同 schema v16（`ReportSchema.version = 16`）；AI 附录只进 MD / HTML，JSON 故意不混入（走独立 `ai-report-1` 契约） |
 | 8.7 Windows / Linux 实机验证 | ⛔ | 本机只有 macOS |
 | 8.9 CLI `.ipa` 接入 iOS 安全审计 | ✅ | `packages/ipa_parser/lib/src/ipa_analysis.dart`（原 `lib/ipaparser/ipa_analysis.dart` 改为 re-export）+ `pipeline.dart` 的 `_analyzeIpa` 复用 `IpaAnalysisReader.analyze` 并输出 `_securityJson`（findings/coverage/limitations/fingerprint）；`sun_signed.ipa` 17 条发现、`wnsr_signed.ipa` 16 条发现，CLI `--ai` 对 IPA 不再 `no_evidence`；`pipeline_formats_test` 断言同步 |
+| 8.18 SARIF 级别修复与信息增强 | ✅ | `_level` 按引擎枚举 `p0..p3 / info / unknown` 映射（p0/p1 → error、p2 → warning、p3/info/unknown → note；此前真实发现全落 `note`）；`informationUri` 改为当前仓库；规则补 `help` / `defaultConfiguration` / `tags`；结果补 `partialFingerprints` 与建议 / 局限 / 编码 / 证据来源（缺失不写空字段）；`sarif_test.dart` 3 → 7 条 |
+| 8.17 真实样本覆盖维度基线 | ✅ | `test/samples/manifest.json` 新增 `expectedCoverage`（每样本 18 个维度的 `id / status / covered / limit` 全量快照）；`sample_manifest.dart` 新增 `ExpectedCoverage` + `compareCoverage`（按 id 对齐）；`sample_regression_test.dart` 断言一致；探针同时打印覆盖基线；`sample_manifest_test.dart` 9 → 16 条 |
 | 8.16 CLI 原始输出契约校验 | ✅ | 新增 `packages/app_analysis/test/cli_output_schema_test.dart`（真实夹具带规则 + `--secrets` 走 `appinfotool-cli-v1.schema.json`）；契约补 `packages` / `secrets` / `vulnerabilities` / `callGraph` 说明 |
 | 8.15 CLI AAB（`security: null`）报告修复 | ✅ | `report_v14.dart`：`security == null` 时 `findings: []`、`coverage: {hasGaps: true, entries: []}` 并补 `report.security_not_analyzed` 局限（此前给 null 违反 v16 且把「没查」读成「没有」）；`report_markdown.dart` 在 `security: null` 时写「Security audit was not performed for this package.」；`report_schema_validation_test` / `report_markdown_test` / `report_html_test` 各 +1 |
 | 8.14 CLI 形状对照加固 | ✅ | `ReportSchema.cliExtraPaths` 补 `findings[].fingerprint`；`report_shape_parity_test.dart` 新增真实夹具（带规则）的键路径子集回归（合成输入漏掉真实解析才有的 fingerprint 等键；+1 共 4 条） |
@@ -212,13 +214,13 @@ flutter test                                     # 2181 passed / 25 skipped
 | --- | --- | --- | --- |
 | 11.1 | URL / 域名去混淆候选 | ✅ | `packages/analysis_model/lib/src/network_deobfuscation.dart`：`NetworkDeobfuscator` 对 DEX / Mach-O 字符串做 base64 / base64url / hex / 整串反转单层解码，解码结果必须整体是 URL 或主机名；候选与字面线索严格分开（`NetworkFacts.derivedClues`），带编码方式、来源路径与原串片段；Android / iOS 审计接入，网络线索卡与弹层单列，JSON `network.derivedClues`、Markdown / HTML 报告单列；预算 60 条 / 20000 次尝试，超限置 `truncated`；文案明确「只是候选，不代表运行时访问」 |
 
-## 最新全量门禁（2026-12-30，CLI 原始输出契约校验后）
+## 最新全量门禁（2026-12-31，样本覆盖基线 + SARIF 增强后）
 
 ```
 flutter analyze --fatal-infos --fatal-warnings   # No issues found
 dart format --output=none --set-exit-if-changed  # 742 files, 0 changed
-flutter test                                     # 2314 passed / 25 skipped
-9 个子包 dart analyze + dart test                 # 1039 passed / 3 skipped（合计 3353 / 28）
+flutter test                                     # 2321 passed / 25 skipped
+9 个子包 dart analyze + dart test                 # 1043 passed / 3 skipped（合计 3364 / 28）
 i18n 六语言                                       # 各 2381 键
 ```
 
@@ -279,3 +281,4 @@ i18n 六语言                                       # 各 2381 键
 | 2026-12-30 | CI：`build-macos` 改用 `macos-15-intel`（`macos-latest` arm64 池多次排队约 15 分钟后被取消，累计 8 次）；run `52707741703` 五个作业全 success（build-macos 14 步，DMG 校验与启动冒烟通过） | `24ccf17` |
 | 2026-12-30 | 发布 `3.1.0-rc.22`（CHANGELOG 归档 + 版本号/README 同步） | `3a3aac3` |
 | 2026-12-30 | 文档：记录 3.1.0-rc.22 发布与标签信息；标签 run #464 成功，GitHub Release 已创建（Pre-release，5 个资产：Linux AppImage 13.6 MB / macOS-universal.dmg 37.6 MB / Windows Setup.exe 16.5 MB / Windows thumbnail-selftest zip 3.3 MB / Windows zip 19.1 MB）；同提交的 main 运行 #463 五个作业同样全 success（Quality / External samples / build-windows / build-macos / build-linux） | `16ff791` |
+| 2026-12-31 | 真实样本覆盖维度基线（`expectedCoverage`，每样本 18 维度）+ SARIF 级别修复与信息增强（p0/p1 → error、p2 → warning、p3/info/unknown → note；旧仓库地址改当前；`help` / `partialFingerprints` / 建议局限与证据来源）；`sample_manifest_test.dart` 9 → 16、`sarif_test.dart` 3 → 7；门禁 742 files / 2321 / 1043（合计 3364 / 28）/ 各 2381 键 | 待回填 |

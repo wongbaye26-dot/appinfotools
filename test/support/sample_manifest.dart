@@ -70,6 +70,136 @@ class ExpectedFinding {
   }
 }
 
+/// 期望的覆盖维度基线（`id` + 状态 + 覆盖量 + 上限）。
+///
+/// 与 [ManifestSample.expectedCoverageIds] 的分工：后者只断言「这个维度在」；
+/// `expectedCoverage` 是**全量快照** —— 每个维度的状态与数量都必须与清单一致。
+/// 覆盖率口径变化（例如某维度从 `covered` 掉成 `partial`、扫描预算变了）必须
+/// 显式更新清单，而不是悄悄漂移。
+class ExpectedCoverage {
+  final String id;
+  final String status;
+  final int? covered;
+  final int? limit;
+
+  const ExpectedCoverage({
+    required this.id,
+    required this.status,
+    this.covered,
+    this.limit,
+  });
+
+  /// 比较用的规范化键：`id|status|covered|limit`（空数量记作 `-`）。
+  String get key => '$id|$status|${covered ?? '-'}|${limit ?? '-'}';
+
+  /// 差异描述里用的短形式：`status|covered|limit`。
+  String get summary => '$status|${covered ?? '-'}|${limit ?? '-'}';
+
+  static const _statuses = {
+    'covered',
+    'partial',
+    'notCovered',
+    'notApplicable',
+    'notScanned',
+    'failed',
+  };
+
+  factory ExpectedCoverage.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final status = json['status'];
+    final covered = json['covered'];
+    final limit = json['limit'];
+    if (id is! String || id.isEmpty) {
+      throw const FormatException('expectedCoverage[].id 必须是非空字符串');
+    }
+    if (status is! String || !_statuses.contains(status)) {
+      throw FormatException('expectedCoverage[].status 非法：$status');
+    }
+    if (covered != null && covered is! int) {
+      throw FormatException('expectedCoverage[].covered 必须是整数或 null：$covered');
+    }
+    if (limit != null && limit is! int) {
+      throw FormatException('expectedCoverage[].limit 必须是整数或 null：$limit');
+    }
+    return ExpectedCoverage(
+      id: id,
+      status: status,
+      covered: covered as int?,
+      limit: limit as int?,
+    );
+  }
+}
+
+/// 覆盖维度基线与实际输出的差异。空表示完全一致。
+class CoverageBaselineDiff {
+  /// 基线有、实际没有的维度 id。
+  final List<String> missing;
+
+  /// 实际有、基线没有的维度 id。
+  final List<String> unexpected;
+
+  /// 同一 id 的状态或数量变化：`id: 期望 status|covered|limit，实际 …`。
+  final List<String> changed;
+
+  const CoverageBaselineDiff({
+    required this.missing,
+    required this.unexpected,
+    required this.changed,
+  });
+
+  bool get isEmpty => missing.isEmpty && unexpected.isEmpty && changed.isEmpty;
+
+  String describe() {
+    final lines = <String>[];
+    if (missing.isNotEmpty) {
+      lines.add('基线里有、实际未产出（${missing.length}）：${missing.join('; ')}');
+    }
+    if (unexpected.isNotEmpty) {
+      lines.add('实际产出、基线里没有（${unexpected.length}）：${unexpected.join('; ')}');
+    }
+    if (changed.isNotEmpty) {
+      lines.add('状态或数量变化（${changed.length}）：\n  ${changed.join('\n  ')}');
+    }
+    return lines.join('\n');
+  }
+}
+
+/// 比较期望覆盖基线与实际覆盖条目（按 `id` 对齐）。
+///
+/// 维度 id 在报告里唯一；状态、`covered`、`limit` 任一变化都算差异。
+CoverageBaselineDiff compareCoverage(
+  List<ExpectedCoverage> expected,
+  Iterable<ExpectedCoverage> actual,
+) {
+  final expectedById = {for (final item in expected) item.id: item};
+  final actualById = {for (final item in actual) item.id: item};
+
+  final missing = expectedById.keys
+      .where((id) => !actualById.containsKey(id))
+      .toList()
+    ..sort();
+  final unexpected = actualById.keys
+      .where((id) => !expectedById.containsKey(id))
+      .toList()
+    ..sort();
+  final changed = <String>[];
+  for (final entry in expectedById.entries) {
+    final actualEntry = actualById[entry.key];
+    if (actualEntry == null) continue;
+    if (entry.value.key != actualEntry.key) {
+      changed.add(
+        '${entry.key}: 期望 ${entry.value.summary}，实际 ${actualEntry.summary}',
+      );
+    }
+  }
+  changed.sort();
+  return CoverageBaselineDiff(
+    missing: missing,
+    unexpected: unexpected,
+    changed: changed,
+  );
+}
+
 /// 引擎产出与期望基线的差异。空表示完全一致。
 class FindingBaselineDiff {
   /// 期望有、实际没有（按多重集计数）。
@@ -140,6 +270,9 @@ class ManifestSample {
   /// 全量发现项基线（`ruleId` + 等级 + 置信度）；为空表示未提供，只做子集断言。
   final List<ExpectedFinding> expectedFindings;
 
+  /// 全量覆盖维度基线（`id` + 状态 + 覆盖量 + 上限）；为空表示未提供。
+  final List<ExpectedCoverage> expectedCoverage;
+
   const ManifestSample({
     required this.file,
     required this.kind,
@@ -148,6 +281,7 @@ class ManifestSample {
     this.expectedEvidenceSources = const [],
     this.expectedCoverageIds = const [],
     this.expectedFindings = const [],
+    this.expectedCoverage = const [],
   });
 
   factory ManifestSample.fromJson(Map<String, dynamic> json) {
@@ -179,6 +313,19 @@ class ManifestSample {
         expectedFindings.add(ExpectedFinding.fromJson(item));
       }
     }
+    final expectedCoverage = <ExpectedCoverage>[];
+    final rawCoverage = json['expectedCoverage'];
+    if (rawCoverage != null) {
+      if (rawCoverage is! List) {
+        throw const FormatException('sample.expectedCoverage 必须是数组');
+      }
+      for (final item in rawCoverage) {
+        if (item is! Map<String, dynamic>) {
+          throw const FormatException('sample.expectedCoverage[] 必须是对象');
+        }
+        expectedCoverage.add(ExpectedCoverage.fromJson(item));
+      }
+    }
     return ManifestSample(
       file: file,
       kind: kind == 'android'
@@ -189,6 +336,7 @@ class ManifestSample {
       expectedEvidenceSources: strings(json['expectedEvidenceSources']),
       expectedCoverageIds: strings(json['expectedCoverageIds']),
       expectedFindings: expectedFindings,
+      expectedCoverage: expectedCoverage,
     );
   }
 }

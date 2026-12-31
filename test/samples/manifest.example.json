@@ -13,6 +13,20 @@
           "severity": "p2",
           "confidence": "suspected"
         }
+      ],
+      "expectedCoverage": [
+        {
+          "id": "android.manifest",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "android.dex.strings",
+          "status": "partial",
+          "covered": 10,
+          "limit": 20
+        }
       ]
     }
   ]

@@ -29,6 +29,151 @@ void main() {
         }
       }
     });
+
+    test('每个样本都有全量覆盖维度基线且与 expectedCoverageIds 自洽', () {
+      final manifest = SampleManifest.fromFile('test/samples/manifest.json');
+      for (final sample in manifest.samples) {
+        expect(sample.expectedCoverage, isNotEmpty, reason: sample.file);
+        final baselineIds = sample.expectedCoverage.map((c) => c.id).toSet();
+        expect(
+          baselineIds.length,
+          sample.expectedCoverage.length,
+          reason: '${sample.file} 的 expectedCoverage 有重复 id',
+        );
+        for (final id in sample.expectedCoverageIds) {
+          expect(
+            baselineIds,
+            contains(id),
+            reason: '${sample.file} 的子集断言 $id 不在覆盖维度基线里',
+          );
+        }
+      }
+    });
+  });
+
+  group('ExpectedCoverage 解析', () {
+    test('合法条目解析并生成规范化键', () {
+      final c = ExpectedCoverage.fromJson(const {
+        'id': 'android.dex.strings',
+        'status': 'partial',
+        'covered': 10,
+        'limit': 20,
+      });
+      expect(c.key, 'android.dex.strings|partial|10|20');
+      expect(c.summary, 'partial|10|20');
+    });
+
+    test('数量可为 null，非法 status / 非整数数量 / 空 id 都拒绝', () {
+      final c = ExpectedCoverage.fromJson(const {
+        'id': 'android.manifest',
+        'status': 'covered',
+        'covered': null,
+        'limit': null,
+      });
+      expect(c.key, 'android.manifest|covered|-|-');
+      expect(
+        () => ExpectedCoverage.fromJson(const {
+          'id': 'android.manifest',
+          'status': 'ok',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ExpectedCoverage.fromJson(const {
+          'id': 'android.manifest',
+          'status': 'covered',
+          'covered': '10',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ExpectedCoverage.fromJson(const {
+          'id': 'android.manifest',
+          'status': 'covered',
+          'limit': 1.5,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ExpectedCoverage.fromJson(const {
+          'id': '',
+          'status': 'covered',
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('样本清单的 expectedCoverage 必须是对象数组，缺省为空列表', () {
+      Map<String, dynamic> sample(Object? expectedCoverage) => {
+            'file': 'x.apk',
+            'kind': 'android',
+            'sha256': 'a' * 64,
+            if (expectedCoverage != null) 'expectedCoverage': expectedCoverage,
+          };
+      expect(
+        () => ManifestSample.fromJson(sample('android.manifest|covered')),
+        throwsFormatException,
+      );
+      expect(
+        () => ManifestSample.fromJson(sample(['android.manifest'])),
+        throwsFormatException,
+      );
+      expect(
+        ManifestSample.fromJson(sample(null)).expectedCoverage,
+        isEmpty,
+      );
+    });
+  });
+
+  group('compareCoverage（按 id 对齐）', () {
+    ExpectedCoverage c(
+      String id,
+      String status, [
+      int? covered,
+      int? limit,
+    ]) =>
+        ExpectedCoverage(
+          id: id,
+          status: status,
+          covered: covered,
+          limit: limit,
+        );
+
+    test('完全一致（顺序不敏感）返回空差异', () {
+      final diff = compareCoverage(
+        [c('a', 'covered', 1, 1), c('b', 'partial', 2, 4)],
+        [c('b', 'partial', 2, 4), c('a', 'covered', 1, 1)],
+      );
+      expect(diff.isEmpty, isTrue);
+      expect(diff.describe(), isEmpty);
+    });
+
+    test('状态变化与数量变化都报 changed', () {
+      final diff = compareCoverage(
+        [c('a', 'covered', 1, 1), c('b', 'partial', 2, 4)],
+        [c('a', 'partial', 1, 1), c('b', 'partial', 3, 4)],
+      );
+      expect(diff.isEmpty, isFalse);
+      expect(diff.missing, isEmpty);
+      expect(diff.unexpected, isEmpty);
+      expect(diff.changed, [
+        'a: 期望 covered|1|1，实际 partial|1|1',
+        'b: 期望 partial|2|4，实际 partial|3|4',
+      ]);
+      expect(diff.describe(), contains('状态或数量变化（2）'));
+    });
+
+    test('多出 / 缺失的维度都被列出', () {
+      final diff = compareCoverage(
+        [c('a', 'covered'), c('b', 'notScanned')],
+        [c('a', 'covered'), c('c', 'notApplicable')],
+      );
+      expect(diff.missing, ['b']);
+      expect(diff.unexpected, ['c']);
+      expect(diff.changed, isEmpty);
+      expect(diff.describe(), contains('基线里有'));
+      expect(diff.describe(), contains('实际产出'));
+    });
   });
 
   group('ExpectedFinding 解析', () {
