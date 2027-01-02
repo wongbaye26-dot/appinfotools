@@ -1,10 +1,10 @@
 # AppInfoTool 3.1.0 发布验收
 
-> 最新复核：**2027-01-02（`main @ HASH`，`v3.1.0-rc.22` 之后 main）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
+> 最新复核：**2027-01-02（`main @ c0b2752`，`v3.1.0-rc.22` 之后 main）** —— 结论仍为 **NO-GO**，见下方「最新复核」。2026-12-06（rc.2）的原始记录保留在分隔线之后作为历史快照。
 
 ## 最新复核：2027-01-02（rc.22 之后 main）
 
-日期：2027-01-02 · 分支 `main` · 基线 `main @ HASH` · 候选版本 `3.1.0-rc.22`（tag 指向 `3a3aac3`，其后 main 有新提交）
+日期：2027-01-02 · 分支 `main` · 基线 `main @ c0b2752` · 候选版本 `3.1.0-rc.22`（tag 指向 `3a3aac3`，其后 main 有新提交）
 
 ### 结论
 
@@ -28,7 +28,7 @@
 | 文档版本漂移（P2-8） | ✅ | `25ce0d1` 对齐 README / 进度表 / 验收记录 / known-issues 到 rc.17；本次复核更新测试计数与新增能力 |
 | API Key 只存内存（P1-7） | ✅ | `flutter_secure_storage` 10.3.4 + `SecureAiCredentialBackend`（macOS 登录钥匙串 / Windows Credential Manager / Linux libsecret）；启动读回 + 写穿 + 不可用降级提示；测试 +5 |
 
-### 回归数字（2027-01-02，`main @ HASH`）
+### 回归数字（2027-01-02，`main @ c0b2752`）
 
 ```
 flutter analyze                          No issues found
