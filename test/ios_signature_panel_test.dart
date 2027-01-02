@@ -1,6 +1,7 @@
 import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/theme/v4_theme.dart';
 import 'package:analysis_model/analysis_model.dart';
+import 'package:apk_info_tool/utils/ios_codesign_analyzer.dart';
 import 'package:apk_info_tool/widgets/ios_signature_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,5 +92,75 @@ void main() {
     await _pump(
         tester, const IosSignaturePanel(materials: null, codeSign: null));
     expect(find.text(t.ios_signature.no_materials), findsOneWidget);
+  });
+
+  testWidgets('验证失败时展示含义提示与工具原始输出', (tester) async {
+    final materials = IosSignatureMaterials(
+      bundle: _bundle(),
+      hasCodeSignatureDirectory: true,
+      codeSignatureEntries: const ['CodeResources'],
+    );
+    const raw = 'Payload/Demo.app: invalid signature (code or signature have '
+        'been modified)';
+    const codeSign = IosCodeSignResult(
+      status: SignatureStatus.verificationFailed,
+      toolExecuted: true,
+      exitCode: 1,
+      stderr: raw,
+      mainBinaryDecrypted: false,
+    );
+
+    await _pump(
+      tester,
+      IosSignaturePanel(materials: materials, codeSign: codeSign),
+    );
+
+    expect(find.text(t.signature.status_failed), findsWidgets);
+    expect(find.text(t.signature.failed_code_modified_hint), findsOneWidget);
+    expect(find.text(t.signature.diagnostics), findsOneWidget);
+    expect(find.textContaining('invalid signature'), findsOneWidget);
+  });
+
+  testWidgets('主二进制已解密时失败提示指向砸壳', (tester) async {
+    final materials = IosSignatureMaterials(
+      bundle: _bundle(),
+      hasCodeSignatureDirectory: true,
+    );
+    const codeSign = IosCodeSignResult(
+      status: SignatureStatus.verificationFailed,
+      toolExecuted: true,
+      exitCode: 1,
+      stderr: 'Payload/Demo.app: invalid signature',
+      mainBinaryDecrypted: true,
+    );
+
+    await _pump(
+      tester,
+      IosSignaturePanel(materials: materials, codeSign: codeSign),
+    );
+
+    expect(find.text(t.signature.failed_decrypted_hint), findsOneWidget);
+  });
+
+  testWidgets('验证通过时不展示原始输出（含解包临时路径）', (tester) async {
+    final materials = IosSignatureMaterials(
+      bundle: _bundle(),
+      hasCodeSignatureDirectory: true,
+    );
+    const codeSign = IosCodeSignResult(
+      status: SignatureStatus.verified,
+      toolExecuted: true,
+      exitCode: 0,
+      stderr: '/var/folders/xx/appinfo_ipa_123/Demo.app: valid on disk',
+    );
+
+    await _pump(
+      tester,
+      IosSignaturePanel(materials: materials, codeSign: codeSign),
+    );
+
+    expect(find.text(t.signature.status_verified), findsWidgets);
+    expect(find.textContaining('valid on disk'), findsNothing);
+    expect(find.text(t.signature.diagnostics), findsNothing);
   });
 }

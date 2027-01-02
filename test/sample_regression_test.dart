@@ -157,11 +157,19 @@ Future<dynamic> _androidResult(String path) async {
 Future<dynamic> _iosResult(String path) async {
   final size = await File(path).length();
   final task = await IpaParseTask.start(path);
-  final succeeded =
-      (await task.events.toList()).whereType<IpaParseSucceeded>().single;
+  final events = await task.events.toList();
+  final succeeded = events.whereType<IpaParseSucceeded>().single;
+  // 两阶段解析：`IpaParseSucceeded` 先到（静态结果，安全审计还没跑完），
+  // 安全审计随后由 `IpaSecurityReady` 送达。只取前者会让 iOS 样本的
+  // findings / coverage 永远为空 —— 基线就形同虚设。
+  SecurityAnalysisResult? security = succeeded.analysis.security;
+  for (final event in events) {
+    if (event is IpaSecurityReady) security = event.security;
+  }
   return AnalysisBuilder.buildIos(
     filePath: path,
     fileSize: size,
     analysis: succeeded.analysis,
+    security: security,
   );
 }

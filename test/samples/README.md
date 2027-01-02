@@ -13,8 +13,9 @@ flutter test test/sample_regression_test.dart
 
 ## CI: public samples from `manifest.json`
 
-`test/samples/manifest.json` lists **redistributable** public samples (currently
-two F-Droid apps: the F-Droid client and FFUpdater, a Flutter app). Each entry
+`test/samples/manifest.json` lists **redistributable** public samples: two
+F-Droid Android apps (the F-Droid client and FFUpdater, a Flutter app) plus one
+open-source iOS app (iSH, a signed `.ipa` from its GitHub Release). Each entry
 carries a pinned `url` and `sha256`, so CI can download the exact bytes the
 assertions were written against:
 
@@ -23,9 +24,9 @@ assertions were written against:
 - a download or checksum mismatch **fails the job** — the gate never degrades
   silently;
 - `APPINFOTOOL_REQUIRED_SAMPLE_PLATFORMS` scopes which platforms the gate
-  enforces. CI sets `android` (public samples only exist for Android today) and
-  prints a warning that iOS is not covered; when an `.ipa` is present it requires
-  `android,ios` instead.
+  enforces. CI sets `android,ios` when the sample directory contains an `.ipa`
+  (the public iSH sample does); only when no `.ipa` is present does it fall
+  back to `android` with a warning that iOS is not covered.
 
 Private / non-redistributable samples still use `APPINFOTOOL_SAMPLES_ARCHIVE_URL`
 (a secret) or a local directory, and the manifest file name stays the same.

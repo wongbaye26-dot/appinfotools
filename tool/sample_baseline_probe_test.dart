@@ -1,6 +1,7 @@
-// 本地探针：打印样本当前产出的发现项基线（ruleId / severity / confidence）与
-// 覆盖维度基线（id / status / covered / limit），用于更新
-// `test/samples/manifest.json` 的 `expectedFindings` 与 `expectedCoverage`。
+// 本地探针：打印样本当前产出的发现项基线（ruleId / severity / confidence）、
+// 覆盖维度基线（id / status / covered / limit）与证据来源，用于更新
+// `test/samples/manifest.json` 的 `expectedFindings` / `expectedCoverage` /
+// `expectedEvidenceSources`。
 //
 // 不进门禁。运行：
 //   APPINFOTOOL_SAMPLE_MANIFEST=test/samples/manifest.json \
@@ -72,9 +73,18 @@ void main() {
         ..sort(
           (a, b) => (a['id'] as String).compareTo(b['id'] as String),
         );
+      final evidenceSources = <String>{};
+      for (final finding in findings) {
+        for (final evidence in (finding['evidence'] as List? ?? const [])) {
+          if (evidence is Map && evidence['source'] is String) {
+            evidenceSources.add(evidence['source'] as String);
+          }
+        }
+      }
       out[sample.file] = {
         'findings': baseline,
         'coverage': coverageBaseline,
+        'evidenceSources': evidenceSources.toList()..sort(),
       };
     }
     // ignore: avoid_print
@@ -109,11 +119,19 @@ Future<dynamic> _androidResult(String path) async {
 Future<dynamic> _iosResult(String path) async {
   final size = await File(path).length();
   final task = await IpaParseTask.start(path);
-  final succeeded =
-      (await task.events.toList()).whereType<IpaParseSucceeded>().single;
+  final events = await task.events.toList();
+  final succeeded = events.whereType<IpaParseSucceeded>().single;
+  // 两阶段解析：`IpaParseSucceeded` 先到（静态结果，安全审计还没跑完），
+  // 安全审计随后由 `IpaSecurityReady` 送达。只取前者会让 iOS 样本的
+  // findings / coverage 永远为空 —— 基线就形同虚设。
+  SecurityAnalysisResult? security = succeeded.analysis.security;
+  for (final event in events) {
+    if (event is IpaSecurityReady) security = event.security;
+  }
   return AnalysisBuilder.buildIos(
     filePath: path,
     fileSize: size,
     analysis: succeeded.analysis,
+    security: security,
   );
 }

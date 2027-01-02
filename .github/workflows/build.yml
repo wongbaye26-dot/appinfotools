@@ -317,8 +317,8 @@ jobs:
               exit 1
             fi
             echo "APPINFOTOOL_REQUIRE_SAMPLES=1" >> "$GITHUB_ENV"
-            # 公开样本目前只有 Android 侧（F-Droid）。有 .ipa 时才连带要求
-            # iOS；否则显式写清"本次不覆盖 iOS"，让门禁范围可见。
+            # 公开样本含 Android（F-Droid）与 iOS（iSH.ipa）。有 .ipa 时
+            # 连带要求 iOS；否则显式写清"本次不覆盖 iOS"，让门禁范围可见。
             if compgen -G "${APPINFOTOOL_SAMPLES}/*.ipa" >/dev/null 2>&1; then
               echo "APPINFOTOOL_REQUIRED_SAMPLE_PLATFORMS=android,ios" >> "$GITHUB_ENV"
               echo "platforms=android,ios" >> "$GITHUB_OUTPUT"

@@ -36,6 +36,7 @@ class IosSignaturePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final materials = this.materials;
+    final codeSign = this.codeSign;
     if (materials == null) {
       return Card(
         child: ListTile(
@@ -117,7 +118,7 @@ class IosSignaturePanel extends StatelessWidget {
                   _row(
                     theme,
                     t.ios_signature.verification,
-                    _verificationLabel(codeSign!, t),
+                    _verificationLabel(codeSign, t),
                   )
                 else
                   Padding(
@@ -129,6 +130,44 @@ class IosSignaturePanel extends StatelessWidget {
                       ),
                     ),
                   ),
+                // 没有验证通过时：先说这意味着什么，再给工具原始输出。
+                // 判据是「不是 verified」而不是「没有明确结论」—— 验证失败时
+                // 用户最需要的恰恰是具体原因，而那几行只出现在 codesign 的
+                // 输出里；验证通过时刻意不展示（输出里带着解包临时目录路径）。
+                if (codeSign != null &&
+                    codeSign.status != SignatureStatus.verified) ...[
+                  if (codeSign.status ==
+                      SignatureStatus.verificationFailed) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      switch (codeSign.mainBinaryDecrypted) {
+                        true => t.signature.failed_decrypted_hint,
+                        false => t.signature.failed_code_modified_hint,
+                        null => codeSign.rawOutput.contains(
+                                'code or signature have been modified')
+                            ? t.signature.failed_code_modified_hint
+                            : t.signature.failed_generic_hint,
+                      },
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  if (codeSign.rawOutput.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      t.signature.diagnostics,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    SelectableText(
+                      codeSign.rawOutput,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),

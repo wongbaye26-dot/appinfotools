@@ -1,7 +1,7 @@
 {
   "_comment": [
     "公开可再分发的真实样本清单。样本本身不进仓库：CI 按 url 字段下载并校验 sha256。",
-    "两个样本都是自由软件（GPL/ MIT），来自 F-Droid 的版本化仓库地址，版本固定、内容不变。",
+    "三个样本都是自由软件：两个来自 F-Droid 的版本化仓库地址（APK），一个来自 iSH 的 GitHub Release 资产（IPA）；版本固定、内容不变。",
     "expected* 子集断言（expectedFindingRules / expectedEvidenceSources / expectedCoverageIds）只写稳定的结构，不钉数字。",
     "expectedFindings 是「发现项全量基线」：ruleId + severity + confidence 必须与引擎产出完全一致（多重集）。",
     "expectedCoverage 是「覆盖维度全量基线」：id + status + covered + limit 必须与引擎产出完全一致（按 id 对齐）。",
@@ -525,6 +525,151 @@
           "id": "android.splitSampling",
           "status": "notApplicable",
           "covered": null,
+          "limit": null
+        }
+      ]
+    },
+    {
+      "file": "iSH.ipa",
+      "kind": "ios",
+      "sha256": "74b22a209340c5dc6e94975d8c07e4814ae2299dfe0b62cfa22640090d80f36c",
+      "url": "https://github.com/ish-app/ish/releases/download/builds/494/iSH.ipa",
+      "license": "GPL-3.0-or-later",
+      "note": "iSH 1.3.2 (build 494)：开源 iOS 终端，真实签名 IPA（_CodeSignature、PlugIns appex、embedded.mobileprovision、CgBI 图标）。iOS 侧首个公开真实样本。",
+      "expectedFindingRules": [
+        "IOS-NATIVE-SYMBOLS",
+        "IOS-RULE-E",
+        "IOS-USAGE-DESCRIPTION"
+      ],
+      "expectedEvidenceSources": [
+        "infoPlist",
+        "machoSymbol",
+        "nativeSymbol"
+      ],
+      "expectedCoverageIds": [
+        "ios.infoPlist",
+        "ios.executables",
+        "ios.macho.strings",
+        "ios.usageDescriptions"
+      ],
+      "expectedFindings": [
+        {
+          "ruleId": "IOS-NATIVE-SYMBOLS",
+          "severity": "p3",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "IOS-PERMISSION-REQUEST",
+          "severity": "info",
+          "confidence": "independentCapability"
+        },
+        {
+          "ruleId": "IOS-RULE-E",
+          "severity": "p2",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "IOS-RULE-G-COMMON",
+          "severity": "p3",
+          "confidence": "suspected"
+        },
+        {
+          "ruleId": "IOS-SCAN-COVERAGE",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "IOS-USAGE-DESCRIPTION",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "IOS-USAGE-DESCRIPTION",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "IOS-USAGE-DESCRIPTION",
+          "severity": "info",
+          "confidence": "confirmed"
+        },
+        {
+          "ruleId": "IOS-USAGE-DESCRIPTION",
+          "severity": "info",
+          "confidence": "confirmed"
+        }
+      ],
+      "expectedCoverage": [
+        {
+          "id": "ios.assets",
+          "status": "covered",
+          "covered": 85,
+          "limit": 85
+        },
+        {
+          "id": "ios.encryption",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "ios.entitlements",
+          "status": "covered",
+          "covered": 7,
+          "limit": null
+        },
+        {
+          "id": "ios.executables",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "ios.infoPlist",
+          "status": "covered",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "ios.macho.strings",
+          "status": "covered",
+          "covered": 1177984,
+          "limit": 1177984
+        },
+        {
+          "id": "ios.machoSites",
+          "status": "covered",
+          "covered": 30,
+          "limit": 30
+        },
+        {
+          "id": "ios.nativeSymbols",
+          "status": "covered",
+          "covered": 2,
+          "limit": 2
+        },
+        {
+          "id": "ios.privacyManifest",
+          "status": "notApplicable",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "ios.signature",
+          "status": "notApplicable",
+          "covered": null,
+          "limit": null
+        },
+        {
+          "id": "ios.unicodeStrings",
+          "status": "covered",
+          "covered": 1177984,
+          "limit": 1177984
+        },
+        {
+          "id": "ios.usageDescriptions",
+          "status": "covered",
+          "covered": 4,
           "limit": null
         }
       ]

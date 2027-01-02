@@ -93,6 +93,14 @@
     "IOS-URL-SCHEMES:info",
     "IOS-USAGE-DESCRIPTION:info"
   ],
+  "iSH.ipa": [
+    "IOS-NATIVE-SYMBOLS:p3",
+    "IOS-PERMISSION-REQUEST:info",
+    "IOS-RULE-E:p2",
+    "IOS-RULE-G-COMMON:p3",
+    "IOS-SCAN-COVERAGE:info",
+    "IOS-USAGE-DESCRIPTION:info"
+  ],
   "jincaizb_signed.ipa": [
     "IOS-CAMERA:p3",
     "IOS-NATIVE-SYMBOLS:p3",

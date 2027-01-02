@@ -366,11 +366,14 @@ void main() {
 
       final codeSign = state.iosCodeSign!;
 
-      // 验收条件：`codesign verification` 必须能在**滚动到对应位置后**被找到。
-      // 不依赖任何固定视口高度。
+      // 验收条件：签名面板里的 `codesign result` 行必须能在**滚动到对应位置后**
+      // 被找到。不依赖任何固定视口高度。
+      // （详情页改版后签名结论由 `IosSignaturePanel` 渲染，标题是
+      // `t.ios_signature.title`、结论行是 `t.ios_signature.verification`，
+      // 不再是旧文本渲染器的 `t.ios_info.codesign_section`。）
       await _expectTextAfterScroll(
         tester,
-        t.ios_info.codesign_section,
+        t.ios_signature.verification,
         dataPresent: codeSign.toolExecuted,
         dataDescription: 'codesign 已执行（status=${codeSign.status.name}）',
       );
@@ -429,8 +432,16 @@ void main() {
 
       expect(decoded.hasImage, isTrue,
           reason: '图标是 CgBI，不做规范化就解不出来：${decoded.failure}');
-      expect(decoded.image!.width, best.pixelWidth);
-      expect(decoded.image!.height, best.pixelHeight);
+      // 解码器把预览限制在 512 宽（`targetWidth: 512`）：原图更大时按比例缩小，
+      // 不能要求解码结果等于原图尺寸（2048×2048 的 CgBI 图标解出 512×512）。
+      const previewCap = 512;
+      final width = best.pixelWidth!;
+      final height = best.pixelHeight!;
+      final expectedWidth = width <= previewCap ? width : previewCap;
+      final expectedHeight =
+          width <= previewCap ? height : (height * previewCap / width).round();
+      expect(decoded.image!.width, expectedWidth);
+      expect(decoded.image!.height, expectedHeight);
       decoded.image!.dispose();
     });
 

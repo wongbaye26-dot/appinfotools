@@ -6,14 +6,24 @@
 // 这些规则**叠加**出来的：修 A 规则时很容易顺手改掉 B 规则在真实包上的命中，
 // 而所有单测仍然是绿的。`tool/crypto_corpus_eval_test.dart` 只覆盖了盗 U 一条链。
 //
-// 这份基线把「12 个真实 IPA 各自产出哪些 ruleId + 等级」固定下来：
-// **任何一条结论的变化都必须显式更新基线**，逼改动者回答「为什么变了」。
+// 这份基线把「12 个私有语料 IPA + 1 个公开样本 iSH.ipa 各自产出哪些
+// ruleId + 等级」固定下来：**任何一条结论的变化都必须显式更新基线**，
+// 逼改动者回答「为什么变了」。
 //
 // ## 样本不进仓库
 //
 // 真实样本有版权、也有几十 MB，不能进 git。所以：
 // - 基线文件只存**文件名 + 该文件的发现项**，不含样本本身；
 // - 没设 `APPINFOTOOL_SAMPLES` 时整个用例跳过，并打印原因（跳过 ≠ 通过）。
+//
+// ## 语料子集
+//
+// CI 的公开样本目录（`test/samples/manifest.json`）只含 iSH.ipa 一个 IPA，
+// 不含 12 个私有语料。因此：
+// - 样本目录里出现的 IPA **必须**在基线里（新增样本要显式登记）；
+// - 基线里有、本次没扫到的样本默认只提示「未比对」；
+// - 跑完整私有语料时设 `APPINFOTOOL_SECURITY_BASELINE_STRICT=1`，把
+//   「基线里有但没扫到」当失败（防止样本被误删）。
 //
 // 重新生成基线（**只在确认结论变化是有意的之后**）：
 //
@@ -132,7 +142,10 @@ void main() {
     final baseline =
         jsonDecode(baselineFile.readAsStringSync()) as Map<String, dynamic>;
 
+    final strict =
+        Platform.environment['APPINFOTOOL_SECURITY_BASELINE_STRICT'] == '1';
     final problems = <String>[];
+    final notInRun = <String>[];
     for (final entry in actual.entries) {
       final expected = baseline[entry.key];
       if (expected == null) {
@@ -149,9 +162,18 @@ void main() {
           '${removed.isEmpty ? '' : '\n  消失: ${removed.join(', ')}'}');
     }
     for (final key in baseline.keys) {
-      if (!actual.containsKey(key)) {
+      if (actual.containsKey(key)) continue;
+      if (strict) {
         problems.add('$key: 基线里有，但这次没扫到（样本被删了？）');
+      } else {
+        notInRun.add(key);
       }
+    }
+    if (notInRun.isNotEmpty) {
+      // ignore: avoid_print
+      print('提示：基线里 ${notInRun.length} 个样本不在本次样本目录中，未比对'
+          '（${notInRun.join(', ')}）。跑完整私有语料时请设 '
+          'APPINFOTOOL_SECURITY_BASELINE_STRICT=1 以检测样本缺失。');
     }
 
     expect(
