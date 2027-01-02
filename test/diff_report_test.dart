@@ -15,6 +15,7 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/models/analysis/package_analysis_result.dart';
 import 'package:apk_info_tool/models/analysis/package_diff_adapter.dart';
 import 'package:apk_info_tool/utils/analysis_report.dart';
+import 'package:apk_info_tool/utils/diff_labels.dart';
 import 'package:apk_info_tool/utils/diff_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -402,6 +403,257 @@ void main() {
       // 仍是 1 —— 这条测试要守的正是「升了一个不会连带另一个」。
       expect(AnalysisReport.reportSchemaVersion, 16);
       expect(DiffReport.schemaVersion, 1);
+    });
+  });
+  group('差异报告 · HTML', () {
+    test('自包含文档：目录锚点与 details 对应，无脚本无外链', () {
+      final html = DiffReport.renderHtml(
+        _android(targetSdk: 33, permissions: ['A', 'B']),
+        _android(
+          fileName: 'demo-2.0.0.apk',
+          targetSdk: 34,
+          permissions: ['B', 'C'],
+        ),
+        t,
+        generatedAt: _at,
+      );
+
+      expect(html, startsWith('<!doctype html>'));
+      expect(html, contains('<html lang="${t.$meta.locale.languageTag}"'));
+      expect(
+        html,
+        contains(
+          '<title>${t.diff.report_title} · demo-1.0.0.apk vs demo-2.0.0.apk</title>',
+        ),
+      );
+      // 两侧文件名都要写出来 —— 只留一侧分不清方向。
+      expect(html, contains('demo-1.0.0.apk'));
+      expect(html, contains('demo-2.0.0.apk'));
+      expect(html, contains(t.diff.report_left));
+      expect(html, contains(t.diff.report_right));
+      expect(html, contains(t.diff.report_note));
+      expect(html, contains(t.diff.report_scope_note));
+
+      // 目录只列实际存在的小节，链接与 details id 对应。
+      const anchors = ['fields', 'sets', 'unknown', 'scope'];
+      var last = -1;
+      for (final anchor in anchors) {
+        final at = html.indexOf('href="#$anchor"');
+        expect(at, greaterThan(last), reason: anchor);
+        last = at;
+        expect(
+          html,
+          contains('<details class="section" id="$anchor" open>'),
+        );
+      }
+      expect(
+        html,
+        contains('<summary><h2>${t.diff.section_fields}</h2></summary>'),
+      );
+
+      // 无脚本、无外链、无严重度筛选条（那是单包报告的交互）。
+      expect(html, isNot(contains('<script')));
+      expect(html, isNot(contains('http://')));
+      expect(html, isNot(contains('https://')));
+      // 共享样式表里虽有筛选器规则，但页面里不渲染筛选条本身。
+      expect(html, isNot(contains('class="filter-scope"')));
+      expect(html, isNot(contains('<input type="radio"')));
+      expect(html, contains('@media print{.toc,.filters{display:none}}'));
+      expect(html, contains('<footer>'));
+      expect(html, endsWith('</main></body></html>\n'));
+    });
+
+    test('统计卡片与摘要：差异项 / 无法比较字段 / 无法比较集合', () {
+      final left = _android(targetSdk: 33, permissions: ['A', 'B']);
+      final right = _android(
+        fileName: 'demo-2.0.0.apk',
+        targetSdk: 34,
+        permissions: ['B', 'C'],
+      );
+      final diff = diffOf(left, right);
+      final changes = diff.fields
+              .where(
+                (f) =>
+                    f.kind == DiffKind.added ||
+                    f.kind == DiffKind.removed ||
+                    f.kind == DiffKind.changed,
+              )
+              .length +
+          diff.sets.where((s) => s.comparable && !s.isSame).length;
+      final uncomparableSets = diff.sets.where((s) => !s.comparable).length;
+      final html = DiffReport.renderHtml(left, right, t, generatedAt: _at);
+
+      expect(
+        html,
+        contains(
+          '<div class="num">$changes</div>'
+          '<div class="label">${t.diff.html_stat_differences}</div>',
+        ),
+      );
+      expect(
+        html,
+        contains(
+          '<div class="num">${diff.unknownFieldCount}</div>'
+          '<div class="label">${t.diff.html_stat_unknown_fields}</div>',
+        ),
+      );
+      expect(
+        html,
+        contains(
+          '<div class="num">$uncomparableSets</div>'
+          '<div class="label">${t.diff.html_stat_uncomparable_sets}</div>',
+        ),
+      );
+      expect(html, contains(t.diff.summary_changes(count: changes)));
+
+      // 两侧都没做安全审计：没有实质差异时写「没有差异」，但无法比较仍单独计数。
+      final same = DiffReport.renderHtml(
+        _android(),
+        _android(),
+        t,
+        generatedAt: _at,
+      );
+      expect(same, contains(t.diff.summary_same));
+      expect(same, contains(t.diff.html_stat_uncomparable_sets));
+    });
+
+    test('字段差异用本地化名字，动态文本一律转义', () {
+      final html = DiffReport.renderHtml(
+        _android(targetSdk: 33),
+        _android(fileName: 'demo-<b>2.apk', targetSdk: 34),
+        t,
+        generatedAt: _at,
+      );
+
+      expect(html, contains(t.diff.fields.android_targetSdkVersion));
+      expect(html, isNot(contains('android.targetSdkVersion')));
+      expect(html, contains('33'));
+      expect(html, contains('34'));
+      expect(html, contains(t.diff.kind_changed));
+      // 文件名里的尖括号被转义，不会变成标签。
+      expect(html, contains('demo-&lt;b&gt;2.apk'));
+      expect(html, isNot(contains('<b>')));
+    });
+
+    test('集合差异：新增 / 删除行与成员，未变的只报条数', () {
+      final html = DiffReport.renderHtml(
+        _android(permissions: ['A', 'B']),
+        _android(fileName: 'demo-2.0.0.apk', permissions: ['B', 'C']),
+        t,
+        generatedAt: _at,
+      );
+
+      expect(html, contains('<h3>${t.diff.sets.android_permissions}</h3>'));
+      expect(
+        html,
+        contains(
+          '<td class="added">${t.diff.added_count(count: 1)}</td>'
+          '<td><code>C</code></td>',
+        ),
+      );
+      expect(
+        html,
+        contains(
+          '<td class="removed">${t.diff.removed_count(count: 1)}</td>'
+          '<td><code>A</code></td>',
+        ),
+      );
+      expect(html, contains(t.diff.common_count(count: 1)));
+      // 未变的成员不铺进报告。
+      expect(html, isNot(contains('<code>B</code>')));
+    });
+
+    test('安全集合的成员显示成规则结论，不是机器 id', () {
+      final html = DiffReport.renderHtml(
+        _android(
+          security: _security([
+            _finding('ANDROID-DEBUGGABLE', 'Debug build is allowed'),
+          ]),
+        ),
+        _android(
+          fileName: 'demo-2.0.0.apk',
+          security: _security([
+            _finding('ANDROID-DEBUGGABLE', 'Debug build is allowed'),
+            _finding('ANDROID-ALLOW-BACKUP', 'Backup is allowed'),
+          ]),
+        ),
+        t,
+        generatedAt: _at,
+      );
+
+      expect(html, contains('<h3>${t.diff.sets.security_findings}</h3>'));
+      expect(html, contains('<code>Backup is allowed</code>'));
+      expect(html, isNot(contains('<code>ANDROID-ALLOW-BACKUP</code>')));
+      expect(html, isNot(contains('<code>Debug build is allowed</code>')));
+    });
+
+    test('「无法比较」区带口径提示，不把「没读到」算成新增', () {
+      final html = DiffReport.renderHtml(
+        _android(source: FieldSource.aapt2, permissions: ['A']),
+        _android(permissions: ['A'], maxSdk: 35),
+        t,
+        generatedAt: _at,
+      );
+
+      expect(html, contains(t.diff.unknown_field_hint));
+      expect(html, contains(t.diff.kind_unknown));
+      expect(html, contains('[unsupported]'));
+      // 关键：不能出现「新增」这个结论。
+      expect(html, isNot(contains(t.diff.kind_added)));
+      // 既然没有实质差异，字段差异那一节不该出现，目录里也没有它。
+      expect(html, isNot(contains('id="fields"')));
+      expect(html, isNot(contains('href="#fields"')));
+      expect(html, contains('id="unknown"'));
+    });
+
+    test('安全审计没开：字段与集合都进「无法比较」并说明原因', () {
+      final html = DiffReport.renderHtml(
+        _android(),
+        _android(),
+        t,
+        generatedAt: _at,
+      );
+
+      expect(html, contains(t.field_diagnostic.security_disabled));
+      expect(html, contains(t.diff.fields.security_highestSeverity));
+      expect(html, contains('<h3>${t.diff.sets.security_findings}</h3>'));
+      expect(html, contains(t.diff.unknown_set_hint));
+    });
+
+    test('与 Markdown 同源：同一批字段变化用同一套本地化名字', () {
+      final left = _android(targetSdk: 33, permissions: ['A', 'B']);
+      final right = _android(
+        fileName: 'demo-2.0.0.apk',
+        targetSdk: 34,
+        permissions: ['B', 'C'],
+      );
+      final md = DiffReport.render(left, right, t, generatedAt: _at);
+      final html = DiffReport.renderHtml(left, right, t, generatedAt: _at);
+      final diff = diffOf(left, right);
+      final changedFields = diff.fields
+          .where(
+            (f) =>
+                f.kind == DiffKind.added ||
+                f.kind == DiffKind.removed ||
+                f.kind == DiffKind.changed,
+          )
+          .toList();
+      expect(changedFields, isNotEmpty);
+      for (final f in changedFields) {
+        final label = DiffLabels.field(f.id, t);
+        expect(md, contains(label));
+        expect(html, contains(const HtmlEscape().convert(label)));
+      }
+      // 建议文件名也支持 html 扩展名。
+      expect(
+        DiffReport.suggestedFileName(
+          left,
+          right,
+          extension: 'html',
+          generatedAt: _at,
+        ),
+        endsWith('.html'),
+      );
     });
   });
 }

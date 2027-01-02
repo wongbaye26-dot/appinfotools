@@ -5,7 +5,7 @@ import 'package:apk_info_tool/utils/report_exporter.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 差异报告的导出格式。
-enum DiffExportFormat { markdown, json }
+enum DiffExportFormat { markdown, html, json }
 
 /// 导出**差异报告**的对话框。
 ///
@@ -36,6 +36,7 @@ class _ExportDiffDialogState extends State<ExportDiffDialog> {
 
   String get _extension => switch (_format) {
         DiffExportFormat.markdown => 'md',
+        DiffExportFormat.html => 'html',
         DiffExportFormat.json => 'json',
       };
 
@@ -46,6 +47,12 @@ class _ExportDiffDialogState extends State<ExportDiffDialog> {
     // 三端同源：这里与界面、JSON 都走 `DiffReport` / `diffOf` 那一份实现。
     final content = switch (_format) {
       DiffExportFormat.markdown => DiffReport.render(
+          widget.left,
+          widget.right,
+          t,
+          generatedAt: generatedAt,
+        ),
+      DiffExportFormat.html => DiffReport.renderHtml(
           widget.left,
           widget.right,
           t,
@@ -128,6 +135,11 @@ class _ExportDiffDialogState extends State<ExportDiffDialog> {
                         value: DiffExportFormat.markdown,
                         label: Text('Markdown'),
                         icon: Icon(Icons.description),
+                      ),
+                      ButtonSegment(
+                        value: DiffExportFormat.html,
+                        label: Text('HTML'),
+                        icon: Icon(Icons.html),
                       ),
                       ButtonSegment(
                         value: DiffExportFormat.json,

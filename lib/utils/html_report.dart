@@ -14,32 +14,11 @@ import 'security_label_text.dart';
 class HtmlReport {
   const HtmlReport._();
 
-  static String render(
-    Map<String, dynamic> data,
-    Translations t, {
-    String? aiSectionHtml,
-  }) {
-    final input = _map(data['inputArtifact']);
-    final app = _map(data['application']);
-    final summary = _map(data['securitySummary']);
-    final counts = _map(summary['counts']);
-    final findings = _list(data['findings']);
-    final capabilitySummary = _list(data['capabilitySummary']);
-    final capabilityAggregate = _list(data['capabilityAggregate']);
-    final coverage = _map(data['coverage']);
-    final network = _map(data['network']);
-    final artifacts = _map(_map(data['security'])['artifacts']);
-    final graph = _map(_map(data['security'])['loadGraph']);
-
-    final b = StringBuffer();
-    b.writeln('<!doctype html>');
-    b.writeln('<html lang="${_htmlLang(t)}"><head><meta charset="utf-8">');
-    b.writeln(
-        '<meta name="viewport" content="width=device-width, initial-scale=1">');
-    b.writeln(
-        '<title>${_e(app['appName'] ?? input['fileName'] ?? t.html_report.title)}</title>');
-    b.writeln('<style>');
-    b.writeln('''
+  /// 共享样式表：单包报告与差异报告（`DiffReport.renderHtml`）用同一套视觉。
+  ///
+  /// 交互全部是原生 HTML / CSS（目录锚点、`<details>` 折叠、严重度筛选），
+  /// 无脚本、无外部资源；打印时目录与筛选条隐藏。
+  static const String styleSheet = '''
 :root{--ink:#16151b;--muted:#5f5c67;--line:#e5e1d8;--paper:#f4f2ee;--card:#fff;--violet:#6a57f2;--red:#b42318;--amber:#9a5b00;--green:#0b7a57}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
 main{max-width:1040px;margin:0 auto;padding:40px 28px 64px}
@@ -74,7 +53,34 @@ details.section>summary h2{margin:0;font-size:17px}
 #sev-filter-high:checked~.findings tbody tr:not([data-sev="high"]),#sev-filter-review:checked~.findings tbody tr:not([data-sev="review"]),#sev-filter-info:checked~.findings tbody tr:not([data-sev="info"]){display:none}
 @media print{.toc,.filters{display:none}}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:11px}
-''');
+''';
+
+  static String render(
+    Map<String, dynamic> data,
+    Translations t, {
+    String? aiSectionHtml,
+  }) {
+    final input = _map(data['inputArtifact']);
+    final app = _map(data['application']);
+    final summary = _map(data['securitySummary']);
+    final counts = _map(summary['counts']);
+    final findings = _list(data['findings']);
+    final capabilitySummary = _list(data['capabilitySummary']);
+    final capabilityAggregate = _list(data['capabilityAggregate']);
+    final coverage = _map(data['coverage']);
+    final network = _map(data['network']);
+    final artifacts = _map(_map(data['security'])['artifacts']);
+    final graph = _map(_map(data['security'])['loadGraph']);
+
+    final b = StringBuffer();
+    b.writeln('<!doctype html>');
+    b.writeln('<html lang="${_htmlLang(t)}"><head><meta charset="utf-8">');
+    b.writeln(
+        '<meta name="viewport" content="width=device-width, initial-scale=1">');
+    b.writeln(
+        '<title>${_e(app['appName'] ?? input['fileName'] ?? t.html_report.title)}</title>');
+    b.writeln('<style>');
+    b.writeln(styleSheet);
     b.writeln('</style></head><body><main>');
     b.writeln('<header><div class="meta">${_e(t.html_report.title)}</div>');
     b.writeln(
